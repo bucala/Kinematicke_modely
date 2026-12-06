@@ -496,7 +496,7 @@ Magic import porovná až **štyri zarovnané polohy** podľa rovnakého pevnéh
 
 Na plátne sú tlačidlá **Voľnosť**, **Skúšobný pohyb**, **Zostavy** a **Fázy pohybu**. Ukážu možné smery pohybu, umožnia potiahnuť vyriešený mechanizmus bez zmeny modelu, vložia pripravené zostavy so skutočnými väzbami a nastavia postupnosť až 12 fáz jedného pohonu. Zmeny s naviazanými závislosťami majú náhľad dôsledkov a voľbu zachovania zobrazeného východiska.
 
-Podrobný postup, zachovanie predlohy a limity: **[Práca s obrázkami a mechanizmami](docs/mechanism-workflows.md)**.
+Podrobný postup, zachovanie predlohy a limity: **[Práca s obrázkami a mechanizmami](docs/mechanism-workflows.md)**. Ako funguje riešič, dynamika a kontrola kolízií, s meraniami a odporúčaniami: **[Analýza modelu aplikácie](docs/analyza-modelu.sk.md)**.
 
 ## Inteligentné prichytávanie iba na požiadanie
 
@@ -1002,6 +1002,7 @@ cad/KinmoFusion/       Doplnok, transport a návod
 vendor/pdfmake/        Offline PDF modul a licencie MIT / SIL OFL
 projects/              Referenčný náčrt a rozbor projektu
 docs/readme-overview.svg  Ilustračný prehľad pre GitHub README
+docs/analyza-modelu.sk.md Analýza modelu: riešič, dynamika, kolízie, merania a odporúčania
 styles.css             Responzívne rozhranie
 scripts/server.mjs     Bez-závislostný lokálny HTTP server
 scripts/build.mjs      Zostavenie statického dist/
