@@ -389,8 +389,9 @@
     latestSVG = content;
     $('#zoom-value').textContent = `${Math.round(state.baseView.width / view.width * 100)}%`;
     const status = $('#scene-status');
-    status.className = `scene-status${result.blocked ? ' blocked' : ''}`;
-    status.innerHTML = `${icon(result.blocked ? 'warning' : 'check', 13)}<span>${state.mode === 'edit' ? 'Úprava geometrie · bez projekcie väzieb' : result.blocked ? 'Skontrolujte mechanizmus' : !elements.length ? 'Prázdny editor' : state.collisions ? 'Pohyb bez kolízií' : 'Kolízna kontrola vypnutá'}</span>`;
+    const passingCollision = !result.blocked && result.collisionIssues?.length > 0;
+    status.className = `scene-status${result.blocked || passingCollision ? ' blocked' : ''}`;
+    status.innerHTML = `${icon(result.blocked || passingCollision ? 'warning' : 'check', 13)}<span>${state.mode === 'edit' ? 'Úprava geometrie · bez projekcie väzieb' : result.blocked ? (result.infeasible ? 'Skontrolujte mechanizmus' : 'Kolízia zastavila pohyb') : passingCollision ? 'Kolízia · pohyb pokračuje' : !elements.length ? 'Prázdny editor' : state.collisions ? 'Pohyb bez kolízií' : 'Kolízna kontrola vypnutá'}</span>`;
     status.title = result.issues.join('\n');
     state.renderTime = (globalThis.performance?.now() ?? 0) - started;
   }
@@ -541,7 +542,7 @@
     $('#solver-dot').classList.toggle('warning', state.result.blocked);
     const positionError = Math.max(state.result.positionResidual || 0, ...(state.diagnosticRows || []).map((r) => r.mm || 0));
     const angleError = Math.max(0, ...(state.diagnosticRows || []).map((r) => r.degrees || 0));
-    const deviations = [positionError > K.TOLERANCE ? `${fmt(positionError, 2)} mm` : '', angleError > K.TOLERANCE ? `${fmt(angleError, 2)}°` : ''].filter(Boolean).join(' · ');
+    const tolerance = K.toleranceOf(state.project), deviations = [positionError > tolerance ? `${fmt(positionError, 2)} mm` : '', angleError > tolerance ? `${fmt(angleError, 2)}°` : ''].filter(Boolean).join(' · ');
     $('#solver-status').textContent = state.mode === 'edit' ? 'Editácia · väzby sa nevynucujú' : state.result.blocked ? `Obmedzenie · ${deviations || 'pozri diagnostiku'}` : state.project.elements.length ? 'Väzby splnené' : 'Pripravený na nový model';
     $('#solver-meta').textContent = isDoubleDrawer() ? `${state.result.phaseLabel} · odhad` : `${state.project.connections.length} väzieb · ${state.project.kind === 'custom' ? 'vlastný model' : '1 stupeň voľnosti'}`;
     renderPhases(); updateGraphCursor();

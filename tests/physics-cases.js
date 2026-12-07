@@ -378,5 +378,28 @@
     let state=initial;for(let i=0;i<60;i++)state=P.step(c,state,1/60);
     const body=state.bodies[link.id];assert([body.x,body.y,body.angle,body.vx,body.vy,body.omega].every(Number.isFinite)&&!/nestabil/i.test(state.reason||''),'Pohyb má zostať numericky stabilný.');
   });
+  add('Kyvadlo na čape iba s gravitáciou sa kýva s fyzikálnou periódou; voľne položený diel dynamika odmietne.', () => {
+    const pin={...K.makeElement('bearing',0,0),locked:true},arm={...K.makeElement('link',0,0),length:200,angle:-80,mass:1,width:1};
+    let p=K.validateProject({...K.preset('custom'),elements:[pin,arm],connections:[{id:K.uid(),name:'J',type:'revolute',value:0,a:{elementId:arm.id,point:'a'},b:{elementId:pin.id,point:'a'}}]});
+    p.simulation={...p.simulation,mode:'dynamic',damping:0,friction:0,duration:30};p=K.validateProject(p);
+    const c=P.prepare(p,{collisions:false});let s=P.initialState(c),previous=0;const turns=[];
+    for(let i=0;i<4000&&turns.length<5;i++){const n=P.step(c,s,1/600),w=n.bodies[arm.id].omega;if(previous>0&&w<=0||previous<0&&w>=0)turns.push(n.time);previous=w;s=n;}
+    // Physical pendulum (rod about its end), amplitude 10°: T = 2π·√(I/(m·g·d))·(1 + θ²/16 + …).
+    const L=.2,theta=10*K.DEG,expected=2*Math.PI*Math.sqrt((L*L/3)/(9.81*L/2))*(1+theta*theta/16+11*theta**4/3072),period=(turns.at(-1)-turns[0])/(turns.length-1)*2;
+    near(period,expected,expected*.01);
+    const loose=K.validateProject({...K.preset('custom'),elements:[{...K.makeElement('link',0,0),mass:1}],connections:[]});loose.simulation.mode='dynamic';
+    throws(()=>P.prepare(loose));
+  });
+  add('Čap s tlmenou pružinou má implicitné tlmenie: krok neobmedzuje tlmenie a pohyb ostane stabilný.', () => {
+    const slot={...K.makeElement('slot',0,0),locked:true},pin={...K.makeElement('bearing',0,0),mass:.1},spring={...K.makeElement('spring-compression',0,0),damping:200};
+    const J=(a,ap,b,bp,type='revolute')=>({id:K.uid(),name:'J',type,value:0,a:{elementId:a.id,point:ap},b:{elementId:b.id,point:bp}});
+    let p=K.validateProject({...K.preset('custom'),elements:[slot,pin,spring],connections:[J(pin,'a',slot,'curve','point-path'),J(spring,'b',pin,'a'),J(spring,'a',slot,'b')]});
+    const path=K.solve(p,0).poses[slot.id].path,at=path[Math.floor(path.length*.45)];p.elements[1].x=at.x;p.elements[1].y=at.y;
+    p=K.fitElasticRanges(K.validateProject(p));p.simulation={...p.simulation,gravity:0};
+    const c=P.prepare(K.validateProject(p),{collisions:false,returning:true});
+    assert(c.bodyDynamics&&c.maxStep>.8*.1/(200+c.config.damping)*2,`Krok ${c.maxStep} s je stále obmedzený tlmením.`);
+    let s=P.initialState(c);for(let i=0;i<60;i++)s=P.step(c,s,1/60);
+    const b=Object.values(s.bodies)[0];assert([b.x,b.y,b.vx,b.vy].every(Number.isFinite)&&!/nestabil/i.test(s.reason||''),'Pohyb má zostať stabilný.');
+  });
   global.KinematicsTestCases = Object.freeze([...global.KinematicsTestCases, ...cases]);
 })(globalThis);

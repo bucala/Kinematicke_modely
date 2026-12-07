@@ -935,6 +935,19 @@
  ["„{x}“ sa s pohonom nepohybuje, preto ho ťahanie neposunie. Pripojte ho k poháňanému mechanizmu alebo ho presuňte v Úprave geometrie.", "“{x}” does not move with the drive, so dragging does not move it. Connect it to the driven mechanism or move it in geometry editing.", "„{x}“ bewegt sich nicht mit dem Antrieb, daher verschiebt Ziehen es nicht. Verbinden Sie es mit dem angetriebenen Mechanismus oder verschieben Sie es in der Geometriebearbeitung."],
  ["Ťuk dvoma prstami", "Two-finger tap", "Tippen mit zwei Fingern"],
  ["Väzby {n}", "Joints {n}", "Gelenke {n}"],
+ ["Mechanizmus je v úvrati (singulárnej polohe): pohon tu neurčuje smer pohybu všetkých dielov. Uloženie nechýba; posuňte pohon mimo túto polohu.", "The mechanism is at a dead point (singular position): the drive does not determine how every part moves here. Nothing is missing from the mounting; move the drive away from this position.", "Der Mechanismus steht im Totpunkt (singuläre Lage): Der Antrieb bestimmt hier nicht die Bewegung aller Teile. Der Lagerung fehlt nichts; bewegen Sie den Antrieb aus dieser Lage."],
+ ["Úvrať", "Dead point", "Totpunkt"],
+ ["pohon tu neurčuje smer pohybu", "the drive does not set the direction of motion here", "der Antrieb bestimmt hier die Bewegungsrichtung nicht"],
+ ["Tolerancia väzieb (mm aj °)", "Constraint tolerance (mm and °)", "Bindungstoleranz (mm und °)"],
+ ["Projekty sa ešte načítavajú z IndexedDB. Skúste to o chvíľu znova.", "Projects are still loading from IndexedDB. Try again in a moment.", "Projekte werden noch aus IndexedDB geladen. Versuchen Sie es gleich noch einmal."],
+ ["Projekt sa nepodarilo uložiť: úložisko prehliadača je plné. Exportujte ho do .kinmo.", "The project could not be saved: the browser storage is full. Export it to .kinmo.", "Das Projekt konnte nicht gespeichert werden: Der Browserspeicher ist voll. Exportieren Sie es nach .kinmo."],
+ ["Projekty uložené v IndexedDB sa nenašli. Otvorte projekt zo súboru .kinmo.", "Projects stored in IndexedDB were not found. Open the project from a .kinmo file.", "In IndexedDB gespeicherte Projekte wurden nicht gefunden. Öffnen Sie das Projekt aus einer .kinmo-Datei."],
+ ["Tolerancia {n} mm", "Tolerance {n} mm", "Toleranz {n} mm"],
+ ["rovina {n}", "plane {n}", "Ebene {n}"],
+ ["Kolízia zastaví pohyb. Keď je vypnuté, kolízia sa iba vyznačí a pohyb pokračuje.", "A collision stops the motion. When off, the collision is only highlighted and the motion continues.", "Eine Kollision stoppt die Bewegung. Wenn ausgeschaltet, wird die Kollision nur markiert und die Bewegung läuft weiter."],
+ ["Kolízia zastavila pohyb", "A collision stopped the motion", "Eine Kollision hat die Bewegung gestoppt"],
+ ["Kolízia", "Collision", "Kollision"],
+ ["pohyb pokračuje", "motion continues", "Bewegung läuft weiter"],
  ["hriadeľ s pákou", "shaft with lever", "Welle mit Hebel"],
  ["iba hriadeľ", "shaft only", "nur Welle"],
  ["Výstup motora", "Motor output", "Motorabtrieb"],
@@ -1011,7 +1024,7 @@
  // The most specific pattern (longest fixed text) wins over generic ones such as "{n} prvkov · {s}".
  for(const list of Object.values(patterns))list.sort((a,b)=>b[0].source.replace(/\([^)]*\)/g,'').length-a[0].source.replace(/\([^)]*\)/g,'').length);
  let language='sk',observer,scheduled=false,userTexts=()=>[];const cache=new Map();const originals=new WeakMap(),attributes=new WeakMap();
- const SEPARATORS=/( · | ↔ | → | — | \/ |: )/;
+ const SEPARATORS=/( · | ↔ | → | — | \/ |: |\n)/;
  // misses (optional) collects text that had no translation, e.g. a {s} model name or an unknown segment.
  function whole(text,locale,misses){
   const dict=dictionaries[locale];if(Object.hasOwn(dict,text))return dict[text];

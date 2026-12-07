@@ -5,6 +5,24 @@
   const DEG = Math.PI / 180;
   const EPS = 1e-8;
   const TOLERANCE = 0.05;
+  // Constraint tolerance (mm and degrees) of a project: simulation.tolerance, 0.001–5, default TOLERANCE.
+  const toleranceOf = (project) => Number.isFinite(project?.simulation?.tolerance) ? project.simulation.tolerance : TOLERANCE;
+  // Projection passes before the solver switches to Newton steps (see solveExtras).
+  const NEWTON_AFTER = 20;
+  // Gaussian elimination with partial pivoting; null for a singular system.
+  function solveLinear(matrix, rhs) {
+    const n = rhs.length, a = matrix.map((row, i) => [...row, rhs[i]]);
+    for (let c = 0; c < n; c++) {
+      let pivot = c;
+      for (let r = c + 1; r < n; r++) if (Math.abs(a[r][c]) > Math.abs(a[pivot][c])) pivot = r;
+      if (Math.abs(a[pivot][c]) < 1e-14) return null;
+      [a[c], a[pivot]] = [a[pivot], a[c]];
+      for (let r = c + 1; r < n; r++) { const f = a[r][c] / a[c][c]; if (f) for (let k = c; k <= n; k++) a[r][k] -= f * a[c][k]; }
+    }
+    const x = new Array(n).fill(0);
+    for (let c = n - 1; c >= 0; c--) { let s = a[c][n]; for (let k = c + 1; k < n; k++) s -= a[c][k] * x[k]; x[c] = s / a[c][c]; }
+    return x;
+  }
   const ELASTIC_TYPES = ['spring-compression', 'spring-extension', 'piston-push', 'piston-pull'];
   const TYPES = ['ground', 'rail', 'link', 'slot', 'cam', 'motor', 'bearing', 'node', 'panel', ...ELASTIC_TYPES];
   const CONSTRAINT_TYPES = ['revolute', 'prismatic', 'point-path', 'cam-contact', 'distance', 'fixed', 'parallel', 'angle'];
@@ -43,7 +61,7 @@
   };
   const simulationDefaults = {
     mode: 'kinematic', gravity: 9.81, damping: 8, friction: 0, inputForce: 0,
-    initialVelocity: 0, duration: 10, softStops: false, stopStiffness: 100, stopDamping: 20, returnOnRelease: true, returnDamping: 200,
+    initialVelocity: 0, duration: 10, softStops: false, stopOnCollision: true, tolerance: 0.05, stopStiffness: 100, stopDamping: 20, returnOnRelease: true, returnDamping: 200,
   };
   const rotate = (p, angle) => ({
     x: p.x * Math.cos(angle * DEG) + p.y * Math.sin(angle * DEG),
@@ -452,7 +470,7 @@
     return pose;
   }
 
-  function solveExtras(project, motion, poses, issues, invalid, options) {
+  function solveExtras(project, motion, poses, issues, invalid, options, soft = new Set()) {
     const noResiduals = () => ({ residual: 0, positionResidual: 0, angularResidual: 0 });
     const extras = project.elements.filter((e) => !e.primary && !isElastic(e));
     const range = driveRange(project);
@@ -551,7 +569,21 @@
       if (angle === -180 && raw > 0) angle = 180;
       return angle - clamp(angle, joint.limitMin, joint.limitMax);
     };
+    // Dynamics (options.massWeights: mass, inertia in kg·m², local centre of mass per free body) splits a correction
+    // by inverse mass and inverse inertia about the centre of mass, as position-based dynamics requires: gravity acting
+    // at the centre then turns a hinged body instead of being undone by translation.
+    const masses = options.massWeights;
     const adjust = (body, point, error, sign, denom, rotateBody = true, ref) => {
+      const m = !carriage(body, ref) && !immobile(body) && masses?.[body.element.id];
+      if (m) {
+        const c = worldPoint({ a: { x: body.x, y: body.y }, angle: body.angle }, m.localCenter);
+        const turn = rotateBody && !['bearing', 'node'].includes(body.element.type) ? sign * ((point.y - c.y) * error.x - (point.x - c.x) * error.y) / (m.inertia * 1e6) / denom : 0;
+        const origin = rotate({ x: body.x - c.x, y: body.y - c.y }, turn / DEG);
+        body.x = c.x + sign * error.x / m.mass / denom + origin.x; body.y = c.y + sign * error.y / m.mass / denom + origin.y;
+        body.angle += turn / DEG;
+        refreshFrom(body);
+        return;
+      }
       if(carriage(body,ref)){const axis=rotate({x:1,y:0},body.angle);body.carriageDelta=clamp(body.element.carriageOffset+(body.carriageDelta||0)+sign*(error.x*axis.x+error.y*axis.y)/denom,0,body.element.length)-body.element.carriageOffset;refreshFrom(body);return;}
       if (immobile(body)) return;
       const r = { x: point.x - body.x, y: point.y - body.y };
@@ -562,10 +594,71 @@
       body.angle += sign * (r.y * error.x - r.x * error.y) * inertia / denom / DEG;
       refreshFrom(body);
     };
+    // Newton step (Levenberg–Marquardt) over the same constraint equations the projection uses. Projection converges
+    // linearly and stalls on long or stiff chains; when it has not converged after NEWTON_AFTER passes, this takes over
+    // from where it got to. Only steps that lower the largest error are kept, so the projection can still continue.
+    const newton = () => {
+      const vars = [];
+      for (const body of bodies.values()) {
+        const e = body.element;
+        if (e.parentId && bodies.has(e.parentId)) continue;
+        if (e.type === 'rail' && !e.drive && !e.movingRail && joints.some((j) => [j.a, j.b].some((r) => r.elementId === e.id && carriageReference(project, e, r)))) { vars.push({ body, key: 'carriage' }); continue; }
+        if (immobile(body)) continue;
+        vars.push({ body, key: 'x' }, { body, key: 'y' });
+        if (!['bearing', 'node'].includes(e.type)) vars.push({ body, key: 'angle' });
+      }
+      if (!vars.length) return false;
+      const lever = 100 * DEG; // an angle error of 1° weighs like 1.75 mm at a 100 mm lever
+      const guided = [...bodies.values()].filter((body) => body.element.type === 'bearing' && body.element.slotId && !immobile(body) && !body.element.parentId);
+      const residual = () => {
+        const rows = [];
+        for (const joint of joints) {
+          const { a, b } = endpoints(joint);
+          if (!a || !b) continue;
+          const type = joint.type || (joint.a.point === 'curve' || joint.b.point === 'curve' ? 'point-path' : 'revolute');
+          if (type === 'distance') rows.push(distance(a, b) - (joint.value || 0));
+          else if (!['parallel', 'angle'].includes(type)) rows.push(b.x - a.x, b.y - a.y);
+          if (jointHasAngle(joint)) rows.push(wrapAngle(poses[joint.b.elementId].angle - poses[joint.a.elementId].angle - (joint.value || 0)) * lever);
+          else if (type === 'revolute' && joint.limitMin != null) rows.push(limitError(joint) * lever);
+        }
+        for (const body of guided) {
+          const path = poses[body.element.slotId]?.path, at = poses[body.element.id]?.a;
+          if (path && at) { const nearest = nearestOnPath(at, path); rows.push(at.x - nearest.x, at.y - nearest.y); }
+        }
+        return rows;
+      };
+      const get = (v) => v.key === 'carriage' ? v.body.carriageDelta || 0 : v.body[v.key];
+      const set = (v, value) => {
+        if (v.key === 'carriage') v.body.carriageDelta = clamp(v.body.element.carriageOffset + value, 0, v.body.element.length) - v.body.element.carriageOffset;
+        else v.body[v.key] = value;
+        refreshFrom(v.body);
+      };
+      const largest = (rows) => rows.reduce((max, value) => Math.max(max, Math.abs(value)), 0);
+      let rows = residual(), error = largest(rows), lambda = 1e-3;
+      const n = vars.length, m = rows.length;
+      if (!m) return false;
+      for (let iteration = 0; iteration < 15 && error >= 1e-5; iteration++) {
+        const start = vars.map(get);
+        const columns = vars.map((v, c) => { set(v, start[c] + 1e-4); const moved = residual(); set(v, start[c]); return moved.map((value, i) => (value - rows[i]) / 1e-4); });
+        const normal = columns.map((ca) => columns.map((cb) => { let sum = 0; for (let i = 0; i < m; i++) sum += ca[i] * cb[i]; return sum; }));
+        const gradient = columns.map((c) => { let sum = 0; for (let i = 0; i < m; i++) sum += c[i] * rows[i]; return sum; });
+        let accepted = false;
+        for (let attempt = 0; attempt < 6 && !accepted; attempt++, lambda *= 10) {
+          const step = solveLinear(normal.map((row, i) => row.map((value, j) => i === j ? value * (1 + lambda) + 1e-12 : value)), gradient.map((g) => -g));
+          if (!step) continue;
+          vars.forEach((v, c) => set(v, start[c] + step[c]));
+          const next = residual(), nextError = largest(next);
+          if (nextError < error) { rows = next; error = nextError; accepted = true; lambda = Math.max(1e-9, lambda / 100); }
+          else vars.forEach((v, c) => set(v, start[c]));
+        }
+        if (!accepted) break;
+      }
+      return error < 0.0001;
+    };
     // Long open chains converge slowly; continue past the original 180 passes only while the error still falls.
     // Interactive drags cap the passes per frame (options.maxPasses) and get a full solve on release.
     const maxPasses = clamp(options.maxPasses || 1200, 1, 1200), minPasses = Math.min(180, maxPasses);
-    let checkpoint = Infinity;
+    let checkpoint = Infinity, newtonTried = false;
     for (let pass = 0; pass < (joints.length ? maxPasses : 1); pass++) {
       for (const joint of joints) {
         const { a, b } = endpoints(joint);
@@ -584,9 +677,16 @@
           }
           if (['parallel', 'angle'].includes(type)) continue;
         }
+        const raw = endpoints(joint), gap = raw.a && raw.b ? { x: raw.b.x - raw.a.x, y: raw.b.y - raw.a.y } : null, gapLength = gap ? Math.hypot(gap.x, gap.y) : 0, n = gapLength > EPS ? { x: gap.x / gapLength, y: gap.y / gapLength } : null;
         const weight = (body, point, ref) => {
           if(carriage(body,ref))return 1;
           if (immobile(body)) return 0;
+          const m = masses?.[body.element.id];
+          if (m) {
+            if (!n || type === 'prismatic' || ['bearing', 'node'].includes(body.element.type)) return 1 / m.mass;
+            const c = worldPoint({ a: { x: body.x, y: body.y }, angle: body.angle }, m.localCenter), lever = (point.x - c.x) * n.y - (point.y - c.y) * n.x;
+            return 1 / m.mass + lever * lever / (m.inertia * 1e6);
+          }
           return 1 + (type === 'prismatic' || ['bearing', 'node'].includes(body.element.type) ? 0 : 4 * ((point.x - body.x) ** 2 + (point.y - body.y) ** 2) / Math.max(100, body.element.length ** 2));
         };
         const current = endpoints(joint);
@@ -621,6 +721,7 @@
         maxError = Math.max(maxError, positionError, angleError);
       }
       if (maxError < 0.0001) break;
+      if (pass >= NEWTON_AFTER && !newtonTried) { newtonTried = true; if (newton()) break; }
       if (pass >= minPasses && pass % 30 === 0) {
         if (maxError > checkpoint * 0.99) break;
         checkpoint = maxError;
@@ -637,7 +738,7 @@
       const error = Math.max(positionError, angleError);
       positionResidual = Math.max(positionResidual, positionError);
       angularResidual = Math.max(angularResidual, angleError);
-      if (error > TOLERANCE) {
+      if (error > toleranceOf(project)) {
         invalid.push(joint.a.elementId, joint.b.elementId);
         issues.push(`Väzba „${joint.name}“: odchýlka polohy ${positionError.toFixed(2)} mm, uhla ${angleError.toFixed(2)}°. Skontrolujte uloženie a rozmery.`);
       }
@@ -651,12 +752,12 @@
       if (path) {
         const error = nearestOnPath(poses[body.element.id].a, path).distance;
         positionResidual = Math.max(positionResidual, error);
-        if (error > TOLERANCE) {
+        if (error > toleranceOf(project)) {
           invalid.push(body.element.id, slot.id);
           issues.push(`Vedenie ložiska „${body.element.name}“: odchýlka ${error.toFixed(2)} mm.`);
         }
       }
-      if (options.collisions !== false && slot && body.element.radius * 2 > width) { issues.push(`Ložisko „${body.element.name}“ je širšie ako drážka.`); invalid.push(body.element.id, slot.id); }
+      if (options.collisions !== false && slot && body.element.radius * 2 > width) { issues.push(`Ložisko „${body.element.name}“ je širšie ako drážka.`); soft.add(`Ložisko „${body.element.name}“ je širšie ako drážka.`); invalid.push(body.element.id, slot.id); }
     }
     for (const body of bodies.values()) {
       if (body.element.type === 'panel' && !body.element.localC && body.element.bearingOffset > body.element.length) { issues.push(`Vodiaci bod leží mimo čela „${body.element.name}“.`); invalid.push(body.element.id); }
@@ -754,26 +855,27 @@
     for (const group of graph.groups) {
       const dynamic = options.elasticPositions?.[group.id], at = !group.anchors.length && dynamic && [dynamic.x, dynamic.y].every(Number.isFinite) ? dynamic : group.at;
       positions[group.id] = at;
-      for (const r of group.anchors) { const p = poses[r.elementId]?.[r.point]; if (!p || ![p.x, p.y].every(Number.isFinite) || distance(p, at) > TOLERANCE) { issues.push('Spoločný montážny bod pružiny alebo piesta má nezhodné uloženie.'); invalid.push(...group.ports.map((r) => r.elementId)); } }
+      for (const r of group.anchors) { const p = poses[r.elementId]?.[r.point]; if (!p || ![p.x, p.y].every(Number.isFinite) || distance(p, at) > toleranceOf(project)) { issues.push('Spoločný montážny bod pružiny alebo piesta má nezhodné uloženie.'); invalid.push(...group.ports.map((r) => r.elementId)); } }
     }
     for (const e of project.elements.filter(isElastic)) {
       const a = positions[graph.ports[`${e.id}:a`]], b = positions[graph.ports[`${e.id}:b`]], length = distance(a, b);
       poses[e.id] = { a: { ...a }, b: { ...b }, length, angle: angleOf(a, b), mountA: elasticMount(project, e, 'a'), mountB: elasticMount(project, e, 'b') };
-      if (!options.design && (length < e.minLength - (options.strokeTolerance||TOLERANCE) || length > e.maxLength + (options.strokeTolerance||TOLERANCE))) { issues.push(`„${e.name}“ prekračuje dĺžkový rozsah ${e.minLength}–${e.maxLength} mm (aktuálne ${length.toFixed(1)} mm).`); invalid.push(e.id); }
+      if (!options.design && (length < e.minLength - (options.strokeTolerance||toleranceOf(project)) || length > e.maxLength + (options.strokeTolerance||toleranceOf(project)))) { issues.push(`„${e.name}“ prekračuje dĺžkový rozsah ${e.minLength}–${e.maxLength} mm (aktuálne ${length.toFixed(1)} mm).`); invalid.push(e.id); }
     }
   }
 
   function solve(project, motion, options = {}) {
     const p = project.parameters, range = driveRange(project);
     const s = clamp(Number.isFinite(motion) ? motion : range.min, range.min, range.max);
-    const poses = Object.create(null), issues = [], collisions = [], invalid = [];
+    // soft: issue texts that only report a collision; they block motion unless the project lets collisions pass.
+    const poses = Object.create(null), issues = [], collisions = [], invalid = [], soft = new Set();
     let angle = 0, residual = 0, displacement = s, profile = null, details = null;
     if (projects.has(project.kind)) {
       details = projects.get(project.kind).solve(project, s, options);
       Object.assign(poses, details.poses);
       angle = details.angle; residual = details.residual;
       displacement = details.displacement; profile = details.profile;
-      issues.push(...details.issues); collisions.push(...details.collisions); invalid.push(...details.invalid);
+      issues.push(...details.issues); collisions.push(...details.collisions); invalid.push(...details.invalid); for (const text of details.collisionIssues || []) soft.add(text);
     } else if (project.kind === 'drawer') {
       profile = options.profile || slotProfile(project);
       const pivot = { x: p.frameLength + s + p.panelOffsetX, y: p.pivotY };
@@ -806,12 +908,12 @@
       poses['bearing-2'] = { a: pivot, b: pivot, angle: 0, length: 0 };
       if (profile.invalid) { issues.push('Polomer oblúka je menší ako polovica vzdialenosti jeho koncových bodov.'); invalid.push('slot-1'); }
       if (p.bearingOffset > p.panelLength) { issues.push('Ložisko leží mimo čelnej dosky.'); invalid.push('panel-1', 'bearing-1'); }
-      if (options.collisions !== false && p.bearingRadius * 2 > p.slotWidth) { issues.push('Priemer ložiska prekračuje šírku drážky.'); collisions.push('bearing-1', 'slot-1'); }
+      if (options.collisions !== false && p.bearingRadius * 2 > p.slotWidth) { issues.push('Priemer ložiska prekračuje šírku drážky.'); soft.add('Priemer ložiska prekračuje šírku drážky.'); collisions.push('bearing-1', 'slot-1'); }
       if (options.collisions !== false) {
         const top = p.pivotY - p.frameHeight;
         const walls = [{ x: -12, y: top, w: 12, h: p.frameHeight + 18 }, { x: 0, y: top - 12, w: p.frameLength - 18, h: 12 }];
         if (walls.some((r) => segmentRect(pivot, tip, r, p.panelThickness / 2))) {
-          issues.push('Čelná doska koliduje s korpusom.'); collisions.push('panel-1', 'frame-1');
+          issues.push('Čelná doska koliduje s korpusom.'); soft.add('Čelná doska koliduje s korpusom.'); collisions.push('panel-1', 'frame-1');
         }
       }
     } else if (project.kind === 'fourbar') {
@@ -845,7 +947,7 @@
       : project.kind === 'crank' ? ['frame-1', 'input-1', 'coupler-1', 'rail-1', 'piston-1'] : [];
     if (required.some((id) => !project.elements.some((e) => e.id === id))) issues.push('Mechanizmus nie je kompletný. Obnovte chýbajúci prvok alebo vytvorte vlastný projekt.');
     for (const e of project.elements) if (e.type === 'rail' && poses[e.id]?.c) Object.assign(poses[e.id], carriageGeometry(e, poses[e.id]));
-    const extraErrors = solveExtras(project, s, poses, issues, invalid, options);
+    const extraErrors = solveExtras(project, s, poses, issues, invalid, options, soft);
     const positionResidual = Math.max(residual, extraErrors.positionResidual), angularResidual = extraErrors.angularResidual;
     residual = Math.max(residual, extraErrors.residual);
     solveElastic(project, poses, issues, invalid, options);
@@ -856,7 +958,12 @@
       displacement = rail ? distance(poses[rail.id].a, poses[rail.id].c) : 0;
     }
     if (options.collisions !== false) {
-      const links = project.elements.filter((e) => ['link', 'panel'].includes(e.type) && poses[e.id]);
+      // Template members keep their axis-crossing check; user parts use their shapes (partCollisions).
+      const links = project.elements.filter((e) => e.primary && ['link', 'panel'].includes(e.type) && poses[e.id]);
+      for (const [a, b] of partCollisions(project, poses)) {
+        collisions.push(a.id, b.id);
+        issues.push(`Kríženie členov „${a.name}“ a „${b.name}“.`); soft.add(issues.at(-1));
+      }
       for (let i = 0; i < links.length; i++) {
         for (let j = i + 1; j < links.length; j++) {
           if(links[i].plane!==links[j].plane)continue;
@@ -864,7 +971,7 @@
           const hit = segmentIntersection(a.a, a.b, b.a, b.b);
           if (hit && hit.t > 0.025 && hit.t < 0.975 && hit.u > 0.025 && hit.u < 0.975) {
             collisions.push(links[i].id, links[j].id);
-            issues.push(`Kríženie členov „${links[i].name}“ a „${links[j].name}“.`);
+            issues.push(`Kríženie členov „${links[i].name}“ a „${links[j].name}“.`); soft.add(issues.at(-1));
           }
         }
       }
@@ -879,13 +986,19 @@
         for (const e of links.filter((e) => !e.primary)) {
           const pose = poses[e.id];
           if (walls.some((r) => segmentRect(pose.a, pose.b, r, e.width / 2))) {
-            collisions.push(e.id, 'frame-1'); issues.push(`Prvok „${e.name}“ koliduje s korpusom.`);
+            collisions.push(e.id, 'frame-1'); issues.push(`Prvok „${e.name}“ koliduje s korpusom.`); soft.add(issues.at(-1));
           }
         }
       }
     }
-    if (!options.design) for (const e of project.elements.filter((e) => e.type === 'rail' && e.drive && !e.primary)) { const pose = poses[e.id], local = localPoint(pose, pose.c).x; if (local < -TOLERANCE || local > e.length + TOLERANCE) { issues.push(`Vozík „${e.name}“ je mimo mechanického rozsahu vedenia.`); invalid.push(e.id); } }
-    const result = { ...details, motion: s, angle, displacement, poses, profile, residual, positionResidual, angularResidual, issues: [...new Set(issues)], collisions: [...new Set(collisions)], invalid: [...new Set(invalid)], blocked: issues.length > 0, range };
+    if (!options.design) for (const e of project.elements.filter((e) => e.type === 'rail' && e.drive && !e.primary)) { const pose = poses[e.id], local = localPoint(pose, pose.c).x; if (local < -toleranceOf(project) || local > e.length + toleranceOf(project)) { issues.push(`Vozík „${e.name}“ je mimo mechanického rozsahu vedenia.`); invalid.push(e.id); } }
+    const result = { ...details, motion: s, angle, displacement, poses, profile, residual, positionResidual, angularResidual, issues: [...new Set(issues)], collisions: [...new Set(collisions)], invalid: [...new Set(invalid)], range };
+    // An unsatisfiable constraint, a stop or broken geometry always blocks. A collision blocks only while the project
+    // says so (simulation.stopOnCollision, default on); otherwise it is reported and drawn, and motion goes on.
+    const hard = result.issues.filter((text) => !soft.has(text));
+    result.collisionIssues = result.issues.filter((text) => soft.has(text));
+    result.infeasible = hard.length > 0;
+    result.blocked = result.infeasible || result.collisionIssues.length > 0 && (options.stopOnCollision ?? project.simulation?.stopOnCollision !== false);
     if (global.KinmoPhysics && options.forces !== false) result.forces = global.KinmoPhysics.forces(project, result);
     return result;
   }
@@ -906,28 +1019,121 @@
 
   function point(pose, reference) { return pose.poses[reference?.elementId]?.[reference?.point || 'b'] || null; }
 
+  // Drive position that brings a body point closest to the pointer. With options.current the search starts there
+  // (Gauss–Newton on the point's path), so a drag follows the mechanism continuously and needs a handful of solves.
+  // The whole range is scanned only without a current position or when the pointer is farther than
+  // options.jumpDistance (mm) from the local optimum; options.samples (solved poses) make that scan free.
   function inverseDrive(project, target, fraction = 1, options = {}) {
-    const range = driveRange(project);
+    const range = driveRange(project), span = range.max - range.min;
     const solverOptions = { ...options, profile: options.profile || prepareProject(project) };
-    const cost = (s) => {
-      const result = solve(project, s, solverOptions);
-      const panel = result.poses[options.elementId || 'panel-1'];
-      if (!panel) return Infinity;
-      const p = options.point && panel[options.point] ? panel[options.point]
+    const pointOf = (result) => {
+      const panel = result?.poses[options.elementId || 'panel-1'];
+      if (!panel) return null;
+      return options.point && panel[options.point] ? panel[options.point]
         : { x: lerp(panel.a.x, panel.b.x, fraction), y: lerp(panel.a.y, panel.b.y, fraction) };
-      return distance(target, p);
     };
+    const at = (s) => pointOf(solve(project, s, solverOptions));
+    const cost = (p) => p ? distance(target, p) : Infinity;
+    if (!(span > 0)) return range.min;
+    const refine = (start, startPoint = at(start)) => {
+      let q = clamp(start, range.min, range.max), p = startPoint, c = cost(p);
+      for (let iteration = 0; iteration < 8 && p && c > 1e-3; iteration++) {
+        const h = span * 1e-4 * (q + span * 1e-4 > range.max ? -1 : 1), ph = at(q + h);
+        if (!ph) break;
+        const d = { x: (ph.x - p.x) / h, y: (ph.y - p.y) / h }, length = d.x * d.x + d.y * d.y;
+        if (length < 1e-12) break;
+        let step = clamp(((target.x - p.x) * d.x + (target.y - p.y) * d.y) / length, -span / 8, span / 8), accepted = false;
+        for (let k = 0; k < 4 && !accepted; k++, step /= 2) {
+          const next = clamp(q + step, range.min, range.max), pn = at(next), cn = cost(pn);
+          if (cn < c) { q = next; p = pn; c = cn; accepted = true; }
+        }
+        if (!accepted || Math.abs(step) < span * 1e-7) break;
+      }
+      return { q, c };
+    };
+    const local = Number.isFinite(options.current) ? refine(options.current) : null;
+    if (local && local.c <= (options.jumpDistance ?? 25)) return local.q;
     let best = range.min, error = Infinity;
-    for (let i = 0; i <= 50; i++) {
-      const s = lerp(range.min, range.max, i / 50), e = cost(s);
-      if (e < error) { best = s; error = e; }
+    const samples = options.samples?.length > 2 ? options.samples : null;
+    if (samples) for (const sample of samples) { const e = cost(pointOf(sample)); if (e < error) { best = sample.motion; error = e; } }
+    else for (let i = 0; i <= 50; i++) { const s = lerp(range.min, range.max, i / 50), e = cost(at(s)); if (e < error) { best = s; error = e; } }
+    const global = refine(best);
+    // A distant optimum wins only when it is clearly closer; otherwise the drag stays on its branch.
+    return !local || global.c < local.c * .5 ? global.q : local.q;
+  }
+
+  // Shape-based collisions for user parts. An arm is a capsule (its axis with half its width as radius); a plate,
+  // a frame outline, a body outline and a cam are polygons. Parts that cannot meaningfully collide are skipped: guides and
+  // the pins running in them, points, springs and pistons (they pass between their mounts), the motor symbol, and
+  // pairs joined by a joint or a common pin, mounted on each other, in one rigid assembly or in different planes.
+  const COLLISION_DEPTH = 0.5;
+  function collisionShape(element, pose) {
+    if (!pose || isElastic(element) || ['slot', 'rail', 'bearing', 'node', 'motor'].includes(element.type) || element.role === 'motor-housing') return null;
+    // A frame drawn as a bar is a schematic support or base plate behind the mechanism; only a frame with an outline is a body.
+    if (element.type === 'ground' && !(pose.outline?.length >= 3)) return null;
+    let polygon = null, radius = 0, segment = null;
+    if (pose.outline?.length >= 3) polygon = pose.outline;
+    else if (element.type === 'cam' && pose.path?.length >= 3) polygon = pose.path;
+    else if (element.type === 'panel') {
+      const dx = pose.b.x - pose.a.x, dy = pose.b.y - pose.a.y, l = Math.hypot(dx, dy) || 1, w = (element.width || 1) / 2, ox = -dy * w / l, oy = dx * w / l;
+      polygon = [{ x: pose.a.x + ox, y: pose.a.y + oy }, { x: pose.b.x + ox, y: pose.b.y + oy }, { x: pose.b.x - ox, y: pose.b.y - oy }, { x: pose.a.x - ox, y: pose.a.y - oy }];
+    } else { segment = [pose.a, pose.b]; radius = Math.max(0, (element.width || 0) / 2); }
+    const points = polygon || segment, pad = radius;
+    const box = { minX: Math.min(...points.map((v) => v.x)) - pad, maxX: Math.max(...points.map((v) => v.x)) + pad, minY: Math.min(...points.map((v) => v.y)) - pad, maxY: Math.max(...points.map((v) => v.y)) + pad };
+    return { polygon, segment, radius, box, outlined: pose.outline?.length >= 3 };
+  }
+  function segmentDistance(a, b, c, d) {
+    if (segmentIntersection(a, b, c, d)) return 0;
+    return Math.min(nearestOnSegment(a, c, d).distance, nearestOnSegment(b, c, d).distance, nearestOnSegment(c, a, b).distance, nearestOnSegment(d, a, b).distance);
+  }
+  const edges = (polygon) => polygon.map((v, i) => [v, polygon[(i + 1) % polygon.length]]);
+  function shapesCollide(s, t) {
+    if (s.box.maxX < t.box.minX + COLLISION_DEPTH || t.box.maxX < s.box.minX + COLLISION_DEPTH || s.box.maxY < t.box.minY + COLLISION_DEPTH || t.box.maxY < s.box.minY + COLLISION_DEPTH) return false;
+    if (s.segment && t.segment) return segmentDistance(s.segment[0], s.segment[1], t.segment[0], t.segment[1]) < s.radius + t.radius - COLLISION_DEPTH;
+    if (s.segment || t.segment) {
+      const capsule = s.segment ? s : t, polygon = (s.segment ? t : s).polygon, [a, b] = capsule.segment;
+      if (pointInPolygon(a, polygon) || pointInPolygon(b, polygon)) return true;
+      return edges(polygon).some(([c, d]) => segmentDistance(a, b, c, d) < capsule.radius - COLLISION_DEPTH);
     }
-    let left = Math.max(range.min, best - (range.max - range.min) / 50), right = Math.min(range.max, best + (range.max - range.min) / 50);
-    for (let i = 0; i < 14; i++) {
-      const a = left + (right - left) / 3, b = right - (right - left) / 3;
-      if (cost(a) < cost(b)) right = b; else left = a;
+    // Two polygons: a proper edge crossing, or a point of one polygon (vertex, edge midpoint, centroid) well inside the
+    // other. The extra points catch equal-length plates shifted sideways, whose corners lie exactly on the other's edges.
+    const deepInside = (point, polygon) => pointInPolygon(point, polygon) && Math.min(...edges(polygon).map(([c, d]) => nearestOnSegment(point, c, d).distance)) > COLLISION_DEPTH;
+    const probes = (polygon) => [...polygon, ...edges(polygon).map(([a, b]) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })), { x: polygon.reduce((sum, v) => sum + v.x, 0) / polygon.length, y: polygon.reduce((sum, v) => sum + v.y, 0) / polygon.length }];
+    if (probes(s.polygon).some((v) => deepInside(v, t.polygon)) || probes(t.polygon).some((v) => deepInside(v, s.polygon))) return true;
+    return edges(s.polygon).some(([a, b]) => edges(t.polygon).some(([c, d]) => { const hit = segmentIntersection(a, b, c, d); return hit && hit.t > 1e-6 && hit.t < 1 - 1e-6 && hit.u > 1e-6 && hit.u < 1 - 1e-6; }));
+  }
+  // Shaped parts (with an outline) that already overlap where they are drawn sit above each other, like fittings on
+  // a drawer side; only overlaps that motion creates count for them. Cached per project object.
+  const stackedCache = new WeakMap();
+  function stackedPairs(project) {
+    if (stackedCache.has(project)) return stackedCache.get(project);
+    const pairs = new Set();
+    stackedCache.set(project, pairs);
+    const poses = solve(project, driveRange(project).min, { design: true, collisions: false, forces: false }).poses;
+    for (const [a, b] of partCollisions(project, poses, true)) pairs.add([a.id, b.id].sort().join('|'));
+    return pairs;
+  }
+  function partCollisions(project, poses, drawn = false) {
+    const parts = project.elements.filter((e) => !e.primary && e.visible !== false).map((e) => ({ e, shape: collisionShape(e, poses[e.id]) })).filter((v) => v.shape);
+    if (parts.length < 2) return [];
+    const byId = new Map(project.elements.map((e) => [e.id, e]));
+    const ancestors = (e) => { const out = new Set(); for (let v = e; v?.parentId && !out.has(v.parentId); v = byId.get(v.parentId)) out.add(v.parentId); return out; };
+    const pins = new Map();
+    for (const j of project.connections) for (const r of [j.a, j.b]) {
+      const at = r.point === 'curve' ? null : poses[r.elementId]?.[r.point];
+      if (at) { if (!pins.has(r.elementId)) pins.set(r.elementId, []); pins.get(r.elementId).push(at); }
     }
-    return (left + right) / 2;
+    const linked = new Set(project.connections.map((j) => [j.a.elementId, j.b.elementId].sort().join('|')));
+    const sharePin = (x, y) => (pins.get(x) || []).some((p) => (pins.get(y) || []).some((q) => distance(p, q) < 0.5));
+    const stacked = drawn ? null : stackedPairs(project), found = [];
+    for (let i = 0; i < parts.length; i++) for (let k = i + 1; k < parts.length; k++) {
+      const a = parts[i].e, b = parts[k].e;
+      if (a.plane !== b.plane || a.rigidAssemblyId && a.rigidAssemblyId === b.rigidAssemblyId) continue;
+      if (ancestors(a).has(b.id) || ancestors(b).has(a.id) || linked.has([a.id, b.id].sort().join('|')) || sharePin(a.id, b.id)) continue;
+      if (drawn ? !(parts[i].shape.outlined || parts[k].shape.outlined) : stacked.has([a.id, b.id].sort().join('|'))) continue;
+      if (shapesCollide(parts[i].shape, parts[k].shape)) found.push([a, b]);
+    }
+    return found;
   }
 
   function bounds(project, results) {
@@ -1135,6 +1341,8 @@
     for (const [key, fallback] of Object.entries(simulationDefaults)) {
       if(key==='softStops')simulation.softStops=!!input.simulation?.softStops;
       else if (key === 'returnOnRelease') simulation.returnOnRelease = input.simulation?.returnOnRelease !== false;
+      else if (key === 'stopOnCollision') simulation.stopOnCollision = input.simulation?.stopOnCollision !== false;
+      else if (key === 'tolerance') simulation.tolerance = number(input.simulation?.tolerance, fallback, 0.001, 5);
       else if (key === 'mode') simulation.mode = input.simulation?.mode === 'dynamic' ? 'dynamic' : 'kinematic';
       else {
         const negative = ['inputForce', 'initialVelocity'].includes(key);
@@ -1171,7 +1379,7 @@
   }
 
   global.Kinematics = Object.freeze({
-    DEG, EPS, TOLERANCE, TYPES, KINDS, CURVES, ELASTIC_TYPES, CONSTRAINT_TYPES, defaults, simulationDefaults, clamp, lerp, distance, copy, snapshot, uid,
+    DEG, EPS, TOLERANCE, toleranceOf, TYPES, KINDS, CURVES, ELASTIC_TYPES, CONSTRAINT_TYPES, defaults, simulationDefaults, clamp, lerp, distance, copy, snapshot, uid,
     along, angleOf, preset, makeElement, configuredDriveRange, driveRange, railTravel, pistonGeometry, resizePiston, fitMountedPistons, fitElasticRanges, elasticGraph, designAngle, defaultControls, slotProfile,
     bezier, catmull, arcPoints, circleIntersections, circlePathIntersections, nearestOnSegment,
     nearestOnPath, segmentIntersection, segmentRect, solve, sample, point, inverseDrive, bounds, validateProject,

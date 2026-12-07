@@ -162,6 +162,98 @@
     const s = K.solve(custom(a, b), 0);
     assert(s.blocked); assert(s.collisions.includes(a.id)); assert(s.collisions.includes(b.id));
   });
+  add('Dlhý kĺbový reťazec (16 štvorkĺbov) sa vyrieši presne, nie ako falošne zablokovaný.', () => {
+    const el = (type, x, y, extra = {}) => ({ ...K.makeElement(type, x, y), ...extra });
+    const hinge = (a, ap, b, bp) => ({ ...joint(a, ap, b, bp), type: 'revolute', value: 0 });
+    const elements = [], connections = [], pins = [];
+    for (let i = 0; i <= 16; i++) { const pin = el('bearing', i * 100, 0, { locked: true }); pins.push(pin); elements.push(pin); }
+    const crank = el('link', 0, 0, { length: 40, angle: 0, drive: true, driveMode: 'rotary' }); elements.push(crank); connections.push(hinge(crank, 'a', pins[0], 'a'));
+    let previous = crank, tip = { x: 0, y: -40 };
+    for (let i = 1; i <= 16; i++) {
+      const length = 80 + 10 * i, rocker = el('link', i * 100, 0, { length, angle: 90 }), end = { x: i * 100, y: -length };
+      const coupler = el('link', tip.x, tip.y, { length: Math.hypot(end.x - tip.x, end.y - tip.y), angle: Math.atan2(tip.y - end.y, end.x - tip.x) / K.DEG });
+      elements.push(rocker, coupler); connections.push(hinge(rocker, 'a', pins[i], 'a'), hinge(coupler, 'a', previous, 'b'), hinge(coupler, 'b', rocker, 'b'));
+      previous = rocker; tip = end;
+    }
+    const p = K.validateProject({ ...K.preset('custom'), elements, connections, parameters: { ...K.preset('custom').parameters, rotationMin: 80, rotationMax: 100 } });
+    for (const q of [85, 95]) { const s = K.solve(p, q); assert(!s.blocked && s.positionResidual < .001, `Poloha ${q}°: ${s.positionResidual} mm, ${s.issues[0] || ''}`); }
+  });
+  add('Ťahanie za vahadlo štvorkĺbu sleduje mechanizmus od aktuálnej polohy a nepreskakuje medzi polohami s rovnakým bodom.', () => {
+    const el = (type, x, y, extra = {}) => ({ ...K.makeElement(type, x, y), ...extra });
+    const hinge = (a, ap, b, bp) => ({ ...joint(a, ap, b, bp), type: 'revolute', value: 0 });
+    const pinA = el('bearing', 0, 0, { locked: true }), pinB = el('bearing', 100, 0, { locked: true });
+    const crank = el('link', 0, 0, { length: 40, angle: 0, drive: true, driveMode: 'rotary', continuous: false });
+    const rocker = el('link', 100, 0, { length: 90, angle: 90 }), coupler = el('link', 0, -40, { length: Math.hypot(100, 50), angle: Math.atan2(50, 100) / K.DEG });
+    const p = K.validateProject({ ...K.preset('custom'), elements: [pinA, pinB, crank, rocker, coupler], connections: [hinge(crank, 'a', pinA, 'a'), hinge(rocker, 'a', pinB, 'a'), hinge(coupler, 'a', crank, 'b'), hinge(coupler, 'b', rocker, 'b')], parameters: { ...K.preset('custom').parameters, rotationMin: 0, rotationMax: 360 } });
+    const profile = K.prepareProject(p), samples = K.sample(p, 121, { profile });
+    // The rocker turns back at about 35° and 240° of the crank; between them every rocker position has a twin.
+    let current = 50, jumps = 0, globalJumps = 0, previousGlobal = 50;
+    for (let q = 54; q <= 214; q += 4) {
+      const aim = K.solve(p, q, { profile }).poses[rocker.id].b, options = { profile, collisions: false, elementId: rocker.id, point: 'b' };
+      const next = K.inverseDrive(p, aim, 1, { ...options, current, samples, jumpDistance: 25 }), global = K.inverseDrive(p, aim, 1, options);
+      if (Math.abs(next - current) > 20) jumps++; if (Math.abs(global - previousGlobal) > 20) globalJumps++;
+      near(next, q, .5); current = next; previousGlobal = global;
+    }
+    assert(jumps === 0, `Sledovanie má byť plynulé, preskokov ${jumps}.`);
+    assert(globalJumps > 0, 'Hľadanie v celom rozsahu bez aktuálnej polohy má v tomto mechanizme nejednoznačnosť (kontrola testu).');
+  });
+  add('Kolízie podľa tvaru: hrúbka ramien, dosky, obrys rámu a konce; kĺby, spoločné čapy, nosné diely a roviny sa vynechajú.', () => {
+    const el = (type, x, y, extra = {}) => ({ ...K.makeElement(type, x, y), locked: true, ...extra });
+    const hinge = (a, ap, b, bp) => ({ ...joint(a, ap, b, bp), type: 'revolute', value: 0 });
+    const check = (name, elements, connections, expected) => {
+      const p = K.validateProject({ ...K.preset('custom'), elements, connections });
+      assert(K.solve(p, 0).collisions.length > 0 === expected, `${name}: ${expected ? 'chýba kolízia' : 'falošná kolízia'}`);
+    };
+    check('hrubé ramená cez seba', [el('link', 0, 0, { length: 200, width: 40 }), el('link', 0, 20, { length: 200, width: 40 })], [], true);
+    check('ramená tesne vedľa seba', [el('link', 0, 0, { length: 200, width: 10 }), el('link', 0, 12, { length: 200, width: 10 })], [], false);
+    check('kríženie 2 mm od konca', [el('link', 0, 0, { length: 200, width: 10 }), el('link', 198, -50, { length: 100, width: 10, angle: -90 })], [], true);
+    { // A frame with an outline is a body: an arm turned into it collides, the same arm drawn over it is a stacked layer.
+      const frame = () => el('ground', 0, 0, { length: 200, outline: [{ x: 0, y: -20 }, { x: 200, y: -20 }, { x: 200, y: 20 }, { x: 0, y: 20 }] });
+      const pin = el('bearing', 100, -60), arm = el('link', 100, -60, { length: 50, width: 10, angle: 90, locked: false, drive: true, driveMode: 'rotary' });
+      const p = K.validateProject({ ...K.preset('custom'), elements: [frame(), pin, arm], connections: [hinge(arm, 'a', pin, 'a')], parameters: { ...K.preset('custom').parameters, rotationMin: 0, rotationMax: 180 } });
+      assert(!K.solve(p, 0).collisions.length && K.solve(p, 180).collisions.includes(arm.id), 'Rameno otočené do obrysu rámu má kolidovať.');
+      check('rameno nakreslené cez obrys rámu (vrstva)', [frame(), el('link', 100, -60, { length: 120, width: 10, angle: -90 })], [], false);
+    }
+    check('rám ako čiara pod ramenom', [el('ground', 0, 0, { length: 200 }), el('link', 100, -60, { length: 120, width: 10, angle: -90 })], [], false);
+    check('dosky cez seba', [el('panel', 0, 0, { length: 200, width: 30 }), el('panel', 0, 10, { length: 200, width: 30 })], [], true);
+    { const a = el('link', 0, 0, { length: 100, width: 20 }), b = el('link', 100, 0, { length: 100, width: 20, angle: 30 }); check('ramená spojené kĺbom', [a, b], [hinge(a, 'b', b, 'a')], false); }
+    { const pin = el('bearing', 100, 0), a = el('link', 0, 0, { length: 100, width: 20 }), b = el('link', 100, 0, { length: 100, width: 20, angle: 30 }); check('ramená na spoločnom čape', [pin, a, b], [hinge(a, 'b', pin, 'a'), hinge(b, 'a', pin, 'a')], false); }
+    { const base = el('link', 0, 0, { length: 200, width: 30 }), child = el('link', 50, 0, { length: 60, width: 10, parentId: base.id }); check('diel na nosnom ramene', [base, child], [], false); }
+    check('rôzne roviny', [el('link', 0, 0, { length: 200, width: 40 }), el('link', 0, 20, { length: 200, width: 40, plane: 2 })], [], false);
+    const copy = globalThis.KinmoEditor.editableCopy(K.validateProject(K.preset('double-drawer')));
+    assert(K.sample(copy, 31).every((r) => !r.collisionIssues.length), 'Voľná kópia dvojitého šuflíka nemá falošné kolízie kovania so zásuvkou.');
+  });
+  add('Úvrať (všetky ramená štvorkĺbu na priamke) sa pomenuje ako singulárna poloha, nie ako chýbajúce uloženie.', () => {
+    const E = globalThis.KinmoEditor, el = (type, x, extra = {}) => ({ ...K.makeElement(type, x, 30), length: 120, angle: 0, ...extra });
+    const hinge = (a, ap, b, bp) => ({ ...joint(a, ap, b, bp), type: 'revolute', value: 0 });
+    const frame = el('ground', 150, { locked: true }), input = el('link', 150, { drive: true, driveMode: 'rotary' }), coupler = el('link', 270), output = el('link', 270);
+    const p = K.validateProject({ ...K.preset('custom'), elements: [frame, input, coupler, output], connections: [hinge(frame, 'a', input, 'a'), hinge(input, 'b', coupler, 'a'), hinge(coupler, 'b', output, 'b'), hinge(output, 'a', frame, 'b')], parameters: { ...K.preset('custom').parameters, rotationMin: 0, rotationMax: 360 } });
+    const dead = E.freedom(p, K.solve(p, 0)), moving = E.freedom(p, K.solve(p, 37));
+    assert(dead.free === 1 && dead.singular, 'Pri 0° je úvrať.'); assert(moving.free === 0 && !moving.singular, 'Pri 37° je poloha určená.');
+    assert(globalThis.KinmoWorkbench.diagnose(p, K.solve(p, 0)).hints.some((h) => /úvrati/.test(h)), 'Diagnostika pomenuje úvrať.');
+    const loose = K.validateProject({ ...p, elements: [...p.elements, { ...K.makeElement('link', 300, 100), id: 'loose-arm' }] }), free = E.freedom(loose, K.solve(loose, 37));
+    assert(free.free > 0 && !free.singular, 'Voľné rameno nie je úvrať.');
+  });
+  add('Tolerancia väzieb sa berie z projektu: jemná mechanika ju zúži, hrubá rozšíri.', () => {
+    const a = { ...K.makeElement('link', 0, 0), locked: true, length: 100 }, b = { ...K.makeElement('link', 100.02, 0), locked: true, length: 100 };
+    const make = (tolerance) => K.validateProject({ ...K.preset('custom'), elements: [a, b], connections: [{ ...joint(a, 'b', b, 'a'), type: 'revolute', value: 0 }], simulation: { ...K.simulationDefaults, tolerance } });
+    assert(!K.solve(make(0.05), 0).blocked, 'Odchýlka 0,02 mm je pri predvolenej tolerancii v poriadku.');
+    assert(K.solve(make(0.005), 0).blocked, 'Pri tolerancii 0,005 mm je 0,02 mm chyba.');
+    for (const wrong of [0.0001, 50]) { let failed = false; try { make(wrong); } catch { failed = true; } assert(failed, `Tolerancia ${wrong} mm mimo 0,001–5 mm sa odmietne.`); }
+    assert(K.toleranceOf(K.validateProject(K.preset('custom'))) === K.TOLERANCE, 'Predvolená tolerancia je 0,05 mm.');
+  });
+  add('Kolízia blokuje iba podľa nastavenia; nesplniteľná väzba blokuje vždy.', () => {
+    const a = K.makeElement('link', 0, 0), b = K.makeElement('link', 60, -60);
+    a.length = 120; b.length = 120; b.angle = -90;
+    const crossing = custom(a, b), passing = K.validateProject({ ...crossing, simulation: { ...crossing.simulation, stopOnCollision: false } });
+    const stop = K.solve(crossing, 0), pass = K.solve(passing, 0);
+    assert(stop.blocked && !stop.infeasible && stop.collisionIssues.length === 1, 'Predvolene kolízia zastaví pohyb.');
+    assert(!pass.blocked && !pass.infeasible && pass.collisions.includes(a.id) && pass.collisionIssues.length === 1, 'Vypnuté zastavenie: kolízia sa hlási, pohyb pokračuje.');
+    assert(K.solve(crossing, 0, { stopOnCollision: false }).blocked === false, 'Voľba riešiča má prednosť.');
+    const far = { ...K.makeElement('link', 0, 0), locked: true }, other = { ...K.makeElement('link', 500, 0), locked: true };
+    const broken = K.validateProject({ ...custom(far, other), simulation: { ...crossing.simulation, stopOnCollision: false } }); broken.connections.push(joint(far, 'a', other, 'a'));
+    const hard = K.solve(broken, 0); assert(hard.blocked && hard.infeasible && !hard.collisionIssues.length, 'Nesplniteľná väzba blokuje vždy.');
+  });
   add('Priesečník úsečiek a kolízia s obdĺžnikom sú geometricky správne.', () => {
     const point = K.segmentIntersection({ x: 0, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }, { x: 10, y: 0 });
     near(point.x, 5); near(point.y, 5);

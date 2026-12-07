@@ -166,7 +166,7 @@
       projects = projects.filter((p) => p.id !== state.project.id);
       projects.unshift(K.validateProject(state.project));
       if (projects.length > 20) throw new Error('Úložisko obsahuje 20 projektov. Vymažte nepotrebný projekt alebo exportujte nový do .kinmo; žiadny starší projekt sa nevymazal.');
-      localStorage.setItem(storageKey, JSON.stringify(projects));
+      storeProjectRecords(projects);
       localStorage.setItem(lastKey, state.project.id);
       state.dirty = false; state.saved = true; state.storageFailed = false;
       updateHeader();
@@ -242,7 +242,7 @@
     const range = K.driveRange(state.project);
     state.motion = K.clamp(state.motion, range.min, range.max);
     // The 121-position sweep is the costliest step; names, simulation settings, dimensions and saved paths do not move parts.
-    const { name, simulation, dimensions, trajectories, importReference, ...kinematic } = state.project, signature = `${state.collisions}|${JSON.stringify(kinematic)}`;
+    const { name, simulation, dimensions, trajectories, importReference, ...kinematic } = state.project, signature = `${state.collisions}|${simulation?.stopOnCollision !== false}|${simulation?.tolerance}|${JSON.stringify(kinematic)}`;
     if (state.samplesSignature !== signature || !state.samples) { state.samples = K.sample(state.project, 121, { collisions: state.collisions }); state.samplesSignature = signature; }
     state.result = solveCurrent();
     if (refit || !state.baseView) fitView();
@@ -759,6 +759,6 @@
   recalculate(true);
   renderTree(); renderInspector(); updateHeader(); updateToolbar();
   globalThis.KinmoDebug?.attach(debugSnapshot);
-  wireEvents();updateFpsMeter();globalThis.KinmoI18n?.attach(state.language,()=>[state.project.name,...state.project.elements.map(e=>e.name)]);
+  wireEvents();updateFpsMeter();restoreProjectsFromDatabase();globalThis.KinmoI18n?.attach(state.language,()=>[state.project.name,...state.project.elements.map(e=>e.name)]);
   globalThis.KinmoHelp.attach({elementType:id=>state.project.elements.find(e=>e.id===id)?.type, blocked:()=>!!(state.playing || state.drag || state.contextMenuState.isOpen || state.magic), open:helpModal});
   requestAnimationFrame(animate);

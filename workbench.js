@@ -262,14 +262,14 @@
       if (prescribed) { mm = null; degrees = null; }
       rows.push({
         id: j.id, key: I.jointKey(j.id), name: j.name, type, a, b, mm, degrees, prescribed,
-        status: prescribed ? 'prescribed' : mm == null || degrees == null ? 'missing' : Math.max(mm, degrees) > K.TOLERANCE ? 'error' : 'ok',
+        status: prescribed ? 'prescribed' : mm == null || degrees == null ? 'missing' : Math.max(mm, degrees) > K.toleranceOf(project) ? 'error' : 'ok',
         elementIds: [j.a.elementId, j.b.elementId], elastic: [j.a, j.b].some((r) => K.isElastic(elements.get(r.elementId))),
       });
     }
     for (const e of project.elements.filter((e) => e.type === 'bearing' && e.slotId)) {
       if (project.connections.some((j) => [j.a, j.b].some((r) => r.elementId === e.id) && [j.a, j.b].some((r) => r.elementId === e.slotId && r.point === 'curve'))) continue;
       const a = result.poses[e.id]?.a, path = result.poses[e.slotId]?.path, b = a && path?.length ? K.nearestOnPath(a, path) : null, mm = b ? K.distance(a, b) : null;
-      rows.push({ id: `guide-${e.id}`, key: I.nodeKey({ elementId: e.id, point: 'a' }), name: `${e.name} · vedenie`, type: 'point-path', a, b, mm, degrees: 0, prescribed: false, status: mm == null ? 'missing' : mm > K.TOLERANCE ? 'error' : 'ok', elementIds: [e.id, e.slotId] });
+      rows.push({ id: `guide-${e.id}`, key: I.nodeKey({ elementId: e.id, point: 'a' }), name: `${e.name} · vedenie`, type: 'point-path', a, b, mm, degrees: 0, prescribed: false, status: mm == null ? 'missing' : mm > K.toleranceOf(project) ? 'error' : 'ok', elementIds: [e.id, e.slotId] });
     }
     return rows;
   }
@@ -288,7 +288,8 @@
       const drivers = project.elements.filter((e) => e.drive);
       if (!drivers.length && project.elements.length) hints.push(project.elements.some(K.isElastic) ? 'Bez predpísaného pohonu použite Pohyb zo síl; pružné členy môžu rozhýbať pripojené telesá.' : 'Chýba priradený pohon. Statická geometria môže byť platná, ale simulátor nevie, ktorý pohyb má meniť.');
       if (drivers.length > 1 && !project.driveProgram) hints.push('Model má viac pohonov. Tento simulátor podporuje iba jeden nezávislý vstup.');
-      if (freedom.free) hints.push(`Po určení pohonu zostáva ${freedom.free} voľných súradníc. Doplňte uloženie, ďalší kĺb alebo vedenie. Limity pohybu nenahrádzajú väzbu.`);
+      if (freedom.singular) hints.push('Mechanizmus je v úvrati (singulárnej polohe): pohon tu neurčuje smer pohybu všetkých dielov. Uloženie nechýba; posuňte pohon mimo túto polohu.');
+      else if (freedom.free) hints.push(`Po určení pohonu zostáva ${freedom.free} voľných súradníc. Doplňte uloženie, ďalší kĺb alebo vedenie. Limity pohybu nenahrádzajú väzbu.`);
       for (const e of project.elements.filter((e) => !e.parentId && !e.locked && !e.drive && ['link', 'panel', 'cam', 'motor', 'bearing', 'node'].includes(e.type))) {
         const family = descendants(project, [e.id]);
         const linked = project.connections.some((j) => family.has(j.a.elementId) !== family.has(j.b.elementId));

@@ -279,11 +279,43 @@ try {
     const springTime = await perf.view.evaluate(() => state.dynamic?.time || 0);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     check('Návrat pružiny po pustení čapu je plynulý', returned.p95 <= Number(process.env.PERF_P95_MS || 100) && springTime > .1, `${returned.fps} sn./s, p95 ${returned.p95} ms, simulovaný čas ${springTime.toFixed(2)} s za 1,5 s`);
+    // A hinged arm without a drive swings under gravity once motion from forces is switched on.
+    await perf.view.evaluate(`(() => { const K = Kinematics, pin = { ...K.makeElement('bearing', 0, 0), locked: true }, arm = { ...K.makeElement('link', 0, 0), length: 200, angle: -45, mass: 1 };
+      replaceProject(K.validateProject({ ...K.preset('custom'), name: 'Kyvadlo', elements: [pin, arm], connections: [{ id: K.uid(), name: 'Čap', type: 'revolute', value: 0, a: { elementId: arm.id, point: 'a' }, b: { elementId: pin.id, point: 'a' } }] })); setMode('simulate'); })()`);
+    const swing = await perf.view.evaluate(async () => {
+      const button = document.querySelector('[data-action="force-motion"]'), arm = state.project.elements.find((e) => e.type === 'link'), before = state.result.poses[arm.id].angle;
+      button?.click(); await new Promise((resolve) => setTimeout(resolve, 900));
+      const angles = [state.result.poses[arm.id].angle]; await new Promise((resolve) => setTimeout(resolve, 300)); angles.push(state.result.poses[arm.id].angle);
+      return { button: !!button, mode: state.project.simulation.mode, before, angles, playing: state.playing };
+    });
+    check('Kyvadlo bez pohonu sa po zapnutí pohybu zo síl kýve', swing.button && swing.mode === 'dynamic' && swing.angles.some((a) => Math.abs(a - swing.before) > 5) && Math.abs(swing.angles[1] - swing.angles[0]) > .5, `tlačidlo ${swing.button}, uhol ${swing.before.toFixed(1)}° → ${swing.angles.map((a) => a.toFixed(1)).join('° → ')}°`);
     // Generous limits so a slow CI runner does not fail; before these changes zoom and drag reached 117–150 ms.
     const limit = Number(process.env.PERF_P95_MS || 100), report = (name, r) => `${name} ${r.fps} sn./s, p95 ${r.p95} ms`;
     check('Plynulosť pri 4× pomalšom CPU (pružina, piest, kulisa)', [zoomed, played, dragged].every((r) => r.p95 <= limit), [report('zoom', zoomed), report('prehrávanie', played), report('ťahanie', dragged)].join(' · ') + ` · limit p95 ${limit} ms`);
     check('Výkonnostný test bez chýb stránky', !perf.errors.length, perf.errors.join(' | '));
     await perf.view.close();
+  }
+
+  // Storage: a full localStorage hands the projects to IndexedDB, and the next start opens the same project from there.
+  {
+    const store = await page(`${origin}/`);
+    await store.view.waitForSelector('#workspace', { timeout: 15000 });
+    const saved = await store.view.evaluate(async () => {
+      replaceProject(Kinematics.validateProject({ ...Kinematics.preset('fourbar'), name: 'Projekt v IndexedDB' }));
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) { if (key === storageKey && value.length > 200) throw new DOMException('Plné úložisko', 'QuotaExceededError'); return original.call(this, key, value); };
+      const ok = saveProject(true);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      Storage.prototype.setItem = original;
+      const database = await projectDatabaseValue(storageKey);
+      return { ok, marker: localStorage.getItem(storageKey), inDatabase: typeof database === 'string' && database.includes('Projekt v IndexedDB'), failed: state.storageFailed };
+    });
+    await store.view.reload(); await store.view.waitForSelector('#workspace', { timeout: 15000 });
+    await store.view.waitForFunction(() => state.project.name === 'Projekt v IndexedDB', null, { timeout: 5000 }).catch(() => {});
+    const restored = await store.view.evaluate(() => ({ name: state.project.name, listed: readProjects().map((p) => p.name) }));
+    check('Plné localStorage: projekty prevezme IndexedDB a po štarte sa otvoria', saved.ok && !saved.failed && /indexeddb/.test(saved.marker || '') && saved.inDatabase && restored.name === 'Projekt v IndexedDB' && restored.listed.includes('Projekt v IndexedDB'), `značka ${saved.marker}, po štarte „${restored.name}“`);
+    check('Úložisko bez chýb stránky', !store.errors.length, store.errors.join(' | '));
+    await store.view.close();
   }
 
   // Translation coverage: open every template and run every non-destructive UI action in EN and DE.
