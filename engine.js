@@ -567,7 +567,21 @@
       if (angle === -180 && raw > 0) angle = 180;
       return angle - clamp(angle, joint.limitMin, joint.limitMax);
     };
+    // Dynamics (options.massWeights: mass, inertia in kg·m², local centre of mass per free body) splits a correction
+    // by inverse mass and inverse inertia about the centre of mass, as position-based dynamics requires: gravity acting
+    // at the centre then turns a hinged body instead of being undone by translation.
+    const masses = options.massWeights;
     const adjust = (body, point, error, sign, denom, rotateBody = true, ref) => {
+      const m = !carriage(body, ref) && !immobile(body) && masses?.[body.element.id];
+      if (m) {
+        const c = worldPoint({ a: { x: body.x, y: body.y }, angle: body.angle }, m.localCenter);
+        const turn = rotateBody && !['bearing', 'node'].includes(body.element.type) ? sign * ((point.y - c.y) * error.x - (point.x - c.x) * error.y) / (m.inertia * 1e6) / denom : 0;
+        const origin = rotate({ x: body.x - c.x, y: body.y - c.y }, turn / DEG);
+        body.x = c.x + sign * error.x / m.mass / denom + origin.x; body.y = c.y + sign * error.y / m.mass / denom + origin.y;
+        body.angle += turn / DEG;
+        refreshFrom(body);
+        return;
+      }
       if(carriage(body,ref)){const axis=rotate({x:1,y:0},body.angle);body.carriageDelta=clamp(body.element.carriageOffset+(body.carriageDelta||0)+sign*(error.x*axis.x+error.y*axis.y)/denom,0,body.element.length)-body.element.carriageOffset;refreshFrom(body);return;}
       if (immobile(body)) return;
       const r = { x: point.x - body.x, y: point.y - body.y };
@@ -661,9 +675,16 @@
           }
           if (['parallel', 'angle'].includes(type)) continue;
         }
+        const raw = endpoints(joint), gap = raw.a && raw.b ? { x: raw.b.x - raw.a.x, y: raw.b.y - raw.a.y } : null, gapLength = gap ? Math.hypot(gap.x, gap.y) : 0, n = gapLength > EPS ? { x: gap.x / gapLength, y: gap.y / gapLength } : null;
         const weight = (body, point, ref) => {
           if(carriage(body,ref))return 1;
           if (immobile(body)) return 0;
+          const m = masses?.[body.element.id];
+          if (m) {
+            if (!n || type === 'prismatic' || ['bearing', 'node'].includes(body.element.type)) return 1 / m.mass;
+            const c = worldPoint({ a: { x: body.x, y: body.y }, angle: body.angle }, m.localCenter), lever = (point.x - c.x) * n.y - (point.y - c.y) * n.x;
+            return 1 / m.mass + lever * lever / (m.inertia * 1e6);
+          }
           return 1 + (type === 'prismatic' || ['bearing', 'node'].includes(body.element.type) ? 0 : 4 * ((point.x - body.x) ** 2 + (point.y - body.y) ** 2) / Math.max(100, body.element.length ** 2));
         };
         const current = endpoints(joint);

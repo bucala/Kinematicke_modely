@@ -6,7 +6,7 @@ Stav kódu: vetva `main` po PR #6 (december 2026). Merania v tomto dokumente sú
 
 Model aplikácie je postavený dobre pre to, na čo vznikol: rovinné mechanizmy s jedným pohonom, desiatkami dielov a pružnými prvkami. Výpočty sú deterministické a šablóny (zásuvka, štvorkĺb, kľuka, dvojitý šuflík) sa riešia presne, vzorcom, za zlomok milisekundy. Dynamika s jednou zovšeobecnenou súradnicou sedí s analytickou periódou kyvadla na 0,1 %.
 
-Najväčšie slabiny merania potvrdili na štyroch miestach (priority 1, kolízie a ťahanie za teleso sú už opravené, pozri stav v časti 3):
+Najväčšie slabiny merania potvrdili na štyroch miestach (priority 1, kolízie, ťahanie za teleso a dynamika voľných telies sú už opravené, pozri stav v časti 3):
 
 | Priorita | Zistenie | Dôsledok pre používateľa |
 |---|---|---|
@@ -14,7 +14,7 @@ Najväčšie slabiny merania potvrdili na štyroch miestach (priority 1, kolízi
 | **1** | Poloha je „zablokovaná“ pri **akomkoľvek** hlásení, aj pri kolízii alebo varovaní | Varovanie zastaví prehrávanie rovnako ako nesplniteľná väzba. |
 | **2** | Kolízie sa kontrolujú iba medzi osami ramien a dosiek | Prekrytie hrubých dielov, prienik do obrysu rámu a kríženie pri konci ramena sa **nezachytí**. Stav „Pohyb bez kolízií“ preto môže zavádzať. |
 | **2** | Ťahanie poháňaného mechanizmu za teleso hľadá polohu v celom rozsahu | 79 riešení pri každom pohybe myši (76 ms na vlastnom modeli). Pri bode, ktorý sa v rozsahu vyskytne dvakrát, poloha **preskočí** (štvorkĺb: 61 preskokov na 150 pohybov). Opravené, pozri 3.4. |
-| **2** | Dynamika voľných telies funguje iba so pružinou alebo piestom | Obyčajné kyvadlo na čape iba s gravitáciou dynamika odmietne. |
+| **2** | Dynamika voľných telies funguje iba so pružinou alebo piestom | Obyčajné kyvadlo na čape iba s gravitáciou dynamika odmietne. Opravené, pozri 3.5. |
 
 ## 1. Vrstvy modelu
 
@@ -241,11 +241,15 @@ Pri desiatkach dielov stačí hrubý filter obdĺžnikmi (AABB), cena je zanedba
 
 ### 3.5 Dynamika voľných telies aj bez pružín (priorita 2)
 
+> **Stav: implementované.** Voľné telesá s gravitáciou sa simulujú, ak sú uložené (kĺb, kulisa, nosné teleso, montáž). Diely hýbané iba gravitáciou sa premietajú podľa hmotnosti a momentu zotrvačnosti okolo ťažiska s krokom 0,25 ms: perióda kyvadla −0,08 % (10°) a −0,12 % (45°), numerické tlmenie asi 0,7 % amplitúdy na kmit. Pružinové zostavy ponechávajú pôvodnú projekciu, ktorá ich energiu drží.
+
 **Problém:** `prepareBodies` vyžaduje, aby voľný diel bol prepojený s pružným prvkom. Kyvadlo, padajúca klapka alebo páka s protizávažím sa simulovať nedajú.
 
 **Návrh:** povoliť režim voľných telies pre každý diel s kladnou hmotnosťou, keď je zapnutá gravitácia alebo je nastavená vonkajšia sila. Integrátor a projekcia už fungujú (2.4).
 
 ### 3.6 Integrácia tlmenia (priorita 3)
+
+> **Stav: implementované pre čapy a uzly** (diely bez natočenia), kde krok obmedzovalo najviac: tlmenie sa rieši implicitne maticou c·u·uᵀ pre každý pružný prvok, krok obmedzí iba tuhosť (0,89 ms namiesto 0,20 ms). Ramená a dosky ponechávajú explicitné tlmenie s rezervou 2,5×.
 
 Explicitné tlmenie potrebuje krok pod 2·m/c. Ľahký čap s tlmenou pružinou (0,1 kg, 200 N·s/m) dával krok 25 µs. PR #6 to zmiernil rezervou 2,5× a rozpočtom 9 ms na snímok. Trvalé riešenie je implicitné tlmenie (rýchlosť po kroku = (v + a·h) / (1 + c·h/m) v smere prvku), ktoré je stabilné pri ľubovoľnom kroku. Krok potom obmedzí iba tuhosť.
 

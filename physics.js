@@ -5,6 +5,8 @@
 (function (global) {
   'use strict';
   const now = () => global.performance?.now?.() ?? Date.now();
+  // Substep (s) for bodies moved by gravity alone.
+  const GRAVITY_STEP = 1 / 4000;
   const K = global.Kinematics, E = global.KinmoEditor;
   const settings = (project) => ({ ...K.simulationDefaults, ...project.simulation });
   const deltaAngle = (a, b) => ((((b - a + 180) % 360) + 360) % 360 - 180) * K.DEG;
@@ -93,22 +95,28 @@
   }
   function prepareBodies(project, initial, config, profile, freedom, collisions) {
     const contactMode=project.connections.some(j=>!j.rigidAssemblyId&&j.contact?.enabled);
-    if ((freedom.driven&&!contactMode) || !freedom.free || (!project.elements.some(K.isElastic)&&!contactMode)) return null;
+    // Free bodies move under springs, pistons, an elastic contact or gravity; without any of them nothing would drive them.
+    const gravity=Math.abs(config.gravity)>0;
+    if ((freedom.driven&&!contactMode) || !freedom.free || (!project.elements.some(K.isElastic)&&!contactMode&&!gravity)) return null;
     const rootId = (id) => { let e = project.elements.find((e) => e.id === id); while (e?.parentId) e = project.elements.find((v) => v.id === e.parentId); return e?.id; };
     const connected = new Set([...project.elements.filter(K.isElastic).map((e) => e.id),...project.connections.filter(j=>!j.rigidAssemblyId&&j.contact?.enabled).flatMap(j=>[j.a.elementId,j.b.elementId])]), edges = project.connections.map((j) => [j.a.elementId, j.b.elementId]);
     for (const e of project.elements) { if (e.parentId) edges.push([e.id, e.parentId]); if (e.slotId) edges.push([e.id, e.slotId]); for (const r of [e.mountA, e.mountB]) if (r) edges.push([e.id, r.elementId]); }
     for (let pass = 0; pass < project.elements.length; pass++) { let changed = false; for (const [a,b] of edges) if (connected.has(a) !== connected.has(b)) { connected.add(a); connected.add(b); changed = true; } if (!changed) break; }
     const roots = project.elements.filter((e) => !e.primary && !e.locked && !e.parentId && !e.drive && ['link','panel','cam','motor','node','bearing'].includes(e.type));
-    if (!roots.length || roots.length > 32 || roots.some((e) => !connected.has(e.id))) return null;
+    // Under gravity alone a body must hang on something (joint, guide, carrier or mount); a loose part would only fall.
+    const attached = new Set(edges.flat());
+    if (!roots.length || roots.length > 32 || roots.some((e) => !connected.has(e.id) && !(gravity && attached.has(e.id)))) return null;
     const graph = K.elasticGraph(project, initial.poses), particles = graph.groups.filter((g) => !g.anchors.length), owners = Object.fromEntries(project.elements.map((e) => [e.id, rootId(e.id)]));
     const bodies = roots.map((root) => {
       const members = project.elements.filter((e) => !K.isElastic(e) && rootId(e.id) === root.id && e.mass > 0), mass = members.reduce((sum,e) => sum + e.mass, 0);
       if (!(mass > 0)) throw new Error(`Pohyblivý člen „${root.name}“ potrebuje kladnú hmotnosť vo Vlastnostiach.`);
       const center = members.reduce((sum,e) => { const p = centerOfMass(e, initial.poses[e.id]); return { x: sum.x + e.mass*p.x/mass, y: sum.y + e.mass*p.y/mass }; }, { x:0, y:0 });
       const moment = members.reduce((sum,e) => sum + inertia(e, initial.poses[e.id]) + e.mass * (K.distance(center, centerOfMass(e, initial.poses[e.id]))/1000)**2, 0);
-      return { id: root.id, mass, inertia: Math.max(1e-8,moment), localCenter: K.localPoint(initial.poses[root.id], center), oriented: !['node','bearing'].includes(root.type) };
+      return { id: root.id, mass, inertia: Math.max(1e-8,moment), localCenter: K.localPoint(initial.poses[root.id], center), oriented: !['node','bearing'].includes(root.type), gravityOnly: !connected.has(root.id) };
     });
-    let maxStep = 1/1000;
+    // Bodies moved by gravity alone are projected by mass and inertia (see projectBodies); a shorter step keeps the
+    // projection's numerical damping of a swing small.
+    let maxStep = bodies.some((b) => b.gravityOnly) ? GRAVITY_STEP : 1/1000;
     for(const b of bodies)for(const j of project.connections.filter(j=>!j.rigidAssemblyId&&j.contact?.enabled))maxStep=Math.min(maxStep,.05*Math.sqrt(b.mass/(j.contact.stiffness*1000)),.1*b.mass/Math.max(1,j.contact.damping));
     if(config.softStops)for(const b of bodies)maxStep=Math.min(maxStep,.05*Math.sqrt(b.mass/(config.stopStiffness*1000)),.1*b.mass/Math.max(1,config.stopDamping));
     for (const b of [...bodies, ...particles]) {
@@ -116,7 +124,8 @@
       const stiffness = members.reduce((sum,e) => sum + Math.abs(axial(e,initial.poses[e.id].length).rate)*1000,0), damping = members.reduce((sum,e) => sum + Math.max(e.damping,e.dampingCompression||0,e.dampingExtension||0),config.damping);
       // Explicit damping is stable below 2·m/c; .8·m/c keeps a 2.5× margin. The former .1 (20×) made a light pin on a
       // damped spring take thousands of substeps per frame, so its return after release played in jerks.
-      maxStep = Math.min(maxStep, .1*Math.sqrt(b.mass/Math.max(1,stiffness)), .8*b.mass/Math.max(1,damping));
+      // A pin or point body (no rotation) integrates damping implicitly (stepBodies), so only stiffness limits its step.
+      maxStep = Math.min(maxStep, .1*Math.sqrt(b.mass/Math.max(1,stiffness)), b.oriented===false ? Infinity : .8*b.mass/Math.max(1,damping));
     }
     if (maxStep < .00001) throw new Error('Zostava je príliš tuhá alebo silno tlmená. Upravte hmotnosť, tuhosť alebo tlmenie.');
     // A shared elastic port attached to several rigid bodies is one revolute support.
@@ -127,7 +136,7 @@
   // reuse: the pose the previous substep's projection already solved for exactly this state (no drive motion between).
   function bodyLoads(context, state, reuse = null) {
     const result = reuse || K.solve(context.project,state.motion,{ profile:context.profile,softContact:true,strokeTolerance:context.config.softStops?2:0,collisions:false,forces:false,bodyPositions:bodyPositions(state),elasticPositions:elasticPositions(state) });
-    const loads = Object.fromEntries(context.bodyDynamics.bodies.map((b) => [b.id,{ x:0,y:b.mass*context.config.gravity,torque:0 }]));
+    const loads = Object.fromEntries(context.bodyDynamics.bodies.map((b) => [b.id,{ x:0,y:b.mass*context.config.gravity,torque:0,cxx:0,cxy:0,cyy:0 }]));
     const tipLoads = Object.fromEntries(context.particles.map((g) => [g.id,{ x:0,y:g.mass*context.config.gravity }])), lengthRates = {};
     const endpoint = (e,key) => {
       const id = context.graph.ports[`${e.id}:${key}`], g = context.graph.groups.find((g) => g.id === id), at = result.poses[e.id][key], particle = state.particles[id];
@@ -138,7 +147,10 @@
     };
     for (const e of context.elastic) {
       const a = endpoint(e,'a'), b = endpoint(e,'b'), length = K.distance(a.at,b.at), ux=(b.at.x-a.at.x)/(length||1),uy=(b.at.y-a.at.y)/(length||1);
-      const rate=ux*(b.velocity.x-a.velocity.x)+uy*(b.velocity.y-a.velocity.y), force=axial(e,length,rate).signedForce+stopForce(context,e,length,rate); lengthRates[e.id]=rate;
+      const rate=ux*(b.velocity.x-a.velocity.x)+uy*(b.velocity.y-a.velocity.y), value=axial(e,length,rate), force=value.signedForce+stopForce(context,e,length,rate); lengthRates[e.id]=rate;
+      // The damping force depends on each end's own velocity through c·u·uᵀ; stepBodies takes that part implicitly.
+      const coefficient=value.active?((rate<0?e.dampingCompression:e.dampingExtension)??e.damping??0):0;
+      if(coefficient&&a.owner!==b.owner)for(const p of [a,b])if(loads[p.owner]){loads[p.owner].cxx+=coefficient*ux*ux;loads[p.owner].cxy+=coefficient*ux*uy;loads[p.owner].cyy+=coefficient*uy*uy;}
       for (const [p,sign] of [[a,-1],[b,1]]) {
         const fx=sign*ux*force,fy=sign*uy*force;
         if(tipLoads[p.id]) { tipLoads[p.id].x+=fx;tipLoads[p.id].y+=fy; }
@@ -151,7 +163,10 @@
     return { result,loads,tipLoads,lengthRates,contacts };
   }
   function projectBodies(context,state,previous,dt) {
-    const result=K.solve(context.project,state.motion,{ profile:context.profile,softContact:true,strokeTolerance:context.config.softStops?2:0,collisions:context.collisions,forces:false,bodyPositions:bodyPositions(state),elasticPositions:elasticPositions(state) });
+    // Springs and pistons act at the ends and keep the plain projection (it conserves their energy); only bodies moved
+    // by gravity alone need the mass-weighted one, or the projection would undo the turn gravity starts.
+    context.massWeights||=Object.fromEntries(context.bodyDynamics.bodies.filter((b)=>b.gravityOnly).map((b)=>[b.id,{mass:b.mass,inertia:b.inertia,localCenter:b.localCenter}]));
+    const result=K.solve(context.project,state.motion,{ massWeights:context.massWeights,profile:context.profile,softContact:true,strokeTolerance:context.config.softStops?2:0,collisions:context.collisions,forces:false,bodyPositions:bodyPositions(state),elasticPositions:elasticPositions(state) });
     for(const b of context.bodyDynamics.bodies) {
       const pose=result.poses[b.id],s=state.bodies[b.id], oldPose=previous.poses[b.id], center=bodyCenter(b,pose),before=bodyCenter(b,oldPose);
       Object.assign(s,{x:pose.a.x,y:pose.a.y,angle:pose.angle,vx:(center.x-before.x)/1000/dt,vy:(center.y-before.y)/1000/dt,omega:b.oriented?deltaAngle(oldPose.angle,pose.angle)/dt:0});
@@ -169,7 +184,14 @@
       const before=K.copy(state);if(context.project.elements.some(e=>e.drive)){const range=K.driveRange(context.project),program=context.project.driveProgram;state.motion=K.clamp(program?range.min+((context.programStart||0)+state.time+h)/program.duration*(range.max-range.min):state.motion+(context.project.elements.find(e=>e.drive).driveSpeed??60)*h,range.min,range.max);}const value=bodyLoads(context,state,driven||projected?.blocked?null:projected);state.contacts=value.contacts;
       for(const b of context.bodyDynamics.bodies) {
         const s=state.bodies[b.id],load=value.loads[b.id],center=bodyCenter(b,value.result.poses[b.id]);
-        s.vx+=(load.x-context.config.damping*s.vx)/b.mass*h;s.vy+=(load.y-context.config.damping*s.vy)/b.mass*h;
+        if(b.oriented){s.vx+=(load.x-context.config.damping*s.vx)/b.mass*h;s.vy+=(load.y-context.config.damping*s.vy)/b.mass*h;}
+        else{
+          // Implicit Euler for damping: (m·I + h·C)·v' = m·v + h·(F + C_el·v), with C = C_el + c·I. Stable at any step;
+          // F already contains the explicit −C_el·v, which C_el·v cancels.
+          const c=context.config.damping,fx=load.x+load.cxx*s.vx+load.cxy*s.vy,fy=load.y+load.cxy*s.vx+load.cyy*s.vy;
+          const axx=b.mass+h*(load.cxx+c),axy=h*load.cxy,ayy=b.mass+h*(load.cyy+c),bx=b.mass*s.vx+h*fx,by=b.mass*s.vy+h*fy,det=axx*ayy-axy*axy;
+          s.vx=(ayy*bx-axy*by)/det;s.vy=(axx*by-axy*bx)/det;
+        }
         if(b.oriented)s.omega+=(load.torque-context.config.damping*b.inertia/b.mass*s.omega)/b.inertia*h;
         s.angle+=s.omega*h/K.DEG;
         const offset=K.rotate(b.localCenter,s.angle);s.x=center.x+s.vx*h*1000-offset.x;s.y=center.y+s.vy*h*1000-offset.y;
