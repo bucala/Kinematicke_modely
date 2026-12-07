@@ -118,7 +118,7 @@
   }
 
   function transformModal(kind = 'move', fixedEnd = null) {
-    if (state.mode !== 'edit') { toast('Priame úchyty sú dostupné v režime Úprava geometrie.', true); return; }
+    if (state.mode !== 'edit') { toast('Priame úchyty sú dostupné v režime Návrh.', true); return; }
     const ids = W.bodies(state.project, state.selectedElementIds), e = ids.length === 1 ? state.project.elements.find((e) => e.id === ids[0]) : null;
     if (!ids.length) return;
     const origin = state.editPivot || W.pivot(state.project, state.selectedElementIds, state.result);

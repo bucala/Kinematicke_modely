@@ -90,6 +90,8 @@
     code: '<path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-14-2 16"/>',
     expand: '<path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/>',
     menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
+    pencil: '<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>',
+    sidebar: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
     search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
     keyboard: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 9h.1M9 9h.1M13 9h.1M17 9h.1M5 12h.1M9 12h.1M13 12h.1M17 12h.1M7 16h10"/>',
     spring: '<path d="M2 12h3l2-6 3 12 3-12 3 12 3-6h3"/>',
@@ -281,8 +283,10 @@
 
   function applyPreferences(value, persist = false) {
     Object.assign(state, X.preferences(value));
-    document.documentElement.dataset.theme = state.theme;globalThis.KinmoI18n?.setLanguage(state.language);
-    document.querySelector('meta[name="theme-color"]').content = ({slate:'#f8fafc',sage:'#f9f9fb',steel:'#f4f6f8',sand:'#fafafa',dark:'#0f172a'})[state.theme];
+    document.documentElement.dataset.theme = state.theme;document.documentElement.dataset.scheme = ['dark', 'graphite', 'forest', 'violet'].includes(state.theme) ? 'dark' : 'light';globalThis.KinmoI18n?.setLanguage(state.language);
+    document.querySelector('meta[name="theme-color"]').content = ({slate:'#f8fafc',sage:'#f9f9fb',steel:'#f4f6f8',sand:'#fafafa',dark:'#0f172a',graphite:'#171615',forest:'#0b1712',violet:'#120f22'})[state.theme];
+    $('#workspace')?.classList.toggle('sidebar-collapsed', !!state.sidebarCollapsed);
+    $('[data-action="toggle-sidebar"]')?.setAttribute('aria-expanded', String(!state.sidebarCollapsed));
     if ($('#speed')) $('#speed').value = String(state.speed);
     if (persist && !state.magic) {
       try { localStorage.setItem(settingsKey, JSON.stringify(X.preferences(state))); }
@@ -708,12 +712,7 @@
     'inspector-joints': () => { state.inspectorTab = 'joints'; renderInspector(); },
     'toggle-inspector': () => setInspectorOpen(!state.inspectorOpen),
     'close-inspector': () => setInspectorOpen(false),
-    'toggle-sidebar': () => $('.sidebar').classList.toggle('mobile-open'),
-    'add-menu': () => {
-      if (state.sidebarTab === 'joints') { setTool('connect'); return; }
-      modal('Pridať prvok do modelu', `<div class="add-component-grid">${K.TYPES.map((type) => `<button data-action="add-component" data-type="${type}"><span class="component-symbol ${type}">${icon(typeIcons[type], 26)}</span><span>${escape(typeNames[type])}</span>${icon('plus', 16)}</button>`).join('')}</div>`);
-    },
-    'add-component': (el) => { addElement(el.dataset.type); $('#modal').close(); },
+    'toggle-sidebar': toggleSidebar,
     'duplicate': () => { duplicateElement(); $('#modal').close(); },
     'delete': deleteElement,
     'confirm-canvas-delete': () => { deleteSelected(state.pendingDeleteKeys || [], true); state.pendingDeleteKeys = null; $('#modal').close(); },

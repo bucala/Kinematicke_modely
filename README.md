@@ -33,7 +33,7 @@ Motor má samostatnú ikonu a technický symbol s rebrami, svorkovnicou a pätka
 
 Nový elektromotor má **samostatný kryt a rotor**. Cez **Vlastnosti → Kryt a montážne body** vyberte kryt a jeho úchyty A/B alebo stred C pripojte k rámu. Os A rotora spojte napevno s poháňaným ramenom alebo vačkou; čap B rotora použite pre ojnicu. Stred krytu C a os A ležia na sebe: pri spájaní sa ukážu oba body a vačka, rameno či doska sa pripojí na os A (otáča sa s motorom), rám a vedenie na stred krytu. V ponuke motora alebo v jeho parametroch prepnete **Výstup: iba hriadeľ** (bez páky, iba os A) alebo **hriadeľ s pákou** (os A aj čap B). Potom na rotore zvoľte **Zapnúť motor**. Kryt má vlastné uloženie, takže jeho pevné spojenie neblokuje otáčanie hriadeľa. Rovnaké tlačidlo pripraví kryt aj pre starší motor bez prepisovania pôvodných väzieb. Presúvanie motora, zmena priemeru a duplikovanie zachovávajú zostavu; kryt aj rotor sa ukladajú do `.kinmo`.
 
-V **Ďalšie nástroje → Prečo sa nehýbe?** vyberte konkrétny problém. Návrhy na uvoľnenie otáčania, odstránenie nadbytočnej väzby, preverenie dorazu alebo úpravu zdvihu najprv ukážu **náhľad pred/po**. Overte zmenený počet nesplnených väzieb a voľných súradníc a potvrďte **Použiť opravu**. Model sa pred potvrdením nemení; Späť obnoví pôvodný stav. Návrh sa týka aktuálnej polohy bez kolízií, celý cyklus skontrolujte samostatne.
+V režime **Simulácia** tlačidlom **Prečo sa nehýbe?** (v režime Návrh v ponuke **Viac**) vyberte konkrétny problém. Návrhy na uvoľnenie otáčania, odstránenie nadbytočnej väzby, preverenie dorazu alebo úpravu zdvihu najprv ukážu **náhľad pred/po**. Overte zmenený počet nesplnených väzieb a voľných súradníc a potvrďte **Použiť opravu**. Model sa pred potvrdením nemení; Späť obnoví pôvodný stav. Návrh sa týka aktuálnej polohy bez kolízií, celý cyklus skontrolujte samostatne.
 
 Pri prichytení na prekryté uzly vyberte číslo v **zväčšenom okolí bodov** alebo jeho názov v zozname. Potom zvoľte **Vložiť otočný čap**, **Spojiť napevno**, vhodné vedenie alebo **Iba zarovnať**. Poloha a spojenie zostávajú jedným krokom Späť.
 
@@ -321,7 +321,7 @@ Súradnice editora používajú SVG konvenciu: X rastie doprava a Y nadol. Kladn
 
 ## Voľná editácia a kóty
 
-**Úprava geometrie** ponechá navrhnuté polohy bez nútenia väzieb. **Simulácia** vynúti väzby; nekompatibilitu označí. Texty rozhrania sa nedajú označovať, vrátane hlavičky a dialógov. Vstupné polia, textové oblasti a editovateľný obsah naďalej umožňujú výber textu aj Ctrl+A.
+**Návrh** ponechá navrhnuté polohy bez nútenia väzieb. **Simulácia** vynúti väzby; nekompatibilitu označí. Texty rozhrania sa nedajú označovať, vrátane hlavičky a dialógov. Vstupné polia, textové oblasti a editovateľný obsah naďalej umožňujú výber textu aj Ctrl+A.
 
 Panel **Vlastnosti** je pri otvorení aplikácie a načítaní projektu skrytý. Otvorí sa iba tlačidlom panelu vedľa nastavení. Výber na plátne, pridanie prvku ani prepnutie na analýzu ho neotvoria. Už ručne otvorený panel môžete skryť rovnakým tlačidlom, krížikom alebo Escape mimo vstupného poľa.
 
@@ -531,7 +531,7 @@ Tlačidlo **Sieť 5 mm** je nezávislé. Jeho vypnutie umožní voľnú polohu, 
 <summary><strong>Uložiť výber a vložiť nezávislú podzostavu</strong></summary>
 
 1. Vo vlastnom modeli alebo voľnej kópii vyberte členy pomocou Shift/Cmd + klik. Výber kĺbu zahŕňa obe jeho telesá.
-2. Otvorte **názov projektu → Vlastné podzostavy → Uložiť aktuálny výber**, prípadne použite kontextovú ponuku výberu.
+2. Otvorte **Zostavy → Vlastné → Uložiť aktuálny výber**, prípadne použite kontextovú ponuku výberu.
 3. Pomenujte podzostavu. Uložia sa celé členy, nesení potomkovia, skryté ukotvenia, vnútorné väzby, kóty a trajektórie.
 4. Zvoľte **Vložiť…**, zadajte X/Y a potvrďte **Vložiť kópiu**. Vzniknú nové identifikátory; originál aj knižnica zostanú nezmenené.
 5. Vonkajšie väzby doplňte na plátne. Vloženie je jeden krok Späť.
@@ -551,7 +551,7 @@ Knižnica má limit **20 položiek a 2 MB spolu**. Export/import používa `.kin
 <details>
 <summary><strong>Uložiť variant, porovnať ho a bezpečne obnoviť</strong></summary>
 
-1. Otvorte **názov projektu → Pomenované verzie → Uložiť novú verziu** a zadajte názov.
+1. Otvorte **názov projektu → Verzie → Uložiť novú verziu** a zadajte názov.
 2. Upravte návrh. Cez **Porovnať rozmery** vyberte dva uložené varianty alebo verziu a aktuálny stav.
 3. Tabuľka ukáže rozmery predtým/potom, jednotky, podpísaný rozdiel a pridané či odstránené položky. Predvolene zobrazuje len zmeny.
 4. Cez **Obnoviť… → Zálohovať a obnoviť** sa aktuálny stav najskôr uloží ako **Pred obnovením…**.
@@ -571,9 +571,9 @@ Limit je **40 verzií naprieč projektmi a 2 MB spolu**, vrátane záloh pred ob
 
 Vačka má vo Vlastnostiach aj v kontextovej ponuke voľbu **Tvar vačky**: pôvodný harmonický profil alebo **Pretiahnutá vačka** podľa dvoch kruhových oblúkov spojených dotyčnicami. Nastaviteľné sú základný polomer, výška výstupku, pomer polomeru špičky a natočenie. Os zostáva v strede základného kruhu; rovnaký profil sa používa pre kontakt valčeka aj export.
 
-## Ďalšie nástroje mechanizmu
+## Ponuka Viac
 
-Ponuka **Ďalšie nástroje** nad plátnom združuje nové pracovné postupy:
+Ponuka **Viac** nad plátnom sa zobrazí v **pokročilom ovládaní** a ponúka iba nástroje aktuálneho režimu: v Návrhu Spoločný čap, Viac pohonov, Skupiny / roviny, Varianty a Príklady, v Simulácii Overiť celý cyklus, Kontakt a dorazy a Meranie v čase:
 
 - **Spoločný čap** vypíše body a členy prepojené otočnými alebo pevnými spojmi. Odpojiť možno konkrétny spoj; ostatné telesá a väzby zostanú zachované.
 - **Viac pohonov** vytvorí až 12 samostatných predpísaných časových stôp. Každá má posuv v mm alebo otočenie v °, začiatok, koniec, oneskorenie, trvanie a lineárny alebo plynulý priebeh. Program môže trvať najviac 120 s. Nastavenie programu prepne na kinematické prehrávanie a nahradí starý jednovstupový plán fáz. Časový program určuje pohyb aktuátorov; nejde o nezávislú silovú integráciu každého motora. Konfliktné mechanické väzby prehrávanie zastavia.
@@ -582,7 +582,7 @@ Ponuka **Ďalšie nástroje** nad plátnom združuje nové pracovné postupy:
 - **Skupiny / roviny** pomenujú skupinu, vyberú jej členy alebo prepnú ich viditeľnosť. Členom možno priradiť montážnu rovinu −20 až 20; vyššie roviny sa kreslia nad nižšími. Kríženie stredníc ramenového modelu sa vyhodnocuje len v rovnakej rovine. Skupina sama nevytvára tuhé spojenie; roviny nie sú 3D objemová kolízna analýza.
 - **Meranie v čase** zaznamená až 2400 polôh počas prehrávania. Graf ukáže dĺžku, uhol, rýchlosť bodu A alebo osovú/kontaktnú silu. Kliknutie na bod grafu (aj Enter alebo medzerník po zameraní) pozastaví scénu v príslušnej polohe. Údaje možno exportovať do CSV. Dynamický záznam používa fyzikálny čas integrátora; po novom spustení od nuly začne nový časový úsek.
 - **Varianty** porovnajú 2 až 4 hodnoty rozmeru, polohy, uhla alebo tuhosti vybraného vlastného člena. Oddelené modely sa vzorkujú v 61 polohách; zobrazuje sa náhľad, počet blokovaných polôh, maximálna osová sila a rozsah pohybu bodu A. Použiť možno konkrétny variant. Tieto hodnoty sú vzorkovaný odhad, nie dôkaz kontinuálnej priechodnosti ani porovnanie celej silovej časovej simulácie.
-- **Automatické verzie** uchovávajú stav pred úpravami a zmenou/importom projektu. Limit je 12 verzií a 1,5 MB v lokálnom úložisku. Náhľad obnovenia vypíše zmenené/obnovené a odstraňované prvky aj počty väzieb; obnovu možno vrátiť Späť. Plné alebo nedostupné úložisko nevypne editáciu, ale nová automatická záloha sa nevytvorí.
+- **Automatické zálohy** (v okne **Verzie** pod pomenovanými verziami) uchovávajú stav pred úpravami a zmenou/importom projektu. Limit je 12 verzií a 1,5 MB v lokálnom úložisku. Náhľad obnovenia vypíše zmenené/obnovené a odstraňované prvky aj počty väzieb; obnovu možno vrátiť Späť. Plné alebo nedostupné úložisko nevypne editáciu, ale nová automatická záloha sa nevytvorí.
 - **Príklady** otvoria samostatný uložený model vozíka, pružinového ramena alebo vačky s valčekom. Panel postupne vysvetlí uloženie, pohyb, meranie aj typickú chybnú väzbu. Aktuálny model sa najprv uloží; pri zlyhaní uloženia sa nenahradí.
 
 V Magic importe možno po načítaní fotografie a pred tvorbou geometrie použiť **Vyrovnať perspektívu · 4 rohy**. Vyberte rohy známeho obdĺžnika po obvode a zadajte jeho pomer strán. Projektívna transformácia s bilineárnym prevzorkovaním vytvorí nový lokálny raster do 2 MP. Potom sa nastaví nová mierka v mm; perspektívny prepočet neodstraňuje skreslenie objektívu ani nerektifikuje priestorový mechanizmus mimo vybranej roviny.
@@ -621,7 +621,7 @@ Nenamontovaný koniec A/B môžete v editore samostatne ťahať a prichytávať.
 
 **Pracovný rozsah: automaticky pri montáži** prispôsobí príliš krátky rozsah vzdialenosti čapov. Pružina zachová pôvodnú tuhosť aj voľnú dĺžku; piest prispôsobí tiež valec. Ručná zmena minima alebo maxima prepne na **Ručné dorazy**, ktoré sa automaticky nerozširujú. Túto voľbu možno meniť v inšpektore.
 
-V režime Úprava geometrie má vybraný prvok samostatný úchyt v tvare kosoštvorca pre **hrúbku / priemer** na spodnej strane. Ťahanie mení priečny rozmer bez zmeny dĺžky alebo montáže, aj na ukotvených členoch. Číselnú hodnotu otvoríte z panela výberu alebo pravým kliknutím cez **Hrúbka / priemer…**. Vlastný polygonálny obrys sa škáluje okolo stredu svojho priečneho rozsahu.
+V režime Návrh má vybraný prvok samostatný úchyt v tvare kosoštvorca pre **hrúbku / priemer** na spodnej strane. Ťahanie mení priečny rozmer bez zmeny dĺžky alebo montáže, aj na ukotvených členoch. Číselnú hodnotu otvoríte z panela výberu alebo pravým kliknutím cez **Hrúbka / priemer…**. Vlastný polygonálny obrys sa škáluje okolo stredu svojho priečneho rozsahu.
 
 - Tlačná pružina: $F = k \max(0, L_0-L)$.
 - Ťažná pružina: $F = -(F_0+k(L-L_0))$ pri $L \ge L_0$, inak nulová sila.
@@ -646,7 +646,7 @@ Katalógové príklady a zdroje sú v inšpektore pružných prvkov: Gutekunst D
 
 Farebné karty v nastaveniach ukazujú náhľad každého skinu. Výber sa prejaví a uloží okamžite; rozpracované hodnoty simulácie sa potvrdia až cez **Použiť nastavenia**. Formulár používa dva stĺpce na väčších obrazovkách a jeden na mobile, s dostupnými tlačidlami aj pri posúvaní.
 
-V **Nastaveniach → Vzhľad aplikácie** je päť paliet: **Slate & Indigo** (predvolená), **Neutral Sage**, **Steel & Teal**, **Warm Sand & Coffee** a **Dark Mode**. Neutrálne pozadie, biele alebo bridlicové panely a jemná mriežka dominujú pracovnej ploche; akcent označuje hlavné tlačidlá a aktívne prvky. Text tlačidiel má kontrastný odtieň podľa palety (pri oceľovej modrej a jantárovej tmavý). Staršia voľba `mono` sa načíta ako `slate`, `orange` ako `sand`; tmavý skin dostane novú námornícku paletu. Voľba sa zachová aj v exporte `.kinmo`. Farby mechanických členov a význam stavových upozornení ostávajú samostatné od vzhľadu rozhrania.
+V **Nastaveniach → Vzhľad aplikácie** je osem paliet: svetlé **Slate & Indigo** (predvolená), **Neutral Sage**, **Steel & Teal**, **Warm Sand & Coffee** a tmavé **Dark Mode**, **Graphite & Amber**, **Forest Night** a **Midnight Violet**. Neutrálne pozadie, biele alebo bridlicové panely a jemná mriežka dominujú pracovnej ploche; akcent označuje hlavné tlačidlá a aktívne prvky. Text tlačidiel má kontrastný odtieň podľa palety (pri oceľovej modrej a jantárovej tmavý). Staršia voľba `mono` sa načíta ako `slate`, `orange` ako `sand`; tmavý skin dostane novú námornícku paletu. Voľba sa zachová aj v exporte `.kinmo`. Farby mechanických členov a význam stavových upozornení ostávajú samostatné od vzhľadu rozhrania.
 
 **Exportovať** ponúka:
 
@@ -1037,8 +1037,8 @@ tests/browser.html     Test runner priamo v prehliadači
 
 ## Jednoduchšia kontrola a hlavné rozmery
 
-- **Hlavné rozmery** v hornej lište plátna zapínajú informačnú šírku a výšku viditeľnej geometrie v mm. Nastavenie sa ukladá. **Ďalšie nástroje → Prehľad rozmerov** ukáže dĺžky A–B členov a pracovné rozsahy pružín / piestov. Predloha a texty rozmery nezväčšujú.
-- **Ďalšie nástroje → Prečo sa nehýbe?** vysvetlí fixované telesá, uloženie vedenia, konflikty väzieb a nesprávne zdvihy. Vybraný problém označí prvok; navrhnuté opravy nadväzujú na existujúce editory a históriu Späť.
+- **Hlavné rozmery** v hornej lište plátna zapínajú informačnú šírku a výšku viditeľnej geometrie v mm. Nastavenie sa ukladá. **Viac → Prehľad rozmerov** ukáže dĺžky A–B členov a pracovné rozsahy pružín / piestov. Predloha a texty rozmery nezväčšujú.
+- **Viac → Prečo sa nehýbe?** vysvetlí fixované telesá, uloženie vedenia, konflikty väzieb a nesprávne zdvihy. Vybraný problém označí prvok; navrhnuté opravy nadväzujú na existujúce editory a históriu Späť.
 - Nové spojenie nástrojom **J** alebo výberom typu po snappingu sa pridá priamo, bez automatického dialógu. **Náhľad…** pri snappingu otvorí voliteľnú kontrolu geometrie a počtu voľných súradníc; v tomto náhľade konflikt vyžaduje výslovné potvrdenie. Pri priamom vložení sa konflikt oznámi upozornením. **Späť** vráti spojenie; pri snappingu aj jeho presun v jednom kroku.
 - Čap pri konci zakrivenej kulisy sa pripája na celú dráhu, nie na pevný koncový bod. Samostatný čap viazaný iba na kulisu možno v **Simulácii** posúvať po dráhe aj bez pohonu, s dodržaním koncov dráhy. Návrhové súradnice sa nemenia; zrušenie ťahania obnoví predchádzajúcu polohu.
 - Pri potvrdení odstránenia sa automaticky zameria **Potvrdiť úpravu**, takže **Delete → Enter** dokončí odstránenie. Operáciu možno vrátiť cez **Späť**. Plátno pri aktivácii nemá vonkajšie orámovanie; uzly a ovládacie prvky si zachovávajú vlastné zvýraznenie.
@@ -1046,7 +1046,7 @@ tests/browser.html     Test runner priamo v prehliadači
 - Na dotykovej obrazovke podržanie približne **0,55 s** otvorí kontextovú ponuku. Dva prsty posúvajú a približujú pohľad; nemenia geometriu ani históriu. Jeden prst po prázdnej ploche posúva plátno. **Ťuk dvoma prstami** vráti krok, **troma** ho zopakuje. Dvojťuk otvorí hlavnú úpravu prvku a opakovaný ťuk na to isté miesto prepína prekryté entity. Uzly majú väčšiu dotykovú oblasť.
 - **Vlastnosti…** otvoria jednotný prehľad geometrie, spojení, uloženia a dostupných pohonov / limitov. Pružné členy majú **Konštrukčné rozmery a zdvih**: minimum, maximum a voľná dĺžka sa potvrdzujú spoločne. Piestnica sa musí zmestiť do valca; neplatné rozmery sa nevložia a dôvod sa zobrazuje počas zadávania.
 - Magic import má v kontrole samostatný prehľad telies, čapov a nepotvrdených väzieb. Neisté tvary sú zvýraznené a možno sa vrátiť k ich úprave nad zdrojovým obrázkom. Náhľad rozpoznaných obrysov zachová predlohu v pozadí.
-- **Ďalšie nástroje → Nahlásiť problém** stiahne lokálny JSON balík s popisom, natívnym projektom, diagnostikou a zaznamenanou polohou telies. Zdrojové fotografie sa vynechajú. Balík možno otvoriť cez existujúci import projektu; pri ďalšom pohybe sa model opäť vypočíta. Súbor sa nikam automaticky neposiela.
+- **Viac → Nahlásiť problém** stiahne lokálny JSON balík s popisom, natívnym projektom, diagnostikou a zaznamenanou polohou telies. Zdrojové fotografie sa vynechajú. Balík možno otvoriť cez existujúci import projektu; pri ďalšom pohybe sa model opäť vypočíta. Súbor sa nikam automaticky neposiela.
 
 
 Na mobile je horná lišta rozdelená na **Prvky** (knižnica) a **Ponuka** (nastavenia, inšpektor, história a zobrazenie plátna). **Nástroje** otvoria pohyb, zostavy a kontrolu modelu; tlačidlo s názvom vybraného prvku otvorí jeho úpravy. Nástroje plátna sú v jednom spodnom rade, bez automatického informačného panelu nad mechanizmom. Geometrické úchyty sa na mobile zapínajú až cez **Zobraziť úchyty na plátne** v úpravách výberu; presné číselné úpravy sú dostupné aj bez nich. Svetlé sekundárne plochy a ikony majú čisté biele pozadie, texty používajú kontrastné odtiene aktuálneho skinu. Build verzuje odkazy na CSS a skripty podľa ich obsahu, aby prehliadač po aktualizácii nekombinoval staré a nové súbory.
@@ -1059,7 +1059,7 @@ Pre stabilné Fusion párovanie použite doplnok **1.1.0**, potvrďte uloženie 
 
 ### Debug režim a priame aplikácie (2.1)
 
-V **Ďalšie nástroje → Debug režim** (na mobile tiež **Ponuka**) zapnite priebežné lokálne zaznamenávanie. Zopakujte chybu a v tom istom okne zvoľte **Exportovať debug súbor**. JSON obsahuje verziu, prostredie, akcie, JS chyby, aktuálny mechanizmus, nedávne zmeny a diagnostiku Fusion. Záznam je ohraničený a pretrvá obnovenie stránky. Zapnutý debug režim ukazuje na plátne aj snímky za sekundu, najdlhší snímok a čas vykreslenia scény. Párovacie kľúče sa odstraňujú; Magic import predloha sa pridá len na výslovné začiarknutie. Záznam možno vypnúť alebo vymazať.
+V **Viac → Debug režim** (na mobile tiež **Ponuka**) zapnite priebežné lokálne zaznamenávanie. Zopakujte chybu a v tom istom okne zvoľte **Exportovať debug súbor**. JSON obsahuje verziu, prostredie, akcie, JS chyby, aktuálny mechanizmus, nedávne zmeny a diagnostiku Fusion. Záznam je ohraničený a pretrvá obnovenie stránky. Zapnutý debug režim ukazuje na plátne aj snímky za sekundu, najdlhší snímok a čas vykreslenia scény. Párovacie kľúče sa odstraňujú; Magic import predloha sa pridá len na výslovné začiarknutie. Záznam možno vypnúť alebo vymazať.
 
 Doplnok Fusion **1.2.0** rozlišuje zaneprázdnenie a odmietnutie udalosti. Pri odmietnutej automatickej udalosti použite tlačidlo **Kinmo: importovať čakajúci výkres** vo Fusion; neopakujte odoslanie. [Podrobný postup](cad/KinmoFusion/README.md).
 

@@ -27,35 +27,34 @@
           ${ib('warning', 'diagnostics', 'Diagnostika konkrétnych väzieb', false, 'aria-controls="diagnostics-panel" aria-expanded="false"')}
           <div class="panel-toggles" aria-label="Voliteľné panely">${ib('chart', 'profileVisible', 'Zobraziť pohybový profil', state.profileVisible, 'aria-controls="motion-profile-panel" aria-expanded="false" aria-pressed="false"')}${ib('play', 'timelineVisible', 'Zobraziť prehrávanie časovej osi', state.timelineVisible, 'aria-controls="playback-panel" aria-expanded="false" aria-pressed="false"')}</div>
           ${ib('panel', 'toggle-inspector', 'Zobraziť vlastnosti', false, 'aria-controls="properties-panel" aria-expanded="false"')}
-          ${ib('menu', 'toggle-sidebar', 'Zobraziť prvky')}<button class="mobile-menu-button" data-action="mobile-tools" aria-haspopup="dialog">${icon('menu',18)}Ponuka</button>
+          ${ib('sidebar', 'toggle-sidebar', 'Skryť alebo zobraziť panel prvkov', false, 'aria-controls="element-sidebar" aria-expanded="true"')}<button class="mobile-menu-button" data-action="mobile-tools" aria-haspopup="dialog">${icon('menu',18)}Ponuka</button>
         </div>
       </nav>
       <section id="magic-wizard" class="magic-wizard" aria-labelledby="magic-title" hidden></section>
       <main class="workspace inspector-hidden" id="workspace">
-        <aside class="sidebar" aria-label="Prvky mechanizmu">
-          <div class="sidebar-heading"><span>Pracovný priestor</span><span class="small-tag">2D</span></div>
+        <aside class="sidebar" id="element-sidebar" aria-label="Prvky mechanizmu">
           <div class="segmented sidebar-tabs"><button data-action="sidebar-elements" class="is-active">Prvky</button><button data-action="sidebar-joints">Väzby <span id="joint-count">5</span></button></div>
           <div class="sidebar-scroll">
             <div id="palette">
-              <div class="section-label">KNIŽNICA PRVKOV <span>DRAG & DROP</span></div>
+              <div class="section-label">KNIŽNICA PRVKOV <span>KLIK ALEBO POTIAHNUTIE</span></div>
               <div class="component-palette">${K.TYPES.map((type) => `
-                <button class="component-card" draggable="true" data-component="${type}" title="Pretiahnite na plátno alebo kliknite na pridanie">
+                <button class="component-card" draggable="true" data-component="${type}" title="${({ motor:'Výkon · napätie · otáčky', ground: 'Pevné uloženie', rail: 'Posuvná väzba', link: 'Tuhý člen', slot: 'Riadená dráha', cam: 'Harmonická / pretiahnutá', bearing: 'Otočný bod', node: 'Samostatný XY bod', panel: 'Posuv + rotácia', 'spring-compression': 'Sila pri stlačení', 'spring-extension': 'Sila pri natiahnutí', 'piston-push': 'Rozpínajúca vzpera', 'piston-pull': 'Sťahujúca vzpera' })[type]}">
                   <span class="component-symbol ${type}">${icon(typeIcons[type], 23)}</span>
-                  <span class="component-name">${escape(typeNames[type])}<small>${({ motor:'Výkon · napätie · otáčky', ground: 'Pevné uloženie', rail: 'Posuvná väzba', link: 'Tuhý člen', slot: 'Riadená dráha', cam: 'Harmonická / pretiahnutá', bearing: 'Otočný bod', node: 'Samostatný XY bod', panel: 'Posuv + rotácia', 'spring-compression': 'Sila pri stlačení', 'spring-extension': 'Sila pri natiahnutí', 'piston-push': 'Rozpínajúca vzpera', 'piston-pull': 'Sťahujúca vzpera' })[type]}</small></span>
-                  <span class="component-add">${icon('plus', 13)}</span>
+                  <span class="component-name">${escape(typeNames[type])}</span>
+                  <span class="component-add" aria-hidden="true">${icon('plus', 13)}</span>
                 </button>`).join('')}</div>
               <div class="sidebar-rule"></div>
             </div>
             <div class="tree-heading"><span class="section-label">ŠTRUKTÚRA MODELU</span><span id="element-count" class="count-pill">6</span></div>
             <div id="model-tree"></div>
             <div id="joint-list" hidden></div>
-            <button class="add-element-button" data-action="add-menu">${icon('plus', 15)}Pridať prvok</button>
+            <button class="add-element-button" data-action="tool-connect" hidden>${icon('link', 15)}Spojiť dva uzly</button>
           </div>
         </aside>
         <section class="center-workspace">
-          <div class="stage-header"><div class="segmented mode-switch" aria-label="Režim mechanizmu"><button data-action="mode-edit">Úprava geometrie</button><button data-action="mode-simulate">Simulácia</button></div><button class="subtle-button editable-copy" data-action="make-editable" title="Zachovať originál a vytvoriť voľnú editačnú kópiu">${icon('copy', 14)}<span>Voľná kópia</span></button><div class="stage-toggles" aria-label="Viditeľnosť plátna">${ib('grid', 'grid', 'Zobraziť mriežku', state.grid, 'aria-pressed="true"')}<button class="main-dimensions-toggle" data-action="main-dimensions" aria-pressed="false">Hlavné rozmery</button>${ib('ruler', 'dimensions', 'Zobraziť rozmery', state.dimensions, 'aria-pressed="true"')}${ib('layers', 'ghosts', 'Zobraziť krajné polohy', state.ghosts, 'aria-pressed="true"')}${ib('trace', 'trace', 'Zobraziť trajektóriu', state.trace, 'aria-pressed="true"')}${ib('text', 'labels', 'Skryť texty, názvy a uhly schémy', state.labels, 'aria-pressed="true"')}</div></div>
+          <div class="stage-header"><div class="segmented mode-switch" aria-label="Režim mechanizmu"><button data-action="mode-edit">Návrh</button><button data-action="mode-simulate">Simulácia</button></div><button class="subtle-button editable-copy" data-action="make-editable" title="Zachovať originál a vytvoriť voľnú editačnú kópiu">${icon('copy', 14)}<span>Voľná kópia</span></button><div class="stage-toggles" aria-label="Viditeľnosť plátna">${ib('grid', 'grid', 'Zobraziť mriežku', state.grid, 'aria-pressed="true"')}<button class="main-dimensions-toggle" data-action="main-dimensions" aria-pressed="false">Hlavné rozmery</button>${ib('ruler', 'dimensions', 'Zobraziť rozmery', state.dimensions, 'aria-pressed="true"')}${ib('layers', 'ghosts', 'Zobraziť krajné polohy', state.ghosts, 'aria-pressed="true"')}${ib('trace', 'trace', 'Zobraziť trajektóriu', state.trace, 'aria-pressed="true"')}${ib('text', 'labels', 'Skryť texty, názvy a uhly schémy', state.labels, 'aria-pressed="true"')}</div></div>
           <div class="canvas-area" id="canvas-area">
-            <div class="scene-heading"><span class="eyebrow">KINEMATICKÝ MODEL</span><h1 id="scene-name">${escape(state.project.name)}</h1><p>Bočný pohľad <span>·</span> Rovinný mechanizmus</p><button id="project-assumptions" class="estimate-chip" data-action="project-info" hidden>${icon('info', 12)}Odhadové rozmery · predpoklady</button></div>
+            <div class="scene-heading"><h1 id="scene-name">${escape(state.project.name)}</h1><button id="project-assumptions" class="estimate-chip" data-action="project-info" hidden>${icon('info', 12)}Odhadové rozmery · predpoklady</button></div>
             <div class="scene-status" id="scene-status">${icon('check', 13)}<span>Pohyb bez kolízií</span></div>
             <div id="workflow-tools" class="workflow-tools"></div><div class="canvas-tools" aria-label="Nástroje plátna">${ib('cursor', 'tool-select', 'Výber a pohyb (V)', true)}${ib('hand', 'tool-pan', 'Posúvanie plátna (H)')}${ib('link', 'tool-connect', 'Spojiť uzlové body (J)')}${ib('ruler', 'tool-measure', 'Zmerať vzdialenosť (M)')}<span class="tool-divider"></span>${ib('free', 'grid-snap', 'Sieť 5 mm. Vypnúť pre voľný pohyb; inteligentné prichytávanie je samostatné.', state.snap, `aria-pressed="${state.snap}"`)}<button class="icon-button${state.angleSnap ? ' is-active' : ''}" data-action="angle-snap" title="Uhlové kroky 10°" aria-label="Zapnúť alebo vypnúť uhlové kroky 10°" aria-pressed="${!!state.angleSnap}"><span class="angle-snap-label" aria-hidden="true">10°</span></button>${ib('target', 'smart-snap', 'Inteligentné prichytávanie: vypnuté. Zapnúť na vyžiadanie.', false, 'aria-pressed="false"')}${ib('fit', 'fit', 'Prispôsobiť pohľad (Shift+F)')}</div>
             <svg id="mechanism-canvas" xmlns="${svgNS}" role="group" aria-label="Interaktívny 2D model. Kliknite na bod alebo člen; Shift pridáva do výberu; Ctrl prepína prekryté entity, pravé tlačidlo otvorí úpravy." tabindex="0"></svg>
@@ -94,6 +93,12 @@
     `;
   }
 
+  // Phones open the element panel as a drawer; wider screens hide it for good to give the canvas its room.
+  function toggleSidebar() {
+    if (window.innerWidth <= 640) { $('.sidebar').classList.toggle('mobile-open'); return; }
+    applyPreferences({ ...state, sidebarCollapsed: !state.sidebarCollapsed }, true);
+  }
+
   function renderTree() {
     const p = state.project;
     $('#element-count').textContent = p.elements.length;
@@ -109,7 +114,7 @@
     $('#joint-list').hidden = state.sidebarTab !== 'joints';
     $('.tree-heading .section-label').textContent = state.sidebarTab === 'joints' ? 'KINEMATICKÉ VÄZBY' : 'ŠTRUKTÚRA MODELU';
     $('#element-count').textContent = state.sidebarTab === 'joints' ? p.connections.length : p.elements.length;
-    $('.add-element-button').innerHTML = `${icon(state.sidebarTab === 'joints' ? 'link' : 'plus', 15)}${state.sidebarTab === 'joints' ? 'Spojiť dva uzly' : 'Pridať prvok'}`;
+    $('.add-element-button').hidden = state.sidebarTab !== 'joints';
     $('[data-action="sidebar-elements"]').classList.toggle('is-active', state.sidebarTab === 'elements');
     $('[data-action="sidebar-joints"]').classList.toggle('is-active', state.sidebarTab === 'joints');
   }
