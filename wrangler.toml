@@ -7,7 +7,9 @@ compatibility_date = "2026-10-09"
 directory = "./dist"
 binding = "ASSETS"
 
-# Existing native release archive only; web publishing does not create new objects.
-[[r2_buckets]]
-binding = "RELEASES"
-bucket_name = "kinematika-releases"
+# The native release archive (R2 bucket "kinematika-releases") is not bound: R2 is not activated in this account
+# (deploy failed with API 10136), and the web app does not need it. Without the binding the Worker serves the app and
+# answers /downloads/... with "Release not published yet". After activating R2 Object Storage, restore:
+# [[r2_buckets]]
+# binding = "RELEASES"
+# bucket_name = "kinematika-releases"

@@ -1,5 +1,9 @@
 # História zmien
 
+## Nevydané: webové nasadenie bez R2
+
+- Nasadenie na Cloudflare zlyhávalo pri vytváraní verzie Workeru s chybou R2 10136 (R2 nie je v účte aktivované), hoci testy a build prešli. `wrangler.toml` už nepripája R2 bucket `kinematika-releases`; webová aplikácia ho nepotrebuje a Worker na adresy sťahovania natívnych balíkov odpovie „Release not published yet“. Postup na opätovné zapojenie po aktivácii R2 je v `DEPLOYMENT.md`.
+
 ## Nevydané: spoľahlivejší riešič a druhy problémov polohy
 
 - **Newtonov krok v riešiči vlastných modelov:** ak postupná projekcia väzieb po 20 prechodoch nekonverguje, prevezme Levenberg–Marquardt nad tými istými rovnicami väzieb (otočné, posuvné, kulisy, vačky, limity, vozíky vedení). Reťaz 16 štvorkĺbov sa doteraz hlásila ako zablokovaná s odchýlkou 0,17 mm; teraz sa vyrieši presne. Jedna poloha trvá 6–15 ms namiesto 35–50 ms a 61 vzoriek 0,34 s namiesto 2,6 s. Kľuka ako vlastný model 0,45 ms namiesto 1,8 ms na polohu.
