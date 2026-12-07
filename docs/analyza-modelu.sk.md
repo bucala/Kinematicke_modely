@@ -189,6 +189,8 @@ Celková energia počas 30 s kolíše o ±3 %, bez trvalého úbytku či nárast
 
 ### 3.1 Riešič vlastných modelov: Newtonova metóda (priorita 1)
 
+> **Stav: implementované.** Po 20 prechodoch projekcie bez konvergencie prevezme Levenberg–Marquardt (`newton` v `solveExtras`). Reťaz 16 stupňov: odchýlka 0 namiesto 0,17 mm, 6–15 ms namiesto 35–50 ms na polohu, 61 vzoriek 0,34 s namiesto 2,6 s.
+
 **Problém:** postupná projekcia konverguje lineárne a na dlhých alebo tuhých reťazcoch sa zastaví nad toleranciou. Výsledok je falošné zablokovanie (2.2) a pomalé vzorky (2,5 s za 61 polôh pri 51 telesách).
 
 **Návrh:** Newton–Raphson alebo Levenberg–Marquardt nad rovnicami väzieb.
@@ -199,6 +201,8 @@ Celková energia počas 30 s kolíše o ±3 %, bez trvalého úbytku či nárast
 - Prínos: presnosť 10⁻⁶ mm, konvergencia za 3–6 iterácií, spoľahlivé hlásenie „nedá sa zostaviť“ (Jacobián so zníženou hodnosťou pomenuje singularitu).
 
 ### 3.2 Závažnosť hlásení (priorita 1)
+
+> **Stav: implementované.** Výsledok má `infeasible` a `collisionIssues`; voľba simulácie `stopOnCollision` (predvolene zapnutá) určuje, či kolízia zastaví pohyb. Doraz pružného prvku zostáva medzi tvrdými problémami.
 
 **Problém:** `blocked = issues.length > 0`. Kolízia, pružina mimo rozsahu a nesplniteľná väzba sa správajú rovnako: zastavia prehrávanie, ťahanie aj dynamiku.
 

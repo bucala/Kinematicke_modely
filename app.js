@@ -242,7 +242,7 @@
     const range = K.driveRange(state.project);
     state.motion = K.clamp(state.motion, range.min, range.max);
     // The 121-position sweep is the costliest step; names, simulation settings, dimensions and saved paths do not move parts.
-    const { name, simulation, dimensions, trajectories, importReference, ...kinematic } = state.project, signature = `${state.collisions}|${JSON.stringify(kinematic)}`;
+    const { name, simulation, dimensions, trajectories, importReference, ...kinematic } = state.project, signature = `${state.collisions}|${simulation?.stopOnCollision !== false}|${JSON.stringify(kinematic)}`;
     if (state.samplesSignature !== signature || !state.samples) { state.samples = K.sample(state.project, 121, { collisions: state.collisions }); state.samplesSignature = signature; }
     state.result = solveCurrent();
     if (refit || !state.baseView) fitView();

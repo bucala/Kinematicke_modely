@@ -288,6 +288,7 @@
     if (form.id === 'settings-form') {
       const next = K.copy(state.project);
       next.simulation.returnOnRelease = data.has('return-on-release');
+      next.simulation.stopOnCollision = data.has('stop-on-collision');
       next.simulation.mode = data.get('simulation-mode') === 'dynamic' ? 'dynamic' : 'kinematic';
       for (const key of ['gravity', 'damping', 'friction', 'inputForce', 'initialVelocity', 'duration', 'returnDamping']) next.simulation[key] = Number(data.get(key));
       try { K.validateProject(next); } catch (error) { toast(error.message, true); return; }

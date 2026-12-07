@@ -162,6 +162,34 @@
     const s = K.solve(custom(a, b), 0);
     assert(s.blocked); assert(s.collisions.includes(a.id)); assert(s.collisions.includes(b.id));
   });
+  add('Dlhý kĺbový reťazec (16 štvorkĺbov) sa vyrieši presne, nie ako falošne zablokovaný.', () => {
+    const el = (type, x, y, extra = {}) => ({ ...K.makeElement(type, x, y), ...extra });
+    const hinge = (a, ap, b, bp) => ({ ...joint(a, ap, b, bp), type: 'revolute', value: 0 });
+    const elements = [], connections = [], pins = [];
+    for (let i = 0; i <= 16; i++) { const pin = el('bearing', i * 100, 0, { locked: true }); pins.push(pin); elements.push(pin); }
+    const crank = el('link', 0, 0, { length: 40, angle: 0, drive: true, driveMode: 'rotary' }); elements.push(crank); connections.push(hinge(crank, 'a', pins[0], 'a'));
+    let previous = crank, tip = { x: 0, y: -40 };
+    for (let i = 1; i <= 16; i++) {
+      const length = 80 + 10 * i, rocker = el('link', i * 100, 0, { length, angle: 90 }), end = { x: i * 100, y: -length };
+      const coupler = el('link', tip.x, tip.y, { length: Math.hypot(end.x - tip.x, end.y - tip.y), angle: Math.atan2(tip.y - end.y, end.x - tip.x) / K.DEG });
+      elements.push(rocker, coupler); connections.push(hinge(rocker, 'a', pins[i], 'a'), hinge(coupler, 'a', previous, 'b'), hinge(coupler, 'b', rocker, 'b'));
+      previous = rocker; tip = end;
+    }
+    const p = K.validateProject({ ...K.preset('custom'), elements, connections, parameters: { ...K.preset('custom').parameters, rotationMin: 80, rotationMax: 100 } });
+    for (const q of [85, 95]) { const s = K.solve(p, q); assert(!s.blocked && s.positionResidual < .001, `Poloha ${q}°: ${s.positionResidual} mm, ${s.issues[0] || ''}`); }
+  });
+  add('Kolízia blokuje iba podľa nastavenia; nesplniteľná väzba blokuje vždy.', () => {
+    const a = K.makeElement('link', 0, 0), b = K.makeElement('link', 60, -60);
+    a.length = 120; b.length = 120; b.angle = -90;
+    const crossing = custom(a, b), passing = K.validateProject({ ...crossing, simulation: { ...crossing.simulation, stopOnCollision: false } });
+    const stop = K.solve(crossing, 0), pass = K.solve(passing, 0);
+    assert(stop.blocked && !stop.infeasible && stop.collisionIssues.length === 1, 'Predvolene kolízia zastaví pohyb.');
+    assert(!pass.blocked && !pass.infeasible && pass.collisions.includes(a.id) && pass.collisionIssues.length === 1, 'Vypnuté zastavenie: kolízia sa hlási, pohyb pokračuje.');
+    assert(K.solve(crossing, 0, { stopOnCollision: false }).blocked === false, 'Voľba riešiča má prednosť.');
+    const far = { ...K.makeElement('link', 0, 0), locked: true }, other = { ...K.makeElement('link', 500, 0), locked: true };
+    const broken = K.validateProject({ ...custom(far, other), simulation: { ...crossing.simulation, stopOnCollision: false } }); broken.connections.push(joint(far, 'a', other, 'a'));
+    const hard = K.solve(broken, 0); assert(hard.blocked && hard.infeasible && !hard.collisionIssues.length, 'Nesplniteľná väzba blokuje vždy.');
+  });
   add('Priesečník úsečiek a kolízia s obdĺžnikom sú geometricky správne.', () => {
     const point = K.segmentIntersection({ x: 0, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }, { x: 10, y: 0 });
     near(point.x, 5); near(point.y, 5);

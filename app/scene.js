@@ -389,8 +389,9 @@
     latestSVG = content;
     $('#zoom-value').textContent = `${Math.round(state.baseView.width / view.width * 100)}%`;
     const status = $('#scene-status');
-    status.className = `scene-status${result.blocked ? ' blocked' : ''}`;
-    status.innerHTML = `${icon(result.blocked ? 'warning' : 'check', 13)}<span>${state.mode === 'edit' ? 'Úprava geometrie · bez projekcie väzieb' : result.blocked ? 'Skontrolujte mechanizmus' : !elements.length ? 'Prázdny editor' : state.collisions ? 'Pohyb bez kolízií' : 'Kolízna kontrola vypnutá'}</span>`;
+    const passingCollision = !result.blocked && result.collisionIssues?.length > 0;
+    status.className = `scene-status${result.blocked || passingCollision ? ' blocked' : ''}`;
+    status.innerHTML = `${icon(result.blocked || passingCollision ? 'warning' : 'check', 13)}<span>${state.mode === 'edit' ? 'Úprava geometrie · bez projekcie väzieb' : result.blocked ? (result.infeasible ? 'Skontrolujte mechanizmus' : 'Kolízia zastavila pohyb') : passingCollision ? 'Kolízia · pohyb pokračuje' : !elements.length ? 'Prázdny editor' : state.collisions ? 'Pohyb bez kolízií' : 'Kolízna kontrola vypnutá'}</span>`;
     status.title = result.issues.join('\n');
     state.renderTime = (globalThis.performance?.now() ?? 0) - started;
   }

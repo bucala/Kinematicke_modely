@@ -213,6 +213,7 @@
       'slot-2': { a: guide2[0], b: guide2.at(-1), path: guide2, angle: 0, length: 0 },
       'rear-slot': { a: rearSlot[0], b: rearSlot[1], path: rearSlot, angle: 0, length: lostMotion(p) },
     };
+    const beforeCollisions = issues.length;
     if (options.collisions !== false) {
       if (p.bearingRadius * 2 > p.slotWidth) {
         issues.push('Priemer ložiska je väčší ako šírka vodiacej drážky.');
@@ -236,9 +237,10 @@
         issues.push('Čelo koliduje s pevným korpusom.'); collisions.push('panel-1', 'frame-1');
       }
     }
+    const collisionIssues = issues.slice(beforeCollisions);
     return {
       angle, secondaryAngle: armAngle, displacement: travel, poses, profile, residual,
-      issues, collisions, invalid, referenceOrigin: { x: travel, y: 0 },
+      issues, collisions, collisionIssues, invalid, referenceOrigin: { x: travel, y: 0 },
       phase: travel < release(p) - 1e-6 ? 'fold' : 'slide',
       phaseLabel: travel < release(p) - 1e-6 ? 'Sklápanie v kulisách' : 'Spoločný vodorovný posuv',
       guideErrors: { a: errorA, b: errorB, rear: rearError, arm: armError },

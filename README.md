@@ -867,7 +867,7 @@ CAD obrys môže odmietnuť nulovú či pretínajúcu sa strednicu, prudký náv
 
 Kinematika je polohový solver. Voliteľná dynamika je **odhad jedného pohonu alebo pohybu pružných čapov a pripojených tuhých telies s projekciou na kĺby**, nie všeobecná viacstupňová fyzika, pevnostný výpočet či overenie výrobku. Nezahŕňa kontaktné reakcie, pružné deformácie tuhých telies, nárazy, funkciu západky, teplotu plynu ani životnosť ložísk.
 
-Geometrické kolízie sa vyhodnocujú v jednej 2D rovine; pri ramenách ide o kríženie stredníc. Vlastné polygonálne obrysy slúžia na kreslenie/CAD, nie na všeobecnú kontaktnú fyziku. Ramená v rôznych rovinách môžu byť v skutočnom výrobku priechodné. 121 diskrétnych polôh nezaručuje kontinuálnu bezkolízovosť.
+Geometrické kolízie sa vyhodnocujú v jednej 2D rovine; pri ramenách ide o kríženie stredníc. Vlastné polygonálne obrysy slúžia na kreslenie/CAD, nie na všeobecnú kontaktnú fyziku. Ramená v rôznych rovinách môžu byť v skutočnom výrobku priechodné. 121 diskrétnych polôh nezaručuje kontinuálnu bezkolízovosť. V nastaveniach simulácie voľba **Kolízia zastaví pohyb** (predvolene zapnutá) určuje, či kolízia zastaví prehrávanie a ťahanie; po vypnutí sa kolízia iba vyznačí a stav plátna ukáže „Kolízia · pohyb pokračuje“. Nesplniteľná väzba, doraz pružného prvku alebo chybná geometria zastavia pohyb vždy.
 
 Predpísané uvoľnenie opory dvojkulisového projektu **nie je dynamicky overené**. Jeho voľná kópia potrebuje doplniť chýbajúce uloženie; pripojenie pružiny samo neodstráni neurčený stupeň voľnosti v polohovom riešení. Silová simulácia pripojených telies je odhad pohybu, nie dôkaz správnosti uloženia.
 

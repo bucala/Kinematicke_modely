@@ -1,5 +1,11 @@
 # História zmien
 
+## Nevydané: spoľahlivejší riešič a druhy problémov polohy
+
+- **Newtonov krok v riešiči vlastných modelov:** ak postupná projekcia väzieb po 20 prechodoch nekonverguje, prevezme Levenberg–Marquardt nad tými istými rovnicami väzieb (otočné, posuvné, kulisy, vačky, limity, vozíky vedení). Reťaz 16 štvorkĺbov sa doteraz hlásila ako zablokovaná s odchýlkou 0,17 mm; teraz sa vyrieši presne. Jedna poloha trvá 6–15 ms namiesto 35–50 ms a 61 vzoriek 0,34 s namiesto 2,6 s. Kľuka ako vlastný model 0,45 ms namiesto 1,8 ms na polohu.
+- **Druh problému polohy:** výsledok riešenia rozlišuje nemožnú polohu (nesplniteľná väzba, doraz, chybná geometria) od kolízie. Nová voľba **Kolízia zastaví pohyb** v nastaveniach simulácie (predvolene zapnutá); po vypnutí sa kolízia iba vyznačí a pohyb pokračuje. Stav plátna ukáže „Kolízia zastavila pohyb“ alebo „Kolízia · pohyb pokračuje“.
+- Nové testy: reťaz 16 štvorkĺbov (so starým riešičom zlyhá) a kolízia podľa nastavenia vs. nesplniteľná väzba.
+
 ## Nevydané: motor s vačkou, poradie zobrazenia, plynulý zoom a návrat pružiny
 
 - **Oprava – vačka na motore sa neotáčala:** pri spájaní dielu so stredom motora bola prvou ponukou stred krytu (ten sa neotáča) a v režime Montáž boli body hriadeľa skryté. Teraz sa pri spájaní ukážu body krytu aj hriadeľa a vačka, rameno či doska sa pripojí na os hriadeľa pevným spojením, takže sa otáča s motorom. Rám a vedenie sa naďalej pripájajú na kryt.
