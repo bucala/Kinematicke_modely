@@ -153,3 +153,11 @@ Cielený GitHub Actions beh `38809329063` overil nasadzovací token tam, kde ho 
 Jednorazovo dokončite aktiváciu **R2 Object Storage** v [cieľovom účte](https://dash.cloudflare.com/065e3003eb4c6bd1bffe7afa184eb5c4/r2/overview). Cloudflare túto aktiváciu vyžaduje priamo v dashboarde; samotné vytvorenie API tokenu službu neaktivuje. Po aktivácii zopakujte publish job; chýbajúci bucket vytvorí pripravený skript. Úvodné podmienky/fakturáciu služby potvrdzuje vlastník účtu.
 
 `scripts/ensure-release-bucket.mjs` teraz kód 10042 rozpozná a vypíše presný odkaz na aktiváciu namiesto všeobecného pokynu meniť oprávnenia. Diagnostický workflow **Diagnose Cloudflare access** je dostupný aj cez workflow_dispatch a vypisuje iba výsledky čítacích API kontrol, bez hodnoty tokenu.
+
+## 2026-12-07 · Webové nasadenie bez R2 (API 10136)
+
+Produkčný log Workers Builds potvrdil úspešnú kontrolu, 870 testov, build aj nahratie statických súborov. Vytvorenie verzie Workeru zlyhalo: `R2 binding error for bucket 'kinematika-releases': Please enable R2 through the Cloudflare Dashboard. [code: 10136]`. R2 Object Storage v účte nie je aktivované, takže v ňom nie sú ani žiadne vydané balíky.
+
+`wrangler.toml` preto R2 bucket nepripája. Webová aplikácia ho nepotrebuje; Worker bez väzby `RELEASES` ďalej slúži aplikáciu a na `/downloads/latest.json` odpovie 503, na archívne balíky 404 („Release not published yet“). Overené testom `tests/releases.test.mjs` a `wrangler deploy --dry-run` (iba väzba `ASSETS`). Publikovanie natívnych balíkov (`scripts/publish-release.mjs`) pracuje cez Cloudflare API samostatne a R2 naďalej vyžaduje.
+
+Ak budete chcieť sťahovanie natívnych balíkov: aktivujte **R2 Object Storage** v [cieľovom účte](https://dash.cloudflare.com/065e3003eb4c6bd1bffe7afa184eb5c4/r2/overview) a vráťte do `wrangler.toml` zakomentovaný blok `[[r2_buckets]]`.

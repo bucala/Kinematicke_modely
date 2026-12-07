@@ -113,3 +113,10 @@ test('Cloudflare API 10042 identifies inactive R2 instead of incorrectly request
  await assert.rejects(()=>ensureReleaseBucket(bucketConfig,async(url,options)=>{calls.push(options.method||'GET');return Response.json({success:false,errors:[{code:10042,message:'Please enable R2 through the Cloudflare Dashboard.'}]},{status:403});}),error=>error.message.includes('API 10042')&&error.message.includes('/test-account/r2/overview')&&error.message.includes('nežiada zmenu API tokenu'));
  assert.deepEqual(calls,['GET']);
 });
+
+test('Without the R2 binding the Worker still serves the app and reports downloads as not published',async()=>{
+  const {default:worker}=await import('../cloudflare/worker.mjs');let served=false;const env={ASSETS:{fetch:()=>{served=true;return new Response('app')}}};
+  assert.equal(await (await worker.fetch(new Request('https://example.test/'),env)).text(),'app');assert.ok(served);
+  const latest=await worker.fetch(new Request('https://example.test/downloads/latest.json'),env);assert.equal(latest.status,503);
+  const archive=await worker.fetch(new Request('https://example.test/downloads/releases/2.5.0/kinematika.apk'),env);assert.equal(archive.status,404);
+});
