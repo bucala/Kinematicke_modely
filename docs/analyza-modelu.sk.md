@@ -6,14 +6,14 @@ Stav kódu: vetva `main` po PR #6 (december 2026). Merania v tomto dokumente sú
 
 Model aplikácie je postavený dobre pre to, na čo vznikol: rovinné mechanizmy s jedným pohonom, desiatkami dielov a pružnými prvkami. Výpočty sú deterministické a šablóny (zásuvka, štvorkĺb, kľuka, dvojitý šuflík) sa riešia presne, vzorcom, za zlomok milisekundy. Dynamika s jednou zovšeobecnenou súradnicou sedí s analytickou periódou kyvadla na 0,1 %.
 
-Najväčšie slabiny merania potvrdili na štyroch miestach:
+Najväčšie slabiny merania potvrdili na štyroch miestach (priority 1 a ťahanie za teleso sú už opravené, pozri stav v časti 3):
 
 | Priorita | Zistenie | Dôsledok pre používateľa |
 |---|---|---|
 | **1** | Riešič vlastných modelov (postupná projekcia väzieb) nekonverguje na dlhších reťazcoch | Zostaviteľný mechanizmus so 16 stupňami sa hlási ako **zablokovaný** (odchýlka 0,17 mm). Newtonova metóda ten istý stav vyrieši na 10⁻⁷ mm za 4 iterácie. |
 | **1** | Poloha je „zablokovaná“ pri **akomkoľvek** hlásení, aj pri kolízii alebo varovaní | Varovanie zastaví prehrávanie rovnako ako nesplniteľná väzba. |
 | **2** | Kolízie sa kontrolujú iba medzi osami ramien a dosiek | Prekrytie hrubých dielov, prienik do obrysu rámu a kríženie pri konci ramena sa **nezachytí**. Stav „Pohyb bez kolízií“ preto môže zavádzať. |
-| **2** | Ťahanie poháňaného mechanizmu za teleso hľadá polohu v celom rozsahu | 79 riešení pri každom pohybe myši (76 ms na vlastnom modeli). Pri bode, ktorý sa v rozsahu vyskytne dvakrát, poloha **preskočí**. |
+| **2** | Ťahanie poháňaného mechanizmu za teleso hľadá polohu v celom rozsahu | 79 riešení pri každom pohybe myši (76 ms na vlastnom modeli). Pri bode, ktorý sa v rozsahu vyskytne dvakrát, poloha **preskočí** (štvorkĺb: 61 preskokov na 150 pohybov). Opravené, pozri 3.4. |
 | **2** | Dynamika voľných telies funguje iba so pružinou alebo piestom | Obyčajné kyvadlo na čape iba s gravitáciou dynamika odmietne. |
 
 ## 1. Vrstvy modelu
@@ -176,10 +176,12 @@ Celková energia počas 30 s kolíše o ±3 %, bez trvalého úbytku či nárast
 |---|---|---|---|
 | Dvojitý šuflík | 79 | 13 | 111 / 111 |
 | Zásuvka | 79 | 5,5 | 111 / 111 |
-| Kľuka ako vlastný model | 79 | **76** | **5,99 / 111** |
+| Kľuka ako vlastný model | 79 | **76** | 5,99 / 111 (pozri poznámku) |
 | Rameno s pohonom | 79 | 0,8 | 133,2 / 133,2 |
 
 `K.inverseDrive` prejde 51 polôh celého rozsahu a potom 14 krokov ternárneho hľadania. Okolie aktuálnej polohy nepoužije, a keď sa ťahaný bod v rozsahu vyskytne dvakrát, môže preskočiť na druhú polohu.
+
+**Oprava pôvodného záveru:** rozdiel 5,99 / 111 pri kľuke nebol preskok. V tomto prevedenom modeli sa ťahaný bod s pohonom vôbec nehýbe, takže každá poloha je rovnako blízko. Preskakovanie sa potvrdilo na štvorkĺbe s plnou otáčkou kľuky, kde koniec vahadla prejde každou polohou dvakrát: pri sledovaní dráhy vahadla 150 pohybmi myši doterajšie hľadanie preskočilo 61-krát.
 
 ### 2.7 Konzistencia vetiev
 
@@ -228,6 +230,8 @@ Prehrávanie zastaví iba „nemožné“ a „mimo dovoleného“, kolízia sa 
 Pri desiatkach dielov stačí hrubý filter obdĺžnikmi (AABB), cena je zanedbateľná oproti riešeniu.
 
 ### 3.4 Ťahanie za teleso: lokálne hľadanie (priorita 2)
+
+> **Stav: implementované.** `K.inverseDrive` s `current` hľadá Gauss–Newtonovou metódou od aktuálnej polohy; celý rozsah prehľadá (zo vzoriek, bez riešení) iba pri vzdialenosti kurzora nad 40 px. Štvorkĺb, 150 pohybov po dráhe vahadla: 1 zmena smeru v úvrati namiesto 61 preskokov, 5,3 riešenia na pohyb namiesto 55–79. Šablóny: 3–6 riešení a 0,07–0,17 ms na pohyb namiesto 54–57 riešení a 0,7–3,2 ms.
 
 **Problém:** 79 riešení na pohyb myši a preskakovanie medzi polohami (2.6).
 

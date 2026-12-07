@@ -991,28 +991,47 @@
 
   function point(pose, reference) { return pose.poses[reference?.elementId]?.[reference?.point || 'b'] || null; }
 
+  // Drive position that brings a body point closest to the pointer. With options.current the search starts there
+  // (Gauss–Newton on the point's path), so a drag follows the mechanism continuously and needs a handful of solves.
+  // The whole range is scanned only without a current position or when the pointer is farther than
+  // options.jumpDistance (mm) from the local optimum; options.samples (solved poses) make that scan free.
   function inverseDrive(project, target, fraction = 1, options = {}) {
-    const range = driveRange(project);
+    const range = driveRange(project), span = range.max - range.min;
     const solverOptions = { ...options, profile: options.profile || prepareProject(project) };
-    const cost = (s) => {
-      const result = solve(project, s, solverOptions);
-      const panel = result.poses[options.elementId || 'panel-1'];
-      if (!panel) return Infinity;
-      const p = options.point && panel[options.point] ? panel[options.point]
+    const pointOf = (result) => {
+      const panel = result?.poses[options.elementId || 'panel-1'];
+      if (!panel) return null;
+      return options.point && panel[options.point] ? panel[options.point]
         : { x: lerp(panel.a.x, panel.b.x, fraction), y: lerp(panel.a.y, panel.b.y, fraction) };
-      return distance(target, p);
     };
+    const at = (s) => pointOf(solve(project, s, solverOptions));
+    const cost = (p) => p ? distance(target, p) : Infinity;
+    if (!(span > 0)) return range.min;
+    const refine = (start, startPoint = at(start)) => {
+      let q = clamp(start, range.min, range.max), p = startPoint, c = cost(p);
+      for (let iteration = 0; iteration < 8 && p && c > 1e-3; iteration++) {
+        const h = span * 1e-4 * (q + span * 1e-4 > range.max ? -1 : 1), ph = at(q + h);
+        if (!ph) break;
+        const d = { x: (ph.x - p.x) / h, y: (ph.y - p.y) / h }, length = d.x * d.x + d.y * d.y;
+        if (length < 1e-12) break;
+        let step = clamp(((target.x - p.x) * d.x + (target.y - p.y) * d.y) / length, -span / 8, span / 8), accepted = false;
+        for (let k = 0; k < 4 && !accepted; k++, step /= 2) {
+          const next = clamp(q + step, range.min, range.max), pn = at(next), cn = cost(pn);
+          if (cn < c) { q = next; p = pn; c = cn; accepted = true; }
+        }
+        if (!accepted || Math.abs(step) < span * 1e-7) break;
+      }
+      return { q, c };
+    };
+    const local = Number.isFinite(options.current) ? refine(options.current) : null;
+    if (local && local.c <= (options.jumpDistance ?? 25)) return local.q;
     let best = range.min, error = Infinity;
-    for (let i = 0; i <= 50; i++) {
-      const s = lerp(range.min, range.max, i / 50), e = cost(s);
-      if (e < error) { best = s; error = e; }
-    }
-    let left = Math.max(range.min, best - (range.max - range.min) / 50), right = Math.min(range.max, best + (range.max - range.min) / 50);
-    for (let i = 0; i < 14; i++) {
-      const a = left + (right - left) / 3, b = right - (right - left) / 3;
-      if (cost(a) < cost(b)) right = b; else left = a;
-    }
-    return (left + right) / 2;
+    const samples = options.samples?.length > 2 ? options.samples : null;
+    if (samples) for (const sample of samples) { const e = cost(pointOf(sample)); if (e < error) { best = sample.motion; error = e; } }
+    else for (let i = 0; i <= 50; i++) { const s = lerp(range.min, range.max, i / 50), e = cost(at(s)); if (e < error) { best = s; error = e; } }
+    const global = refine(best);
+    // A distant optimum wins only when it is clearly closer; otherwise the drag stays on its branch.
+    return !local || global.c < local.c * .5 ? global.q : local.q;
   }
 
   function bounds(project, results) {

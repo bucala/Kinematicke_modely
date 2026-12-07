@@ -706,6 +706,12 @@
     renderScene(); updateMotion();
   }
 
+  // Dragging a driven body follows the mechanism from where it is; it jumps elsewhere only when the pointer is
+  // more than 40 screen pixels from the nearest reachable position (and another position is clearly closer).
+  function followOptions() {
+    return { profile: state.profile, collisions: false, current: state.motion, samples: state.samples, jumpDistance: 40 / canvasScale(), maxPasses: DRAG_PASSES };
+  }
+
   function onPointerMove(event) {
     if (state.gifExport) return;
     if (touchMove(event)) return;
@@ -790,14 +796,14 @@
         state.result = solveCurrent(); renderScene(); updateMotion();
       } catch (error) { drag.failed = true; toast(error.message, true); }
     } else if (drag.kind === 'rail') setMotion(drag.startMotion + point.x - drag.start.x);
-    else if (drag.kind === 'panel') setMotion(K.inverseDrive(state.project, point, drag.fraction, { profile: state.profile, collisions: false, elementId: drag.elementId, point: drag.point }));
+    else if (drag.kind === 'panel') setMotion(K.inverseDrive(state.project, point, drag.fraction, { ...followOptions(), elementId: drag.elementId, point: drag.point }));
     else if (drag.kind === 'custom-rail') {
       const radians = drag.angle * K.DEG, range = K.configuredDriveRange(state.project);
       const offset = (point.x - drag.start.x) * Math.cos(radians) - (point.y - drag.start.y) * Math.sin(radians);
       setMotion(drag.startMotion + (drag.reversed ? -1 : 1) * offset / drag.stroke * (range.max - range.min));
     }
     else if (drag.kind === 'crank' || drag.kind === 'custom-crank') { let angle = (K.angleOf(drag.center, point) - (drag.offset || 0) + 720) % 360; if (state.angleSnap && !state.snapSuppressed) angle = Math.round(angle / 10) * 10; setMotion(angle); }
-    else if (drag.kind === 'inverse') setMotion(K.inverseDrive(state.project, point, drag.fraction, { profile: state.profile, collisions: false, elementId: drag.id, point: drag.key }));
+    else if (drag.kind === 'inverse') setMotion(K.inverseDrive(state.project, point, drag.fraction, { ...followOptions(), elementId: drag.id, point: drag.key }));
     else if (drag.kind === 'pan') {
       drag.moved ||= Math.hypot(event.clientX - drag.clientStart.x, event.clientY - drag.clientStart.y) > 4;
       const rect = state.viewGesture?.rect || $('#mechanism-canvas').getBoundingClientRect();

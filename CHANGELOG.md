@@ -4,7 +4,8 @@
 
 - **Newtonov krok v riešiči vlastných modelov:** ak postupná projekcia väzieb po 20 prechodoch nekonverguje, prevezme Levenberg–Marquardt nad tými istými rovnicami väzieb (otočné, posuvné, kulisy, vačky, limity, vozíky vedení). Reťaz 16 štvorkĺbov sa doteraz hlásila ako zablokovaná s odchýlkou 0,17 mm; teraz sa vyrieši presne. Jedna poloha trvá 6–15 ms namiesto 35–50 ms a 61 vzoriek 0,34 s namiesto 2,6 s. Kľuka ako vlastný model 0,45 ms namiesto 1,8 ms na polohu.
 - **Druh problému polohy:** výsledok riešenia rozlišuje nemožnú polohu (nesplniteľná väzba, doraz, chybná geometria) od kolízie. Nová voľba **Kolízia zastaví pohyb** v nastaveniach simulácie (predvolene zapnutá); po vypnutí sa kolízia iba vyznačí a pohyb pokračuje. Stav plátna ukáže „Kolízia zastavila pohyb“ alebo „Kolízia · pohyb pokračuje“.
-- Nové testy: reťaz 16 štvorkĺbov (so starým riešičom zlyhá) a kolízia podľa nastavenia vs. nesplniteľná väzba.
+- **Ťahanie poháňaného mechanizmu za diel** sleduje mechanizmus od aktuálnej polohy (Gauss–Newton na dráhe ťahaného bodu) namiesto prehľadávania celého rozsahu. Na štvorkĺbe s plnou otáčkou, kde koniec vahadla prejde každou polohou dvakrát, doterajšie hľadanie pri 150 pohyboch myši preskočilo 61-krát; teraz poloha plynule sleduje kurzor a zmení smer iba v úvrati. Namiesto 79 riešení na pohyb stačí 3–6 (šablóny 0,07–0,17 ms na pohyb). Na inú polohu mechanizmu prejde iba vtedy, keď je kurzor viac ako 40 px od dráhy a iná poloha je zreteľne bližšie; vtedy hľadá v hotových vzorkách bez ďalších výpočtov.
+- Nové testy: reťaz 16 štvorkĺbov (so starým riešičom zlyhá), kolízia podľa nastavenia vs. nesplniteľná väzba a plynulé ťahanie za vahadlo štvorkĺbu.
 
 ## Nevydané: motor s vačkou, poradie zobrazenia, plynulý zoom a návrat pružiny
 

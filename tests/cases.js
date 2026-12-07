@@ -178,6 +178,25 @@
     const p = K.validateProject({ ...K.preset('custom'), elements, connections, parameters: { ...K.preset('custom').parameters, rotationMin: 80, rotationMax: 100 } });
     for (const q of [85, 95]) { const s = K.solve(p, q); assert(!s.blocked && s.positionResidual < .001, `Poloha ${q}°: ${s.positionResidual} mm, ${s.issues[0] || ''}`); }
   });
+  add('Ťahanie za vahadlo štvorkĺbu sleduje mechanizmus od aktuálnej polohy a nepreskakuje medzi polohami s rovnakým bodom.', () => {
+    const el = (type, x, y, extra = {}) => ({ ...K.makeElement(type, x, y), ...extra });
+    const hinge = (a, ap, b, bp) => ({ ...joint(a, ap, b, bp), type: 'revolute', value: 0 });
+    const pinA = el('bearing', 0, 0, { locked: true }), pinB = el('bearing', 100, 0, { locked: true });
+    const crank = el('link', 0, 0, { length: 40, angle: 0, drive: true, driveMode: 'rotary', continuous: false });
+    const rocker = el('link', 100, 0, { length: 90, angle: 90 }), coupler = el('link', 0, -40, { length: Math.hypot(100, 50), angle: Math.atan2(50, 100) / K.DEG });
+    const p = K.validateProject({ ...K.preset('custom'), elements: [pinA, pinB, crank, rocker, coupler], connections: [hinge(crank, 'a', pinA, 'a'), hinge(rocker, 'a', pinB, 'a'), hinge(coupler, 'a', crank, 'b'), hinge(coupler, 'b', rocker, 'b')], parameters: { ...K.preset('custom').parameters, rotationMin: 0, rotationMax: 360 } });
+    const profile = K.prepareProject(p), samples = K.sample(p, 121, { profile });
+    // The rocker turns back at about 35° and 240° of the crank; between them every rocker position has a twin.
+    let current = 50, jumps = 0, globalJumps = 0, previousGlobal = 50;
+    for (let q = 54; q <= 214; q += 4) {
+      const aim = K.solve(p, q, { profile }).poses[rocker.id].b, options = { profile, collisions: false, elementId: rocker.id, point: 'b' };
+      const next = K.inverseDrive(p, aim, 1, { ...options, current, samples, jumpDistance: 25 }), global = K.inverseDrive(p, aim, 1, options);
+      if (Math.abs(next - current) > 20) jumps++; if (Math.abs(global - previousGlobal) > 20) globalJumps++;
+      near(next, q, .5); current = next; previousGlobal = global;
+    }
+    assert(jumps === 0, `Sledovanie má byť plynulé, preskokov ${jumps}.`);
+    assert(globalJumps > 0, 'Hľadanie v celom rozsahu bez aktuálnej polohy má v tomto mechanizme nejednoznačnosť (kontrola testu).');
+  });
   add('Kolízia blokuje iba podľa nastavenia; nesplniteľná väzba blokuje vždy.', () => {
     const a = K.makeElement('link', 0, 0), b = K.makeElement('link', 60, -60);
     a.length = 120; b.length = 120; b.angle = -90;
