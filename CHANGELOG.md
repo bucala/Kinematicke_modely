@@ -1,5 +1,15 @@
 # História zmien
 
+## Nevydané: jednoduchšie rozhranie, režimy a tmavé témy
+
+- **Režimy namiesto jednej preplnenej lišty:** nástroje nad plátnom sa menia podľa režimu. **Návrh** (predtým Úprava geometrie) ukáže Zostavy, Voľnosť a Skúšobný pohyb; **Simulácia** Fázy pohybu, Pohyb zo síl, Prečo sa nehýbe? a ponuku Poloha; **Analýza** ostáva samostatnou kartou. Zriedkavé nástroje sú v jednej ponuke **Viac** iba v pokročilom ovládaní (predtým Ďalšie nástroje so 13 položkami v každom režime).
+- **Projekty bez duplicít:** karta **Aktuálny projekt** má Premenovať, Duplikovať a Verzie (predtým samostatné tlačidlá Duplikovať aktuálny a Premenovať aktuálny popri ikone kopírovania pri projekte). **Nový prázdny projekt** nahrádza kartu Vlastný mechanizmus, **Otvoriť súbor** tlačidlo Importovať.
+- **Zostavy na jednom mieste:** pripravené zostavy a vlastné podzostavy sú dve karty jedného okna **Zostavy** (predtým Zostavy nad plátnom a Vlastné podzostavy v projektoch).
+- **Verzie na jednom mieste:** okno **Verzie** obsahuje pomenované verzie aj automatické zálohy (predtým Pomenované verzie v projektoch a Automatické verzie v Ďalších nástrojoch).
+- **Panel prvkov:** okno Pridať prvok do modelu zrušené, lebo opakovalo knižnicu v paneli. Každá karta prvku má viditeľné tlačidlo **+**; kliknutie pridá prvok do stredu plátna, potiahnutie na zvolené miesto. Popisy pod názvami sú v bublinke. Tlačidlo v hornej lište **skryje celý panel** a plátno sa zväčší; voľba sa pamätá. Na mobile panel ostáva vysúvací.
+- Menej textov na plátne: bez nadpisov KINEMATICKÝ MODEL a Bočný pohľad · Rovinný mechanizmus.
+- **Tri nové tmavé témy:** Graphite & Amber, Forest Night a Midnight Violet (spolu so svetlými 8 tém, 4 tmavé). Tmavé témy zdieľajú tmavé stavové farby; kontrast textu je overený testom (≥ 4,5 : 1).
+
 ## Nevydané: webové nasadenie bez R2
 
 - Nasadenie na Cloudflare zlyhávalo pri vytváraní verzie Workeru s chybou R2 10136 (R2 nie je v účte aktivované), hoci testy a build prešli. `wrangler.toml` už nepripája R2 bucket `kinematika-releases`; webová aplikácia ho nepotrebuje a Worker na adresy sťahovania natívnych balíkov odpovie „Release not published yet“. Postup na opätovné zapojenie po aktivácii R2 je v `DEPLOYMENT.md`.

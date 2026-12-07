@@ -88,7 +88,7 @@ function controller(width = 1440) {
     download: (filename, content, type) => { context.downloaded = { filename, content, type }; },
     modal: (title, html, wide) => { context.dialog = { title, html, wide }; },
   });
-  for (const name of ['projectDatabase', 'projectDatabaseValue', 'projectRecordsText', 'storeProjectRecords', 'restoreProjectsFromDatabase', 'gravityDriven', 'followOptions', 'canvasScale', 'viewPoint', 'scheduleScene', 'previewView', 'ghostSamples', 'setMarkup', 'fusionFeedback', 'checkFusionConnection', 'onLostPointerCapture', 'connectionDiagram', 'touchStart', 'touchMove', 'touchEnd', 'mainDimensionsSVG', 'previewConnection', 'confirmConnection', 'propertiesOverview', 'buildShell', 'updateInspectorVisibility', 'setInspectorOpen', 'updatePanelVisibility', 'toggleViewPanel', 'selectElement', 'selectTarget', 'repairSelection', 'memberSelected', 'selectedNodeReferences', 'defaultTraceReference', 'closeContextMenu', 'jointPoints', 'canvasHit', 'contextItems', 'openContextMenu', 'onContextMenu', 'pushHistory', 'undo', 'editCanvas', 'deleteSelected', 'fixSelected', 'onPointerDown', 'onPointerMove', 'onPointerUp', 'onCanvasSubmit', 'animate', 'templateCards', 'projectsModal', 'canSelectText', 'onKeyboard', 'wireEvents', 'manipulationSVG', 'transformModal', 'submitTransform', 'renderDiagnostics', 'toggleSmartSnap', 'findDragSnap', 'smartSnapSVG', 'offerSnapConnection', 'submitSnapConnection', 'readCollection', 'writeCollection', 'collectionRecord', 'recordSaveModal', 'draftRecord', 'submitWorkbenchSave', 'exportCollection', 'importCollection', 'collectionErrorModal', 'assembliesModal', 'insertLibraryModal', 'submitLibraryInsert', 'revisionsModal', 'restoreRevisionModal', 'confirmRevisionRestore', 'comparisonModal', 'submitRevisionComparison', 'deleteRecordModal', 'confirmRecordDelete', 'loadProject', 'replaceProject', 'exportModal', 'fusionModal', 'onChange', 'magicBounds', 'magicImageSVG', 'renderMagicReference', 'magicDrawingSVG', 'magicWorking', 'magicActionAllowed', 'startMagicImport', 'renderMagicImport', 'setMagicStep', 'nextMagicStep', 'pickMagicImage', 'onSubmit', 'onMagicImage', 'submitMagicScale', 'selectMagicTool', 'clearMagicDrawing', 'commitMagicDrawing', 'magicPointer', 'onMagicSetting', 'persistMagicProjects', 'magicOriginalPreserved', 'submitMagicFinish', 'cancelMagicImport', 'addElement', 'duplicateElement', 'setTool', 'connectPoint', 'onContextAction', 'sceneMarkup', 'drawElement', 'drawMotorHousing', 'drawDoubleDrawer', 'drawElastic', 'panelPolygon', 'node', 'dimHorizontal', 'groundGlyph', 'traceLabel', 'gifOptions', 'gifModal', 'updateGIFEstimate', 'gifProgress', 'cancelGIF', 'checkGIF', 'gifSource', 'gifFrameCanvas', 'exportGIF', 'gifError']) {
+  for (const name of ['assemblyTabs', 'projectDatabase', 'projectDatabaseValue', 'projectRecordsText', 'storeProjectRecords', 'restoreProjectsFromDatabase', 'gravityDriven', 'followOptions', 'canvasScale', 'viewPoint', 'scheduleScene', 'previewView', 'ghostSamples', 'setMarkup', 'fusionFeedback', 'checkFusionConnection', 'onLostPointerCapture', 'connectionDiagram', 'touchStart', 'touchMove', 'touchEnd', 'mainDimensionsSVG', 'previewConnection', 'confirmConnection', 'propertiesOverview', 'buildShell', 'updateInspectorVisibility', 'setInspectorOpen', 'updatePanelVisibility', 'toggleViewPanel', 'selectElement', 'selectTarget', 'repairSelection', 'memberSelected', 'selectedNodeReferences', 'defaultTraceReference', 'closeContextMenu', 'jointPoints', 'canvasHit', 'contextItems', 'openContextMenu', 'onContextMenu', 'pushHistory', 'undo', 'editCanvas', 'deleteSelected', 'fixSelected', 'onPointerDown', 'onPointerMove', 'onPointerUp', 'onCanvasSubmit', 'animate', 'templateCards', 'projectsModal', 'canSelectText', 'onKeyboard', 'wireEvents', 'manipulationSVG', 'transformModal', 'submitTransform', 'renderDiagnostics', 'toggleSmartSnap', 'findDragSnap', 'smartSnapSVG', 'offerSnapConnection', 'submitSnapConnection', 'readCollection', 'writeCollection', 'collectionRecord', 'recordSaveModal', 'draftRecord', 'submitWorkbenchSave', 'exportCollection', 'importCollection', 'collectionErrorModal', 'assembliesModal', 'insertLibraryModal', 'submitLibraryInsert', 'revisionsModal', 'restoreRevisionModal', 'confirmRevisionRestore', 'comparisonModal', 'submitRevisionComparison', 'deleteRecordModal', 'confirmRecordDelete', 'loadProject', 'replaceProject', 'exportModal', 'fusionModal', 'onChange', 'magicBounds', 'magicImageSVG', 'renderMagicReference', 'magicDrawingSVG', 'magicWorking', 'magicActionAllowed', 'startMagicImport', 'renderMagicImport', 'setMagicStep', 'nextMagicStep', 'pickMagicImage', 'onSubmit', 'onMagicImage', 'submitMagicScale', 'selectMagicTool', 'clearMagicDrawing', 'commitMagicDrawing', 'magicPointer', 'onMagicSetting', 'persistMagicProjects', 'magicOriginalPreserved', 'submitMagicFinish', 'cancelMagicImport', 'addElement', 'duplicateElement', 'setTool', 'connectPoint', 'onContextAction', 'sceneMarkup', 'drawElement', 'drawMotorHousing', 'drawDoubleDrawer', 'drawElastic', 'panelPolygon', 'node', 'dimHorizontal', 'groundGlyph', 'traceLabel', 'gifOptions', 'gifModal', 'updateGIFEstimate', 'gifProgress', 'cancelGIF', 'checkGIF', 'gifSource', 'gifFrameCanvas', 'exportGIF', 'gifError']) {
     const definition = source.match(new RegExp(`  (?:async )?function ${name}\\([^\\n]*\\) \\{[\\s\\S]*?\\n  \\}`))?.[0];
     assert(definition, `Missing UI function ${name}`);
     vm.runInContext(definition, context);
@@ -97,7 +97,7 @@ function controller(width = 1440) {
   for (const name of ['magicScalePreview', 'applyMagicScale', 'selectMagicDetectionRegion', 'runMagicDetection', 'applyMagicDetection', 'magicDetectionSVG', 'readProjects', 'duplicateProject', 'deleteProjectModal', 'confirmProjectDelete', 'setWorkspaceView', 'renderAnalysis', 'sceneSVG', 'sameReference', 'quantityInput', 'quantityValue', 'startDimensionPick', 'cancelDimensionPick', 'pickDimensionPoint', 'dimensionModal', 'dimensionReferences', 'updateDimensionForm', 'submitDimension', 'nodeOptions', 'onPropertyChange', 'field', 'applyProject', 'setMode', 'panelPoints']) {
     vm.runInContext(source.match(new RegExp(`  (?:async )?function ${name}\\([^\\n]*\\) \\{[\\s\\S]*?\\n  \\}`))[0], context);
   }
-  for (const name of ['updateSelectionSummary','motorParts','viewElementVisible','portVisible','guardMotorMotion','treeMemberHTML','assemblyTreeHTML','basicInspectorHTML','setDetailLevel','setMotorMode','isolateSelection','quantityTextInput','rigidAssemblyModal','submitRigidAssembly','reviewHoleOwnership','submitHoleOwnership','testDetectedMechanism','automaticVersion','readAutomaticVersions','captureMeasurement','elementContextItems','onWheel','startPan','zoom','onKeyUp','releasePointer','finishClick','repeatedClick','clickRadius','isMacPlatform','renderMarquee','finishMarquee','onDoubleClick','runPrimaryAction','primaryAction','menuHas','markPrimary','tidyMenu','memberLink','selectedBodyCount','canvasMenu','templateMenu','jointMenu','curvePointMenu','pathMenu','nodeMenu','bodyTypeItems','bodyMenu','selectionMenu','typeDimension','liveDimensionSVG','elasticStatusSVG','railFreedomSVG','freedomBlockersSVG','chooseConnectionTarget','snapTargetDiagram','repairDiagram','applyRepairPreview','motorHousing','repairModel','referenceCalibrationModal','pickReferenceCalibration','elasticResponseModal','applyResponsePreset','reviewDetectedMechanism','commitDetectedReview','jointModal','beginGuideDrag', 'beginBodyDrag', 'beginElasticDrag', 'resumeElasticMotion', 'prepareForces', 'renderWorkflowTools', 'mobileToolsModal', 'referenceSVG', 'referenceSettings', 'freedomSVG', 'toggleTrial', 'trialSVG', 'kitModal', 'motionPlanModal', 'renderPlanRows', 'readPlanDraft', 'reviewImpact', 'magicPoseAlignment', 'pushDetectionHistory', 'undoDetection', 'editDetection', 'commitDetectionOutline', 'detectionEditSVG', 'workflowSubmit', 'cyclePlacementMount', 'renderPlacementTools', 'renderSnapChoices', 'dismissSnapChoices', 'selectionReference', 'renderBindingTools', 'beginSelectedConnection', 'renderModelChecks', 'focusModelCheck', 'toggleGridSnap', 'toggleAngleSnap', 'snapPaths', 'snapOptions', 'placementAt', 'snapDrawingPoint', 'renderSmartSnapPreview', 'canvasDialog', 'canvasOtherOptions', 'jointModal', 'contextNodeReferences', 'contextDeleteKeys', 'curveEditKeys', 'partPointModal', 'submitPartPoint', 'slotSemicircleModal', 'submitSlotSemicircle', 'tracePointOptions']) vm.runInContext(source.match(new RegExp(`  function ${name}\\([^\\n]*\\) \\{[\\s\\S]*?\\n  \\}`))[0], context);
+  for (const name of ['toggleSidebar','updateSelectionSummary','motorParts','viewElementVisible','portVisible','guardMotorMotion','treeMemberHTML','assemblyTreeHTML','basicInspectorHTML','setDetailLevel','setMotorMode','isolateSelection','quantityTextInput','rigidAssemblyModal','submitRigidAssembly','reviewHoleOwnership','submitHoleOwnership','testDetectedMechanism','automaticVersion','readAutomaticVersions','captureMeasurement','elementContextItems','onWheel','startPan','zoom','onKeyUp','releasePointer','finishClick','repeatedClick','clickRadius','isMacPlatform','renderMarquee','finishMarquee','onDoubleClick','runPrimaryAction','primaryAction','menuHas','markPrimary','tidyMenu','memberLink','selectedBodyCount','canvasMenu','templateMenu','jointMenu','curvePointMenu','pathMenu','nodeMenu','bodyTypeItems','bodyMenu','selectionMenu','typeDimension','liveDimensionSVG','elasticStatusSVG','railFreedomSVG','freedomBlockersSVG','chooseConnectionTarget','snapTargetDiagram','repairDiagram','applyRepairPreview','motorHousing','repairModel','referenceCalibrationModal','pickReferenceCalibration','elasticResponseModal','applyResponsePreset','reviewDetectedMechanism','commitDetectedReview','jointModal','beginGuideDrag', 'beginBodyDrag', 'beginElasticDrag', 'resumeElasticMotion', 'prepareForces', 'renderWorkflowTools', 'mobileToolsModal', 'referenceSVG', 'referenceSettings', 'freedomSVG', 'toggleTrial', 'trialSVG', 'kitModal', 'motionPlanModal', 'renderPlanRows', 'readPlanDraft', 'reviewImpact', 'magicPoseAlignment', 'pushDetectionHistory', 'undoDetection', 'editDetection', 'commitDetectionOutline', 'detectionEditSVG', 'workflowSubmit', 'cyclePlacementMount', 'renderPlacementTools', 'renderSnapChoices', 'dismissSnapChoices', 'selectionReference', 'renderBindingTools', 'beginSelectedConnection', 'renderModelChecks', 'focusModelCheck', 'toggleGridSnap', 'toggleAngleSnap', 'snapPaths', 'snapOptions', 'placementAt', 'snapDrawingPoint', 'renderSmartSnapPreview', 'canvasDialog', 'canvasOtherOptions', 'jointModal', 'contextNodeReferences', 'contextDeleteKeys', 'curveEditKeys', 'partPointModal', 'submitPartPoint', 'slotSemicircleModal', 'submitSlotSemicircle', 'tracePointOptions']) vm.runInContext(source.match(new RegExp(`  function ${name}\\([^\\n]*\\) \\{[\\s\\S]*?\\n  \\}`))[0], context);
   vm.runInContext(source.match(/  const traceReferences = \(\) => \[[\s\S]*?\n  \];/)[0], context);
   return { context, state, element, document, listeners, storage };
 }
@@ -672,14 +672,18 @@ for (const modifier of ['ctrlKey', 'metaKey']) {
   });
 }
 
-test('Five modern palettes use the requested neutral surfaces and accessible accent text', () => {
+test('Eight palettes, four of them dark, use neutral surfaces and accessible accent text', () => {
   const palettes = [
     ['slate','#f8fafc','#ffffff','#0f172a','#4f46e5'],
     ['sage','#f9f9fb','#ffffff','#1e293b','#3b7a57'],
     ['steel','#f4f6f8','#ffffff','#111827','#0284c7'],
     ['sand','#fafafa','#ffffff','#18181b','#d97706'],
     ['dark','#0f172a','#1e293b','#f8fafc','#38bdf8'],
+    ['graphite','#171615','#232120','#f5f5f4','#f59e0b'],
+    ['forest','#0b1712','#13241d','#ecfdf5','#34d399'],
+    ['violet','#120f22','#1c1930','#f5f3ff','#a78bfa'],
   ];
+  const dark = ['dark','graphite','forest','violet'];
   const luminance = hex => { const rgb=hex.slice(1).match(/../g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722; };
   const contrast=(a,b)=>{const x=luminance(a),y=luminance(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
   for(const [theme,canvas,paper,ink,accent] of palettes){
@@ -687,7 +691,8 @@ test('Five modern palettes use the requested neutral surfaces and accessible acc
     for(const [name,value] of [['canvas',canvas],['paper',paper],['ink',ink],['accent',accent]])assert(block.includes(`--${name}: ${value};`));
     const token=name=>block.match(new RegExp(`--${name}: (#[a-f0-9]+);`))[1];
     for(const bg of [canvas,paper])for(const text of ['ink','secondary','muted'])assert(contrast(token(text),bg)>=4.5,`${theme} ${text} on ${bg}`);
-    if(theme!=='dark')assert.equal(token('surface-subtle'),'#ffffff');
+    if(!dark.includes(theme))assert.equal(token('surface-subtle'),'#ffffff');
+    else { assert(block.includes('color-scheme: dark;')); assert(source.includes(`'${theme}'`)); assert(contrast(token('warning-ink'),token('warning-bg'))>=4.5,`${theme} warning`); }
     assert(contrast(token('on-accent'),accent)>=4.5,`${theme} primary button`);
     assert(contrast(token('accent-ink'),token('accent-pale'))>=4.5,`${theme} active item`);
     assert(source.includes(`['${theme}',`));
@@ -1084,7 +1089,7 @@ test('Cam is discoverable, its profile accepts quantities and a follower is one 
   const { context, state, element } = controller();
   context.buildShell();
   const tile = element('#app').innerHTML.match(/<button[^>]*data-component="cam"[\s\S]*?<\/button>/)[0];
-  assert.match(tile, /<small>Harmonická \/ pretiahnutá<\/small>/); assert.doesNotMatch(tile, /undefined/);
+  assert.match(tile, /title="Harmonická \/ pretiahnutá"/); assert.match(tile, /class="component-add"/); assert.doesNotMatch(tile, /undefined/);
   context.addElement('cam', { x: 200, y: 180 }); const cam = state.project.elements.at(-1);
   assert.equal(state.traceRef.elementId, cam.id); assert.equal(state.traceRef.point, 'a');
   assert.equal(context.defaultTraceReference().point, 'a');
@@ -1153,10 +1158,14 @@ test('Cancelling a snapped drag restores geometry without showing a connection p
   assert(!context.dialog);
 });
 
-test('The single project gateway exposes the custom library and named versions', () => {
+test('The single project gateway keeps one place for versions and leaves assemblies to the Zostavy tabs', () => {
   const { context } = controller(); context.projectsModal();
-  assert.match(context.dialog.html, /data-action="assemblies"/); assert.match(context.dialog.html, /data-action="revisions"/);
+  assert.doesNotMatch(context.dialog.html, /data-action="assemblies"/); assert.equal((context.dialog.html.match(/data-action="revisions"/g) || []).length, 1);
+  for (const action of ['rename', 'duplicate-project', 'import', 'magic-import']) assert.equal((context.dialog.html.match(new RegExp(`data-action="${action}"`, 'g')) || []).length, 1, action);
+  assert.match(context.dialog.html, /data-action="load-template" data-kind="custom"/); assert.doesNotMatch(context.dialog.html, /preset-card" data-action="load-template" data-kind="custom"/);
   assert.equal((context.dialog.html.match(/data-action="load-double-drawer"/g) || []).length, 1);
+  context.kitModal(); assert.match(context.dialog.html, /data-action="assemblies"/); assert.match(context.dialog.html, /data-action="mechanism-kit"[^>]*aria-selected="true"/);
+  context.revisionsModal(); assert.match(context.dialog.html, /Automatické zálohy/);
 });
 test('Duplicating a project preserves current unsaved edits and opens an independent stored copy', () => {
   const { context, state, storage } = controller(), original = state.project, old = context.K.copy(original);
@@ -2177,7 +2186,12 @@ test('The connection tool picks an overlapping pin before a selected slot endpoi
 test('Mobile menus keep workflow and display actions reachable and selection menus never edit the model',()=>{
  const {context,state,element}=controller(390),before=JSON.stringify(state.project);
  context.mobileToolsModal('workflow');
- for(const action of ['freedom-toggle','trial-toggle','mechanism-kit','motion-plan'])assert(context.dialog.html.includes(`data-action="${action}"`));
+ state.mode='edit';context.renderWorkflowTools();context.mobileToolsModal('workflow');
+ for(const action of ['freedom-toggle','trial-toggle','mechanism-kit'])assert(context.dialog.html.includes(`data-action="${action}"`));
+ assert(!context.dialog.html.includes('data-action="motion-plan"'));
+ state.mode='simulate';context.renderWorkflowTools();context.mobileToolsModal('workflow');
+ for(const action of ['motion-plan','explain-movement','simulation-bake'])assert(context.dialog.html.includes(`data-action="${action}"`));
+ assert(!context.dialog.html.includes('data-action="mechanism-kit"'));
  context.mobileToolsModal();
  for(const action of ['settings','undo','redo','dimensions','main-dimensions','labels','diagnostics'])assert(context.dialog.html.includes(`data-action="${action}"`));
  context.selectTarget('e:body');element('#manipulation-tools').hidden=false;element('#manipulation-tools').innerHTML='<button data-action="edit-thickness">Hrúbka</button>';
@@ -2507,4 +2521,19 @@ test('The command palette search ignores case and diacritics and ranks word star
   assert.equal(labels('').length, commands.length, 'Prázdne hľadanie ukáže všetko v pôvodnom poradí.');
   assert.equal(labels('')[0], 'Exportovať');
   assert.equal(context.commandShortcut('undo'), 'Ctrl + Z'); assert.equal(context.commandShortcut('unknown'), '');
+});
+
+test('Wide screens hide the whole element panel and remember it; phones keep the drawer', () => {
+  const { context, state, element } = controller();
+  const width = context.window.innerWidth; context.window.innerWidth = 1280;
+  context.applyPreferences = (value, persist) => { Object.assign(state, context.X.preferences(value)); state.persisted = persist; };
+  context.toggleSidebar();
+  assert.equal(state.sidebarCollapsed, true); assert.equal(state.persisted, true);
+  assert.equal(context.X.preferences({ sidebarCollapsed: true }).sidebarCollapsed, true); assert.equal(context.X.preferences({}).sidebarCollapsed, false);
+  context.toggleSidebar(); assert.equal(state.sidebarCollapsed, false);
+  context.window.innerWidth = 390; context.toggleSidebar();
+  assert.equal(state.sidebarCollapsed, false); assert(element('.sidebar').classList.contains('mobile-open'));
+  context.window.innerWidth = width;
+  assert.match(styles, /\.workspace\.sidebar-collapsed \{ grid-template-columns: 0 minmax\(0, 1fr\)/);
+  assert.doesNotMatch(source, /data-action="add-menu"|'add-component'/);
 });

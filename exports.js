@@ -53,12 +53,12 @@
   function preferences(input = {}) {
     if (!input || typeof input !== 'object' || Array.isArray(input)) input = {};
     const result = {
-      theme: ['slate', 'sage', 'steel', 'sand', 'dark'].includes(input.theme) ? input.theme : input.theme === 'orange' ? 'sand' : 'slate',
+      theme: ['slate', 'sage', 'steel', 'sand', 'dark', 'graphite', 'forest', 'violet'].includes(input.theme) ? input.theme : input.theme === 'orange' ? 'sand' : 'slate',
       cycle: Number.isFinite(input.cycle) ? K.clamp(input.cycle, 1, 60) : 6,
       speed: [0.25, 0.5, 1, 1.5, 2].includes(input.speed) ? input.speed : 1,
     };
     for (const key of ['grid', 'dimensions', 'ghosts', 'trace', 'labels', 'collisions', 'snap', 'forceArrows']) result[key] = input[key] !== false;
-    for (const key of ['mainDimensions', 'profileVisible', 'timelineVisible', 'angleSnap']) result[key] = input[key] === true;
+    for (const key of ['mainDimensions', 'profileVisible', 'timelineVisible', 'angleSnap', 'sidebarCollapsed']) result[key] = input[key] === true;
     result.detailLevel=input.detailLevel==='advanced'?'advanced':'basic';result.motorMode=input.motorMode==='drive'?'drive':'mount';
     result.language=['sk','en','de'].includes(input.language)?input.language:'sk';
     return result;
