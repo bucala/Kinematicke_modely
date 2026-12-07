@@ -223,6 +223,25 @@
     const copy = globalThis.KinmoEditor.editableCopy(K.validateProject(K.preset('double-drawer')));
     assert(K.sample(copy, 31).every((r) => !r.collisionIssues.length), 'Voľná kópia dvojitého šuflíka nemá falošné kolízie kovania so zásuvkou.');
   });
+  add('Úvrať (všetky ramená štvorkĺbu na priamke) sa pomenuje ako singulárna poloha, nie ako chýbajúce uloženie.', () => {
+    const E = globalThis.KinmoEditor, el = (type, x, extra = {}) => ({ ...K.makeElement(type, x, 30), length: 120, angle: 0, ...extra });
+    const hinge = (a, ap, b, bp) => ({ ...joint(a, ap, b, bp), type: 'revolute', value: 0 });
+    const frame = el('ground', 150, { locked: true }), input = el('link', 150, { drive: true, driveMode: 'rotary' }), coupler = el('link', 270), output = el('link', 270);
+    const p = K.validateProject({ ...K.preset('custom'), elements: [frame, input, coupler, output], connections: [hinge(frame, 'a', input, 'a'), hinge(input, 'b', coupler, 'a'), hinge(coupler, 'b', output, 'b'), hinge(output, 'a', frame, 'b')], parameters: { ...K.preset('custom').parameters, rotationMin: 0, rotationMax: 360 } });
+    const dead = E.freedom(p, K.solve(p, 0)), moving = E.freedom(p, K.solve(p, 37));
+    assert(dead.free === 1 && dead.singular, 'Pri 0° je úvrať.'); assert(moving.free === 0 && !moving.singular, 'Pri 37° je poloha určená.');
+    assert(globalThis.KinmoWorkbench.diagnose(p, K.solve(p, 0)).hints.some((h) => /úvrati/.test(h)), 'Diagnostika pomenuje úvrať.');
+    const loose = K.validateProject({ ...p, elements: [...p.elements, { ...K.makeElement('link', 300, 100), id: 'loose-arm' }] }), free = E.freedom(loose, K.solve(loose, 37));
+    assert(free.free > 0 && !free.singular, 'Voľné rameno nie je úvrať.');
+  });
+  add('Tolerancia väzieb sa berie z projektu: jemná mechanika ju zúži, hrubá rozšíri.', () => {
+    const a = { ...K.makeElement('link', 0, 0), locked: true, length: 100 }, b = { ...K.makeElement('link', 100.02, 0), locked: true, length: 100 };
+    const make = (tolerance) => K.validateProject({ ...K.preset('custom'), elements: [a, b], connections: [{ ...joint(a, 'b', b, 'a'), type: 'revolute', value: 0 }], simulation: { ...K.simulationDefaults, tolerance } });
+    assert(!K.solve(make(0.05), 0).blocked, 'Odchýlka 0,02 mm je pri predvolenej tolerancii v poriadku.');
+    assert(K.solve(make(0.005), 0).blocked, 'Pri tolerancii 0,005 mm je 0,02 mm chyba.');
+    for (const wrong of [0.0001, 50]) { let failed = false; try { make(wrong); } catch { failed = true; } assert(failed, `Tolerancia ${wrong} mm mimo 0,001–5 mm sa odmietne.`); }
+    assert(K.toleranceOf(K.validateProject(K.preset('custom'))) === K.TOLERANCE, 'Predvolená tolerancia je 0,05 mm.');
+  });
   add('Kolízia blokuje iba podľa nastavenia; nesplniteľná väzba blokuje vždy.', () => {
     const a = K.makeElement('link', 0, 0), b = K.makeElement('link', 60, -60);
     a.length = 120; b.length = 120; b.angle = -90;

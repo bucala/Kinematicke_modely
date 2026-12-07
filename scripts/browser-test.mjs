@@ -296,6 +296,28 @@ try {
     await perf.view.close();
   }
 
+  // Storage: a full localStorage hands the projects to IndexedDB, and the next start opens the same project from there.
+  {
+    const store = await page(`${origin}/`);
+    await store.view.waitForSelector('#workspace', { timeout: 15000 });
+    const saved = await store.view.evaluate(async () => {
+      replaceProject(Kinematics.validateProject({ ...Kinematics.preset('fourbar'), name: 'Projekt v IndexedDB' }));
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) { if (key === storageKey && value.length > 200) throw new DOMException('Plné úložisko', 'QuotaExceededError'); return original.call(this, key, value); };
+      const ok = saveProject(true);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      Storage.prototype.setItem = original;
+      const database = await projectDatabaseValue(storageKey);
+      return { ok, marker: localStorage.getItem(storageKey), inDatabase: typeof database === 'string' && database.includes('Projekt v IndexedDB'), failed: state.storageFailed };
+    });
+    await store.view.reload(); await store.view.waitForSelector('#workspace', { timeout: 15000 });
+    await store.view.waitForFunction(() => state.project.name === 'Projekt v IndexedDB', null, { timeout: 5000 }).catch(() => {});
+    const restored = await store.view.evaluate(() => ({ name: state.project.name, listed: readProjects().map((p) => p.name) }));
+    check('Plné localStorage: projekty prevezme IndexedDB a po štarte sa otvoria', saved.ok && !saved.failed && /indexeddb/.test(saved.marker || '') && saved.inDatabase && restored.name === 'Projekt v IndexedDB' && restored.listed.includes('Projekt v IndexedDB'), `značka ${saved.marker}, po štarte „${restored.name}“`);
+    check('Úložisko bez chýb stránky', !store.errors.length, store.errors.join(' | '));
+    await store.view.close();
+  }
+
   // Translation coverage: open every template and run every non-destructive UI action in EN and DE.
   const allowed = JSON.parse(await readFile(path.join(root, 'tests/i18n-untranslated.json'), 'utf8'));
   for (const language of ['en', 'de']) {

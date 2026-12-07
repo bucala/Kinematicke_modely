@@ -346,14 +346,14 @@
       if (Math.abs(v.angle) > .001) arrows += `<path d="M${center.x - unit} ${center.y}a${unit} ${unit} 0 1 1 ${unit} ${unit}l${unit * .2} ${-unit * .3}m${-unit * .2} ${unit * .3}l${-unit * .3} ${-unit * .15}" fill="none" stroke="#16867b" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
     }
     const rail = root.type==='rail' ? railFreedomSVG(root,pose,scale) : '';
-    const message = root.type==='rail' ? (root.movingRail?'Vozík je pevný · vedenie sa posúva':'Vedenie je pevné · vozík sa posúva') : root.drive ? 'Pohyb riadi pohon' : vectors.length ? 'Možný pohyb · väzby môžu spájať smery' : 'Poloha je v tomto bode určená';
+    const message = root.type==='rail' ? (root.movingRail?'Vozík je pevný · vedenie sa posúva':'Vedenie je pevné · vozík sa posúva') : root.drive ? 'Pohyb riadi pohon' : state.freedomCache.value.singular ? 'Úvrať · pohon tu neurčuje smer pohybu' : vectors.length ? 'Možný pohyb · väzby môžu spájať smery' : 'Poloha je v tomto bode určená';
     return `<g data-editor-overlay="freedom" pointer-events="none">${rail}${arrows}${!vectors.length && !root.drive ? freedomBlockersSVG(root.id,scale) : ''}<text x="${center.x}" y="${center.y + unit * 1.5}" text-anchor="middle" font-size="${11 / scale}" fill="#16867b" stroke="var(--paper)" stroke-width="${3 / scale}" paint-order="stroke">${message}</text></g>`;
   }
 
   function toggleTrial() {
     if (state.trial) { const old = state.trial; state.trial = null; state.trialBlock = null; state.mode = old.mode; setMotion(old.motion); updateToolbar(); return; }
     if (!state.project.elements.length) { toast('Najskôr vytvorte mechanizmus.', true); return; }
-    if (state.project.kind === 'custom' && (!state.project.elements.some((e) => e.drive) || E.freedom(state.project, state.result).free)) { toast('Skúšobný pohyb potrebuje pohon a určený pohyb ostatných telies. Použite Overiť model.', true); return; }
+    if (state.project.kind === 'custom' && (!state.project.elements.some((e) => e.drive) || (({ free, singular }) => free && !singular)(E.freedom(state.project, state.result)))) { toast('Skúšobný pohyb potrebuje pohon a určený pohyb ostatných telies. Použite Overiť model.', true); return; }
     const original = { mode: state.mode, motion: state.motion };
     state.playing = false; setMode('simulate'); state.trial = original; state.trialBlock = null; state.tool = 'select'; renderScene(); updateToolbar();
     toast('Potiahnite vozík alebo rameno. Zablokovanie ponechá poslednú funkčnú polohu. Ukončenie obnoví pôvodnú polohu.');

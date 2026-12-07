@@ -148,7 +148,7 @@
 
   // Rank of the local constraint Jacobian, after fixing the single input.
   // A free extra coordinate means the dynamics cannot be reduced to that input.
-  function freedom(project, result) {
+  function freedom(project, result, options = {}) {
     if (project.kind !== 'custom') return { free: 0, driven: true, rank: 0, variables: 0 };
     const driven = project.elements.filter((e) => e.drive).length >= 1;
     const bodies = project.elements.filter((e) => !e.parentId && !e.locked && !e.drive && ['link', 'panel', 'cam', 'motor', 'bearing', 'node'].includes(e.type));
@@ -240,7 +240,16 @@
       const get = (key) => { const index = variables.findIndex((a) => a.id === e.id && a.key === key); return index < 0 ? 0 : v[index]; };
       return { x: get('x'), y: get('y'), angle: get('angle') };
     }).filter((v) => Math.hypot(v.x, v.y, v.angle) > .0001) }));
-    return { directions, driven, free: Math.max(0, variables.length - rank), rank, variables: variables.length };
+    const free = Math.max(0, variables.length - rank);
+    // A driven mechanism that shows extra freedom only exactly here, not a little to either side, is at a dead point
+    // (singular position): the drive does not fix the direction of motion there, but nothing is missing in the model.
+    let singular = false;
+    if (free && driven && !options.local && Number.isFinite(result.motion)) {
+      const range = K.driveRange(project), step = (range.max - range.min) * 0.002;
+      const around = [result.motion - step, result.motion + step].filter((q) => q >= range.min && q <= range.max);
+      singular = around.length > 0 && around.every((q) => freedom(project, K.solve(project, q, { collisions: false, forces: false }), { local: true }).free < free);
+    }
+    return { directions, driven, free, singular, rank, variables: variables.length };
   }
 
   global.KinmoEditor = Object.freeze({

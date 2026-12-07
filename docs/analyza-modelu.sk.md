@@ -6,7 +6,7 @@ Stav kódu: vetva `main` po PR #6 (december 2026). Merania v tomto dokumente sú
 
 Model aplikácie je postavený dobre pre to, na čo vznikol: rovinné mechanizmy s jedným pohonom, desiatkami dielov a pružnými prvkami. Výpočty sú deterministické a šablóny (zásuvka, štvorkĺb, kľuka, dvojitý šuflík) sa riešia presne, vzorcom, za zlomok milisekundy. Dynamika s jednou zovšeobecnenou súradnicou sedí s analytickou periódou kyvadla na 0,1 %.
 
-Najväčšie slabiny merania potvrdili na štyroch miestach (priority 1, kolízie, ťahanie za teleso a dynamika voľných telies sú už opravené, pozri stav v časti 3):
+Najväčšie slabiny merania potvrdili na štyroch miestach (všetky body z časti 3 sú už opravené, pozri ich stav):
 
 | Priorita | Zistenie | Dôsledok pre používateľa |
 |---|---|---|
@@ -254,6 +254,8 @@ Pri desiatkach dielov stačí hrubý filter obdĺžnikmi (AABB), cena je zanedba
 Explicitné tlmenie potrebuje krok pod 2·m/c. Ľahký čap s tlmenou pružinou (0,1 kg, 200 N·s/m) dával krok 25 µs. PR #6 to zmiernil rezervou 2,5× a rozpočtom 9 ms na snímok. Trvalé riešenie je implicitné tlmenie (rýchlosť po kroku = (v + a·h) / (1 + c·h/m) v smere prvku), ktoré je stabilné pri ľubovoľnom kroku. Krok potom obmedzí iba tuhosť.
 
 ### 3.7 Menšie zistenia (priorita 3)
+
+> **Stav: implementované** pomenovanie úvratí (`singular` v `E.freedom`), tolerancia väzieb ako nastavenie projektu (`simulation.tolerance`, `K.toleranceOf`) a IndexedDB ako záloha a pokračovanie úložiska. Viac pohonov naraz zostáva cez časový program pohonov.
 
 - **Singulárne polohy:** odhad stupňov voľnosti v úvrati ukáže súradnicu navyše (2.3). Bolo by užitočné to pomenovať („úvrať: smer pohybu nie je určený“) a vyznačiť úvrate v grafe pohybu.
 - **Pevná tolerancia 0,05 mm** sa nemení s mierkou modelu. Pri modeloch v metroch alebo pri jemnej mechanike by sa hodila relatívna tolerancia alebo voľba v nastaveniach.

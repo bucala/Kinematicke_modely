@@ -170,9 +170,63 @@
     toast('Zvolený lokálny záznam bol odstránený.');
   }
 
+  // Project records stay in localStorage while they fit, and every save is also copied to IndexedDB. When the
+  // browser's localStorage quota (about 5 MB) is full, IndexedDB holds the records and localStorage keeps a small
+  // marker; the start-up restores the last project from there (restoreProjectsFromDatabase).
+  function projectDatabase() {
+    if (!globalThis.indexedDB) return Promise.resolve(null);
+    return globalThis.kinmoProjectDatabase ||= new Promise((resolve) => {
+      let request;
+      try { request = globalThis.indexedDB.open('kinematika-projects-v1', 1); } catch { resolve(null); return; }
+      request.onupgradeneeded = () => request.result.createObjectStore('records');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => resolve(null);
+    });
+  }
+  async function projectDatabaseValue(key, value) {
+    const database = await projectDatabase();
+    if (!database) throw new Error('IndexedDB nie je dostupná.');
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction('records', value === undefined ? 'readonly' : 'readwrite'), records = transaction.objectStore('records');
+      const request = value === undefined ? records.get(key) : records.put(value, key);
+      transaction.oncomplete = () => resolve(request.result);
+      transaction.onerror = transaction.onabort = () => reject(transaction.error || new Error('IndexedDB zápis zlyhal.'));
+    });
+  }
+  function projectRecordsText() {
+    const text = localStorage.getItem(storageKey);
+    if (!text?.startsWith('{"store":"indexeddb"')) return text;
+    if (typeof globalThis.kinmoProjectText !== 'string') throw new Error('Projekty sa ešte načítavajú z IndexedDB. Skúste to o chvíľu znova.');
+    return globalThis.kinmoProjectText;
+  }
+  function storeProjectRecords(records) {
+    const text = JSON.stringify(records);
+    globalThis.kinmoProjectText = text;
+    const copied = projectDatabaseValue(storageKey, text).then(() => true, () => false);
+    try { localStorage.setItem(storageKey, text); }
+    catch (error) {
+      if (!globalThis.indexedDB) throw error;
+      // localStorage keeps its last complete content until IndexedDB confirms the new records.
+      copied.then((ok) => {
+        if (ok) { try { localStorage.setItem(storageKey, JSON.stringify({ store: 'indexeddb', count: records.length })); } catch { /* The full older copy stays; IndexedDB has the new one. */ } return; }
+        state.storageFailed = true; updateHeader(); toast('Projekt sa nepodarilo uložiť: úložisko prehliadača je plné. Exportujte ho do .kinmo.', true);
+      });
+    }
+  }
+  async function restoreProjectsFromDatabase() {
+    let text;
+    try { text = localStorage.getItem(storageKey); } catch { return; }
+    const stored = await projectDatabaseValue(storageKey).catch(() => undefined);
+    if (!text?.startsWith('{"store":"indexeddb"')) { if (text && stored !== text) projectDatabaseValue(storageKey, text).catch(() => {}); return; }
+    if (typeof stored !== 'string') { toast('Projekty uložené v IndexedDB sa nenašli. Otvorte projekt zo súboru .kinmo.', true); return; }
+    globalThis.kinmoProjectText = stored;
+    const latest = localStorage.getItem(lastKey), record = JSON.parse(stored).find((p) => p.id === latest);
+    if (record && !state.dirty && !state.magic) loadProject(K.validateProject(record));
+  }
+
   function readProjects() {
     try {
-      const records = JSON.parse(localStorage.getItem(storageKey) || '[]');
+      const records = JSON.parse(projectRecordsText() || '[]');
       if (!Array.isArray(records) || records.length > 20) throw new Error();
       const ids = new Set();
       return records.map((record) => {
@@ -197,7 +251,7 @@
       const preserveCurrent = state.dirty || state.saved || state.project.elements.length;
       const next = [copy, ...(preserveCurrent ? [K.copy(K.validateProject(state.project))] : []), ...records.filter((p) => !preserveCurrent || p.id !== state.project.id)];
       if (next.length > 20) throw new Error('Úložisko obsahuje 20 projektov. Najskôr vymažte nepotrebný projekt. Duplikovanie nevymaže pôvodný ani staršie projekty.');
-      localStorage.setItem(storageKey, JSON.stringify(next));
+      storeProjectRecords(next);
       clearTimeout(autosaveTimer);
       loadProject(copy, { motion: id === state.project.id && !prepared ? state.motion : K.driveRange(copy).min, workspace: { ...X.preferences(state), mode: state.mode } }, true);
       state.saved = true; state.dirty = false; state.storageFailed = false;
@@ -221,7 +275,7 @@
     try {
       const records = readProjects();
       if (!records.some((p) => p.id === id)) throw new Error('Projekt už nie je uložený. Nič sa nevymazalo.');
-      localStorage.setItem(storageKey, JSON.stringify(records.filter((p) => p.id !== id)));
+      storeProjectRecords(records.filter((p) => p.id !== id));
       if (id === state.project.id) {
         clearTimeout(autosaveTimer); loadProject(K.preset('custom'), null, true);
         state.saved = false; state.dirty = false; updateHeader();

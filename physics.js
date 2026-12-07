@@ -257,7 +257,7 @@
     if(bodies) { bodies.returning=!!options.returning; return bodies; }
     const graph = K.elasticGraph(p, initial.poses), particles = graph.groups.filter((g) => !g.anchors.length);
     const network = particles.length ? { graph, particles, members: p.elements.filter(K.isElastic).filter((e) => ['a', 'b'].some((key) => particles.some((g) => g.id === graph.ports[`${e.id}:${key}`]))) } : null;
-    if ((!freedom.driven && !network) || freedom.free) {
+    if ((!freedom.driven && !network) || freedom.free && !freedom.singular) {
       // Name the parts that still move freely, so the user knows what to anchor or drive.
       const loose = [...new Set(freedom.directions.map((d) => p.elements.find((e) => e.id === d.elementId)?.name).filter(Boolean))];
       throw new Error(`Dynamika potrebuje určené tuhé telesá a pohon alebo voľné pružné čapy. Zostáva ${freedom.free} ďalších voľných súradníc.${loose.length ? ` Voľne sa pohybuje: ${loose.join(', ')}.` : ''}`);
@@ -523,7 +523,7 @@
     const p=K.validateProject(project), motor=p.elements.find(e=>e.id===id), range=K.driveRange(p);
     if(!motor||motor.type!=='motor'||!motor.drive||range.unit!=='°'||p.elements.filter(e=>e.drive).length!==1||p.driveProgram)throw new Error('Overenie potrebuje jeden aktívny elektromotor s rotačným pohonom.');
     const initial=K.solve(p,range.min,{collisions:false});
-    if(E.freedom(p,initial).free)throw new Error('Najskôr doplňte uloženie mechanizmu. Voľné telesá nemajú jednoznačnú požiadavku na moment.');
+    if((({free,singular})=>free&&!singular)(E.freedom(p,initial)))throw new Error('Najskôr doplňte uloženie mechanizmu. Voľné telesá nemajú jednoznačnú požiadavku na moment.');
     const count=options.count??Math.max(121,Math.ceil((range.max-range.min)/30)+1), startup=options.startupSeconds??motor.startupSeconds??1;
     if(!Number.isInteger(count)||count<31||count>241||(range.max-range.min)/(count-1)>30||!Number.isFinite(startup)||startup<.1||startup>60)throw new Error('Skúška potrebuje 31–241 polôh a rozbeh 0,1–60 s.');
     const direction=options.direction??motor.direction;if(![1,-1].includes(direction))throw new Error('Smer pohonu musí byť kladný alebo záporný.');

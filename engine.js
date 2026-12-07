@@ -5,6 +5,8 @@
   const DEG = Math.PI / 180;
   const EPS = 1e-8;
   const TOLERANCE = 0.05;
+  // Constraint tolerance (mm and degrees) of a project: simulation.tolerance, 0.001–5, default TOLERANCE.
+  const toleranceOf = (project) => Number.isFinite(project?.simulation?.tolerance) ? project.simulation.tolerance : TOLERANCE;
   // Projection passes before the solver switches to Newton steps (see solveExtras).
   const NEWTON_AFTER = 20;
   // Gaussian elimination with partial pivoting; null for a singular system.
@@ -59,7 +61,7 @@
   };
   const simulationDefaults = {
     mode: 'kinematic', gravity: 9.81, damping: 8, friction: 0, inputForce: 0,
-    initialVelocity: 0, duration: 10, softStops: false, stopOnCollision: true, stopStiffness: 100, stopDamping: 20, returnOnRelease: true, returnDamping: 200,
+    initialVelocity: 0, duration: 10, softStops: false, stopOnCollision: true, tolerance: 0.05, stopStiffness: 100, stopDamping: 20, returnOnRelease: true, returnDamping: 200,
   };
   const rotate = (p, angle) => ({
     x: p.x * Math.cos(angle * DEG) + p.y * Math.sin(angle * DEG),
@@ -736,7 +738,7 @@
       const error = Math.max(positionError, angleError);
       positionResidual = Math.max(positionResidual, positionError);
       angularResidual = Math.max(angularResidual, angleError);
-      if (error > TOLERANCE) {
+      if (error > toleranceOf(project)) {
         invalid.push(joint.a.elementId, joint.b.elementId);
         issues.push(`Väzba „${joint.name}“: odchýlka polohy ${positionError.toFixed(2)} mm, uhla ${angleError.toFixed(2)}°. Skontrolujte uloženie a rozmery.`);
       }
@@ -750,7 +752,7 @@
       if (path) {
         const error = nearestOnPath(poses[body.element.id].a, path).distance;
         positionResidual = Math.max(positionResidual, error);
-        if (error > TOLERANCE) {
+        if (error > toleranceOf(project)) {
           invalid.push(body.element.id, slot.id);
           issues.push(`Vedenie ložiska „${body.element.name}“: odchýlka ${error.toFixed(2)} mm.`);
         }
@@ -853,12 +855,12 @@
     for (const group of graph.groups) {
       const dynamic = options.elasticPositions?.[group.id], at = !group.anchors.length && dynamic && [dynamic.x, dynamic.y].every(Number.isFinite) ? dynamic : group.at;
       positions[group.id] = at;
-      for (const r of group.anchors) { const p = poses[r.elementId]?.[r.point]; if (!p || ![p.x, p.y].every(Number.isFinite) || distance(p, at) > TOLERANCE) { issues.push('Spoločný montážny bod pružiny alebo piesta má nezhodné uloženie.'); invalid.push(...group.ports.map((r) => r.elementId)); } }
+      for (const r of group.anchors) { const p = poses[r.elementId]?.[r.point]; if (!p || ![p.x, p.y].every(Number.isFinite) || distance(p, at) > toleranceOf(project)) { issues.push('Spoločný montážny bod pružiny alebo piesta má nezhodné uloženie.'); invalid.push(...group.ports.map((r) => r.elementId)); } }
     }
     for (const e of project.elements.filter(isElastic)) {
       const a = positions[graph.ports[`${e.id}:a`]], b = positions[graph.ports[`${e.id}:b`]], length = distance(a, b);
       poses[e.id] = { a: { ...a }, b: { ...b }, length, angle: angleOf(a, b), mountA: elasticMount(project, e, 'a'), mountB: elasticMount(project, e, 'b') };
-      if (!options.design && (length < e.minLength - (options.strokeTolerance||TOLERANCE) || length > e.maxLength + (options.strokeTolerance||TOLERANCE))) { issues.push(`„${e.name}“ prekračuje dĺžkový rozsah ${e.minLength}–${e.maxLength} mm (aktuálne ${length.toFixed(1)} mm).`); invalid.push(e.id); }
+      if (!options.design && (length < e.minLength - (options.strokeTolerance||toleranceOf(project)) || length > e.maxLength + (options.strokeTolerance||toleranceOf(project)))) { issues.push(`„${e.name}“ prekračuje dĺžkový rozsah ${e.minLength}–${e.maxLength} mm (aktuálne ${length.toFixed(1)} mm).`); invalid.push(e.id); }
     }
   }
 
@@ -989,7 +991,7 @@
         }
       }
     }
-    if (!options.design) for (const e of project.elements.filter((e) => e.type === 'rail' && e.drive && !e.primary)) { const pose = poses[e.id], local = localPoint(pose, pose.c).x; if (local < -TOLERANCE || local > e.length + TOLERANCE) { issues.push(`Vozík „${e.name}“ je mimo mechanického rozsahu vedenia.`); invalid.push(e.id); } }
+    if (!options.design) for (const e of project.elements.filter((e) => e.type === 'rail' && e.drive && !e.primary)) { const pose = poses[e.id], local = localPoint(pose, pose.c).x; if (local < -toleranceOf(project) || local > e.length + toleranceOf(project)) { issues.push(`Vozík „${e.name}“ je mimo mechanického rozsahu vedenia.`); invalid.push(e.id); } }
     const result = { ...details, motion: s, angle, displacement, poses, profile, residual, positionResidual, angularResidual, issues: [...new Set(issues)], collisions: [...new Set(collisions)], invalid: [...new Set(invalid)], range };
     // An unsatisfiable constraint, a stop or broken geometry always blocks. A collision blocks only while the project
     // says so (simulation.stopOnCollision, default on); otherwise it is reported and drawn, and motion goes on.
@@ -1340,6 +1342,7 @@
       if(key==='softStops')simulation.softStops=!!input.simulation?.softStops;
       else if (key === 'returnOnRelease') simulation.returnOnRelease = input.simulation?.returnOnRelease !== false;
       else if (key === 'stopOnCollision') simulation.stopOnCollision = input.simulation?.stopOnCollision !== false;
+      else if (key === 'tolerance') simulation.tolerance = number(input.simulation?.tolerance, fallback, 0.001, 5);
       else if (key === 'mode') simulation.mode = input.simulation?.mode === 'dynamic' ? 'dynamic' : 'kinematic';
       else {
         const negative = ['inputForce', 'initialVelocity'].includes(key);
@@ -1376,7 +1379,7 @@
   }
 
   global.Kinematics = Object.freeze({
-    DEG, EPS, TOLERANCE, TYPES, KINDS, CURVES, ELASTIC_TYPES, CONSTRAINT_TYPES, defaults, simulationDefaults, clamp, lerp, distance, copy, snapshot, uid,
+    DEG, EPS, TOLERANCE, toleranceOf, TYPES, KINDS, CURVES, ELASTIC_TYPES, CONSTRAINT_TYPES, defaults, simulationDefaults, clamp, lerp, distance, copy, snapshot, uid,
     along, angleOf, preset, makeElement, configuredDriveRange, driveRange, railTravel, pistonGeometry, resizePiston, fitMountedPistons, fitElasticRanges, elasticGraph, designAngle, defaultControls, slotProfile,
     bezier, catmull, arcPoints, circleIntersections, circlePathIntersections, nearestOnSegment,
     nearestOnPath, segmentIntersection, segmentRect, solve, sample, point, inverseDrive, bounds, validateProject,

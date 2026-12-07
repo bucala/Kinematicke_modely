@@ -290,7 +290,7 @@
       next.simulation.returnOnRelease = data.has('return-on-release');
       next.simulation.stopOnCollision = data.has('stop-on-collision');
       next.simulation.mode = data.get('simulation-mode') === 'dynamic' ? 'dynamic' : 'kinematic';
-      for (const key of ['gravity', 'damping', 'friction', 'inputForce', 'initialVelocity', 'duration', 'returnDamping']) next.simulation[key] = Number(data.get(key));
+      for (const key of ['gravity', 'damping', 'friction', 'inputForce', 'initialVelocity', 'duration', 'returnDamping', 'tolerance']) next.simulation[key] = Number(data.get(key));
       try { K.validateProject(next); } catch (error) { toast(error.message, true); return; }
       state.cycle = K.clamp(Number(data.get('cycle')), 1, 60);
       state.snap = data.has('snap'); state.collisions = data.has('collisions');

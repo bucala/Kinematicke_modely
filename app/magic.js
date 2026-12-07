@@ -431,7 +431,7 @@
   }
 
   function persistMagicProjects(project, original) {
-    const text = localStorage.getItem(storageKey), records = text ? JSON.parse(text) : [];
+    const text = projectRecordsText(), records = text ? JSON.parse(text) : [];
     if (!Array.isArray(records) || records.length > 20) throw new Error('Projektové úložisko má neplatný obsah. Pôvodné dáta sa neprepísali.');
     try {
       for (const record of records) if (!record?.id || K.validateProject(record).id !== record.id) throw new Error();
@@ -440,14 +440,14 @@
     const keepOriginal = original.dirty || original.saved || original.project.elements.length > 0;
     const next = [project, ...(keepOriginal ? [K.copy(original.project)] : []), ...records.filter((p) => p.id !== project.id && p.id !== original.project.id)];
     if (next.length > 20) throw new Error('Úložisko už obsahuje 20 projektov. Magic import nevymaže staršie projekty; nový projekt exportujte.');
-    localStorage.setItem(storageKey, JSON.stringify(next));
+    storeProjectRecords(next);
     try { localStorage.setItem(lastKey, project.id); return true; } catch { return false; }
   }
 
   function magicOriginalPreserved(original) {
     if (!original.dirty && !original.saved && !original.project.elements.length) return true;
     try {
-      const records = JSON.parse(localStorage.getItem(storageKey) || '[]'), previous = Array.isArray(records) && records.find((p) => p.id === original.project.id);
+      const records = JSON.parse(projectRecordsText() || '[]'), previous = Array.isArray(records) && records.find((p) => p.id === original.project.id);
       return !!previous && JSON.stringify(K.validateProject(previous)) === JSON.stringify(K.validateProject(original.project));
     } catch { return false; }
   }
