@@ -935,7 +935,12 @@
       displacement = rail ? distance(poses[rail.id].a, poses[rail.id].c) : 0;
     }
     if (options.collisions !== false) {
-      const links = project.elements.filter((e) => ['link', 'panel'].includes(e.type) && poses[e.id]);
+      // Template members keep their axis-crossing check; user parts use their shapes (partCollisions).
+      const links = project.elements.filter((e) => e.primary && ['link', 'panel'].includes(e.type) && poses[e.id]);
+      for (const [a, b] of partCollisions(project, poses)) {
+        collisions.push(a.id, b.id);
+        issues.push(`Kríženie členov „${a.name}“ a „${b.name}“.`); soft.add(issues.at(-1));
+      }
       for (let i = 0; i < links.length; i++) {
         for (let j = i + 1; j < links.length; j++) {
           if(links[i].plane!==links[j].plane)continue;
@@ -1032,6 +1037,80 @@
     const global = refine(best);
     // A distant optimum wins only when it is clearly closer; otherwise the drag stays on its branch.
     return !local || global.c < local.c * .5 ? global.q : local.q;
+  }
+
+  // Shape-based collisions for user parts. An arm is a capsule (its axis with half its width as radius); a plate,
+  // a frame outline, a body outline and a cam are polygons. Parts that cannot meaningfully collide are skipped: guides and
+  // the pins running in them, points, springs and pistons (they pass between their mounts), the motor symbol, and
+  // pairs joined by a joint or a common pin, mounted on each other, in one rigid assembly or in different planes.
+  const COLLISION_DEPTH = 0.5;
+  function collisionShape(element, pose) {
+    if (!pose || isElastic(element) || ['slot', 'rail', 'bearing', 'node', 'motor'].includes(element.type) || element.role === 'motor-housing') return null;
+    // A frame drawn as a bar is a schematic support or base plate behind the mechanism; only a frame with an outline is a body.
+    if (element.type === 'ground' && !(pose.outline?.length >= 3)) return null;
+    let polygon = null, radius = 0, segment = null;
+    if (pose.outline?.length >= 3) polygon = pose.outline;
+    else if (element.type === 'cam' && pose.path?.length >= 3) polygon = pose.path;
+    else if (element.type === 'panel') {
+      const dx = pose.b.x - pose.a.x, dy = pose.b.y - pose.a.y, l = Math.hypot(dx, dy) || 1, w = (element.width || 1) / 2, ox = -dy * w / l, oy = dx * w / l;
+      polygon = [{ x: pose.a.x + ox, y: pose.a.y + oy }, { x: pose.b.x + ox, y: pose.b.y + oy }, { x: pose.b.x - ox, y: pose.b.y - oy }, { x: pose.a.x - ox, y: pose.a.y - oy }];
+    } else { segment = [pose.a, pose.b]; radius = Math.max(0, (element.width || 0) / 2); }
+    const points = polygon || segment, pad = radius;
+    const box = { minX: Math.min(...points.map((v) => v.x)) - pad, maxX: Math.max(...points.map((v) => v.x)) + pad, minY: Math.min(...points.map((v) => v.y)) - pad, maxY: Math.max(...points.map((v) => v.y)) + pad };
+    return { polygon, segment, radius, box, outlined: pose.outline?.length >= 3 };
+  }
+  function segmentDistance(a, b, c, d) {
+    if (segmentIntersection(a, b, c, d)) return 0;
+    return Math.min(nearestOnSegment(a, c, d).distance, nearestOnSegment(b, c, d).distance, nearestOnSegment(c, a, b).distance, nearestOnSegment(d, a, b).distance);
+  }
+  const edges = (polygon) => polygon.map((v, i) => [v, polygon[(i + 1) % polygon.length]]);
+  function shapesCollide(s, t) {
+    if (s.box.maxX < t.box.minX + COLLISION_DEPTH || t.box.maxX < s.box.minX + COLLISION_DEPTH || s.box.maxY < t.box.minY + COLLISION_DEPTH || t.box.maxY < s.box.minY + COLLISION_DEPTH) return false;
+    if (s.segment && t.segment) return segmentDistance(s.segment[0], s.segment[1], t.segment[0], t.segment[1]) < s.radius + t.radius - COLLISION_DEPTH;
+    if (s.segment || t.segment) {
+      const capsule = s.segment ? s : t, polygon = (s.segment ? t : s).polygon, [a, b] = capsule.segment;
+      if (pointInPolygon(a, polygon) || pointInPolygon(b, polygon)) return true;
+      return edges(polygon).some(([c, d]) => segmentDistance(a, b, c, d) < capsule.radius - COLLISION_DEPTH);
+    }
+    // Two polygons: a proper edge crossing, or a point of one polygon (vertex, edge midpoint, centroid) well inside the
+    // other. The extra points catch equal-length plates shifted sideways, whose corners lie exactly on the other's edges.
+    const deepInside = (point, polygon) => pointInPolygon(point, polygon) && Math.min(...edges(polygon).map(([c, d]) => nearestOnSegment(point, c, d).distance)) > COLLISION_DEPTH;
+    const probes = (polygon) => [...polygon, ...edges(polygon).map(([a, b]) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })), { x: polygon.reduce((sum, v) => sum + v.x, 0) / polygon.length, y: polygon.reduce((sum, v) => sum + v.y, 0) / polygon.length }];
+    if (probes(s.polygon).some((v) => deepInside(v, t.polygon)) || probes(t.polygon).some((v) => deepInside(v, s.polygon))) return true;
+    return edges(s.polygon).some(([a, b]) => edges(t.polygon).some(([c, d]) => { const hit = segmentIntersection(a, b, c, d); return hit && hit.t > 1e-6 && hit.t < 1 - 1e-6 && hit.u > 1e-6 && hit.u < 1 - 1e-6; }));
+  }
+  // Shaped parts (with an outline) that already overlap where they are drawn sit above each other, like fittings on
+  // a drawer side; only overlaps that motion creates count for them. Cached per project object.
+  const stackedCache = new WeakMap();
+  function stackedPairs(project) {
+    if (stackedCache.has(project)) return stackedCache.get(project);
+    const pairs = new Set();
+    stackedCache.set(project, pairs);
+    const poses = solve(project, driveRange(project).min, { design: true, collisions: false, forces: false }).poses;
+    for (const [a, b] of partCollisions(project, poses, true)) pairs.add([a.id, b.id].sort().join('|'));
+    return pairs;
+  }
+  function partCollisions(project, poses, drawn = false) {
+    const parts = project.elements.filter((e) => !e.primary && e.visible !== false).map((e) => ({ e, shape: collisionShape(e, poses[e.id]) })).filter((v) => v.shape);
+    if (parts.length < 2) return [];
+    const byId = new Map(project.elements.map((e) => [e.id, e]));
+    const ancestors = (e) => { const out = new Set(); for (let v = e; v?.parentId && !out.has(v.parentId); v = byId.get(v.parentId)) out.add(v.parentId); return out; };
+    const pins = new Map();
+    for (const j of project.connections) for (const r of [j.a, j.b]) {
+      const at = r.point === 'curve' ? null : poses[r.elementId]?.[r.point];
+      if (at) { if (!pins.has(r.elementId)) pins.set(r.elementId, []); pins.get(r.elementId).push(at); }
+    }
+    const linked = new Set(project.connections.map((j) => [j.a.elementId, j.b.elementId].sort().join('|')));
+    const sharePin = (x, y) => (pins.get(x) || []).some((p) => (pins.get(y) || []).some((q) => distance(p, q) < 0.5));
+    const stacked = drawn ? null : stackedPairs(project), found = [];
+    for (let i = 0; i < parts.length; i++) for (let k = i + 1; k < parts.length; k++) {
+      const a = parts[i].e, b = parts[k].e;
+      if (a.plane !== b.plane || a.rigidAssemblyId && a.rigidAssemblyId === b.rigidAssemblyId) continue;
+      if (ancestors(a).has(b.id) || ancestors(b).has(a.id) || linked.has([a.id, b.id].sort().join('|')) || sharePin(a.id, b.id)) continue;
+      if (drawn ? !(parts[i].shape.outlined || parts[k].shape.outlined) : stacked.has([a.id, b.id].sort().join('|'))) continue;
+      if (shapesCollide(parts[i].shape, parts[k].shape)) found.push([a, b]);
+    }
+    return found;
   }
 
   function bounds(project, results) {

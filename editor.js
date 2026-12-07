@@ -57,6 +57,8 @@
         e.drive = true; e.driveMode = 'linear';
       }
       if (original.kind === 'double-drawer') {
+        // The fittings sit on the drawer's side, so the drawer frame is a layer of its own for collisions.
+        if (source.role === 'carrier') e.plane = 1;
         if (source.role === 'carrier') {
           e.type = 'link'; e.locked = false; e.drive = true;
           e.driveMode = 'linear'; e.driveAngle = 0; e.stroke = project.parameters.travelMax;

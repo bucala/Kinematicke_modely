@@ -6,7 +6,7 @@ Stav kódu: vetva `main` po PR #6 (december 2026). Merania v tomto dokumente sú
 
 Model aplikácie je postavený dobre pre to, na čo vznikol: rovinné mechanizmy s jedným pohonom, desiatkami dielov a pružnými prvkami. Výpočty sú deterministické a šablóny (zásuvka, štvorkĺb, kľuka, dvojitý šuflík) sa riešia presne, vzorcom, za zlomok milisekundy. Dynamika s jednou zovšeobecnenou súradnicou sedí s analytickou periódou kyvadla na 0,1 %.
 
-Najväčšie slabiny merania potvrdili na štyroch miestach (priority 1 a ťahanie za teleso sú už opravené, pozri stav v časti 3):
+Najväčšie slabiny merania potvrdili na štyroch miestach (priority 1, kolízie a ťahanie za teleso sú už opravené, pozri stav v časti 3):
 
 | Priorita | Zistenie | Dôsledok pre používateľa |
 |---|---|---|
@@ -217,6 +217,8 @@ Celková energia počas 30 s kolíše o ±3 %, bez trvalého úbytku či nárast
 Prehrávanie zastaví iba „nemožné“ a „mimo dovoleného“, kolízia sa vyznačí a voliteľne zastaví. Používateľ si tak môže pozrieť pohyb aj s prekrytím.
 
 ### 3.3 Kolízie podľa tvaru dielov (priorita 2)
+
+> **Stav: implementované.** `partCollisions` v `engine.js`: kapsuly, obdĺžniky a polygóny s prahom prekrytia 0,5 mm a pravidlami vynechania (kĺb, spoločný čap, nosné teleso, pevná zostava, rovina, kulisa, vedenie, čap, pružný prvok, motor, rám bez obrysu, diel s obrysom prekrytý už v nakreslenej polohe = vrstva). Všetkých 11 prípadov z 2.5 a doplnkových prípadov (dotyk bez prekrytia, kĺby, roviny) dáva očakávaný výsledok; na 19 modeloch z testov nepribudla falošná kolízia.
 
 **Problém:** kontroluje sa iba prienik osí (2.5).
 

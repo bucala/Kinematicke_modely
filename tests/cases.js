@@ -197,6 +197,32 @@
     assert(jumps === 0, `Sledovanie má byť plynulé, preskokov ${jumps}.`);
     assert(globalJumps > 0, 'Hľadanie v celom rozsahu bez aktuálnej polohy má v tomto mechanizme nejednoznačnosť (kontrola testu).');
   });
+  add('Kolízie podľa tvaru: hrúbka ramien, dosky, obrys rámu a konce; kĺby, spoločné čapy, nosné diely a roviny sa vynechajú.', () => {
+    const el = (type, x, y, extra = {}) => ({ ...K.makeElement(type, x, y), locked: true, ...extra });
+    const hinge = (a, ap, b, bp) => ({ ...joint(a, ap, b, bp), type: 'revolute', value: 0 });
+    const check = (name, elements, connections, expected) => {
+      const p = K.validateProject({ ...K.preset('custom'), elements, connections });
+      assert(K.solve(p, 0).collisions.length > 0 === expected, `${name}: ${expected ? 'chýba kolízia' : 'falošná kolízia'}`);
+    };
+    check('hrubé ramená cez seba', [el('link', 0, 0, { length: 200, width: 40 }), el('link', 0, 20, { length: 200, width: 40 })], [], true);
+    check('ramená tesne vedľa seba', [el('link', 0, 0, { length: 200, width: 10 }), el('link', 0, 12, { length: 200, width: 10 })], [], false);
+    check('kríženie 2 mm od konca', [el('link', 0, 0, { length: 200, width: 10 }), el('link', 198, -50, { length: 100, width: 10, angle: -90 })], [], true);
+    { // A frame with an outline is a body: an arm turned into it collides, the same arm drawn over it is a stacked layer.
+      const frame = () => el('ground', 0, 0, { length: 200, outline: [{ x: 0, y: -20 }, { x: 200, y: -20 }, { x: 200, y: 20 }, { x: 0, y: 20 }] });
+      const pin = el('bearing', 100, -60), arm = el('link', 100, -60, { length: 50, width: 10, angle: 90, locked: false, drive: true, driveMode: 'rotary' });
+      const p = K.validateProject({ ...K.preset('custom'), elements: [frame(), pin, arm], connections: [hinge(arm, 'a', pin, 'a')], parameters: { ...K.preset('custom').parameters, rotationMin: 0, rotationMax: 180 } });
+      assert(!K.solve(p, 0).collisions.length && K.solve(p, 180).collisions.includes(arm.id), 'Rameno otočené do obrysu rámu má kolidovať.');
+      check('rameno nakreslené cez obrys rámu (vrstva)', [frame(), el('link', 100, -60, { length: 120, width: 10, angle: -90 })], [], false);
+    }
+    check('rám ako čiara pod ramenom', [el('ground', 0, 0, { length: 200 }), el('link', 100, -60, { length: 120, width: 10, angle: -90 })], [], false);
+    check('dosky cez seba', [el('panel', 0, 0, { length: 200, width: 30 }), el('panel', 0, 10, { length: 200, width: 30 })], [], true);
+    { const a = el('link', 0, 0, { length: 100, width: 20 }), b = el('link', 100, 0, { length: 100, width: 20, angle: 30 }); check('ramená spojené kĺbom', [a, b], [hinge(a, 'b', b, 'a')], false); }
+    { const pin = el('bearing', 100, 0), a = el('link', 0, 0, { length: 100, width: 20 }), b = el('link', 100, 0, { length: 100, width: 20, angle: 30 }); check('ramená na spoločnom čape', [pin, a, b], [hinge(a, 'b', pin, 'a'), hinge(b, 'a', pin, 'a')], false); }
+    { const base = el('link', 0, 0, { length: 200, width: 30 }), child = el('link', 50, 0, { length: 60, width: 10, parentId: base.id }); check('diel na nosnom ramene', [base, child], [], false); }
+    check('rôzne roviny', [el('link', 0, 0, { length: 200, width: 40 }), el('link', 0, 20, { length: 200, width: 40, plane: 2 })], [], false);
+    const copy = globalThis.KinmoEditor.editableCopy(K.validateProject(K.preset('double-drawer')));
+    assert(K.sample(copy, 31).every((r) => !r.collisionIssues.length), 'Voľná kópia dvojitého šuflíka nemá falošné kolízie kovania so zásuvkou.');
+  });
   add('Kolízia blokuje iba podľa nastavenia; nesplniteľná väzba blokuje vždy.', () => {
     const a = K.makeElement('link', 0, 0), b = K.makeElement('link', 60, -60);
     a.length = 120; b.length = 120; b.angle = -90;
