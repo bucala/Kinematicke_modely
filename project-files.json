@@ -12,7 +12,9 @@
     "downloads/Kinematika-Studio-2.6.0.zip",
     "downloads/Zakrytovanie-displeja.zip",
     "magic-ai.schema.json",
-    "examples/magic-ai-arm.json"
+    "examples/magic-ai-arm.json",
+    "downloads/Kinematika-Studio-2.7.0.zip",
+    "downloads/Zakrytovanie-displeja-2.7.0.zip"
   ],
   "serverOnly": [
     "native-client.js"
@@ -72,7 +74,9 @@
     "docs/readme-overview.svg",
     "double-drawer.js",
     "downloads/Kinematika-Studio-2.6.0.zip",
+    "downloads/Kinematika-Studio-2.7.0.zip",
     "downloads/README.md",
+    "downloads/Zakrytovanie-displeja-2.7.0.zip",
     "downloads/Zakrytovanie-displeja.zip",
     "editor.js",
     "engine.js",

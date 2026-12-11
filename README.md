@@ -17,6 +17,8 @@ Slovenské webové štúdio na tvorbu, analýzu a simuláciu rovinných mechaniz
 
 ## 2.7.0: funkčný kryt a generátor promptov
 
+[Stiahnuť aplikáciu 2.7.0 (ZIP)](https://kinematicke-modely.marcel-bucala.workers.dev/downloads/Kinematika-Studio-2.7.0.zip) · [Stiahnuť opravený model krytu (ZIP)](https://kinematicke-modely.marcel-bucala.workers.dev/downloads/Zakrytovanie-displeja-2.7.0.zip)
+
 Kryt displeja je rozdelený na **pevný plech s kulisou J** a **pohyblivý kryt s pripojeným čapom**. Čap sa posúva v pevnej drážke; kryt možno otáčať okolo čapu. V Simulácii funguje ťahanie myšou aj samostatné ovládanie oboch ručných súradníc. Voľná kópia zachová skutočné pripojenia. Analýza rozlišuje tieto dva vstupy od predpísanej postupnosti. [Mechanické uloženie a hranice modelu](projects/panel-cover.md).
 
 **Magic import → Generátor promptov · AI import** pripraví prompt podľa pôvodného rastra, mierky a poznámok. Prompt aj rovnaký obrázok vložte do zvolenej AI, jej odpoveď KINMO-MAGIC JSON skontrolujte nad obrázkom a potvrďte iba známe väzby a pohon. K dispozícii je skúška pohybu, načítanie JSON súboru a Späť/Znova vrátane mierky. Aplikácia externú AI nevolá. [Návod a kontrakt dát](docs/magic-ai-format.md) · [JSON Schema](magic-ai.schema.json).

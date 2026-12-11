@@ -1,5 +1,21 @@
 # Balíky na stiahnutie
 
+## 2.7.0
+
+Webová aplikácia a opravený model krytu, zdrojový commit `5a299e1d13e11240bf2ed7b56255eb921e6d14d2`.
+
+- `Kinematika-Studio-2.7.0.zip`: aplikácia s generátorom promptov, modelom a návodom.
+- `Zakrytovanie-displeja-2.7.0.zip`: opravený model s pevnou kulisou a čapom na pohyblivom kryte.
+
+SHA-256:
+
+```text
+7111c6833c1c4a37f68cfee8e1b1f831f59aad5a97148b33811a97dd9903caff  Kinematika-Studio-2.7.0.zip
+57c51b986deebd51787f67d162cd536bec0ce5c05e6a1111586e402013aecb5c  Zakrytovanie-displeja-2.7.0.zip
+```
+
+## Historická verzia 2.6.0
+
 Kinematika Studio 2.6.0, zostavená z commitu `b438e3beec09fd6d7aac624299c1b2adf9c056db`.
 
 - `Kinematika-Studio-2.6.0.zip`: kompletná statická webová aplikácia, model krytu a návod. Rozbaľte celý ZIP a otvorte `index.html`.
