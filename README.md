@@ -17,6 +17,8 @@ Slovenské webové štúdio na tvorbu, analýzu a simuláciu rovinných mechaniz
 
 ## 2.6.0: zakrytovanie displeja ovládacieho panelu
 
+[Stiahnuť aplikáciu 2.6.0 so zabaleným modelom (ZIP)](https://kinematicke-modely.marcel-bucala.workers.dev/downloads/Kinematika-Studio-2.6.0.zip) · [Stiahnuť iba model krytu (ZIP)](https://kinematicke-modely.marcel-bucala.workers.dev/downloads/Zakrytovanie-displeja.zip)
+
 V ponuke **Projekty** vedľa dvojito sklopeného šuflíka je nový samostatný model **Zakrytovanie displeja ovládacieho panelu**. Kryt sa posúva po pevnom čape v drážke J a preklopí sa o 180°. Prepínače **Zakryté → Vysunuté / Preklopené → Odkryté** a prehrávanie prejdú celým postupom. Časová os používa percentá otvorenia, nie milimetre zdvihu.
 
 Cez **Rozmery a pohyb krytu** zmeníte odhadované rozmery, umiestnenie displeja a čapu, geometriu drážky, hranicu fáz aj poradie **vysunúť → preklopiť** alebo **preklopiť → zasunúť pod panel**. Predvolené dĺžky sú panel 500 mm, kryt 340 mm a displej 220 mm. Model sa ukladá a duplikuje samostatne a podporuje `.kinmo`, SVG, PDF, DXF aj voľnú geometrickú kópiu.
