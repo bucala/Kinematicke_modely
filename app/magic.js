@@ -12,8 +12,8 @@
   function renderMagicReference() {
     const magic = state.magic, svg = $('#mechanism-canvas'), view = state.view;
     if (!magic || !view) return;
+    commitSceneView(svg);
     const scale = Math.hypot(svg.getScreenCTM()?.a || 1, svg.getScreenCTM()?.b || 0);
-    svg.setAttribute('viewBox', `${view.x} ${view.y} ${view.width} ${view.height}`);
     svg.classList.toggle('pan-mode', state.tool === 'pan');
     svg.classList.toggle('magic-point-mode', magic.step === 2);
     let content = `<rect x="${view.x}" y="${view.y}" width="${view.width}" height="${view.height}" fill="var(--canvas)"/>${magicImageSVG()}`;

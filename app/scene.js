@@ -17,6 +17,15 @@
     return { x: view.x + (event.clientX - (rect.left || 0) - (rect.width - view.width * scale) / 2) / scale, y: view.y + (event.clientY - (rect.top || 0) - (rect.height - view.height * scale) / 2) / scale };
   }
 
+  // Both the mechanism and the Magic raster must commit the same view that pointer conversion uses.
+  function commitSceneView(svg) {
+    if (state.sceneFrame) { cancelAnimationFrame(state.sceneFrame); state.sceneFrame = 0; }
+    if (state.viewGesture) { clearTimeout(state.viewGesture.timer); state.viewGesture = null; svg.style.transform = ''; }
+    const view = state.view;
+    svg.setAttribute('viewBox', `${view.x} ${view.y} ${view.width} ${view.height}`);
+    state.renderedView = { ...view };
+  }
+
   // Panels redrawn with every scene frame touch the DOM only when their markup changes.
   function setMarkup(el, html) {
     if (el._markup === html) return false;
@@ -372,12 +381,10 @@
     const svg = $('#mechanism-canvas');
     if (!svg || !state.view || !state.result) return;
     if (state.magic && state.magic.step <= 2) { renderMagicReference(); return; }
-    if (state.sceneFrame) { cancelAnimationFrame(state.sceneFrame); state.sceneFrame = 0; }
-    if (state.viewGesture) { clearTimeout(state.viewGesture.timer); state.viewGesture = null; svg.style.transform = ''; }
+    commitSceneView(svg);
     const started = globalThis.performance?.now() ?? 0;
     const { view, result } = state, elements = state.project.elements;
     if (state.diagnosticFor?.result !== result || state.diagnosticFor.project !== state.project) { state.diagnosticRows = W.constraints(state.project, result); state.diagnosticFor = { result, project: state.project }; }
-    svg.setAttribute('viewBox', `${view.x} ${view.y} ${view.width} ${view.height}`); state.renderedView = { ...view };
     svg.classList.toggle('pan-mode', state.tool === 'pan');
     svg.classList.toggle('connect-mode', state.tool === 'connect');
     svg.classList.toggle('magic-point-mode', state.tool === 'magic-draw');

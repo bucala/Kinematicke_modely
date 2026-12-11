@@ -47,6 +47,16 @@ try {
   await mobile.view.waitForSelector('#workspace', { timeout: 15000 });
   check('Mobil 390 px bez vodorovného posúvania', !(await mobile.view.evaluate(() => document.documentElement.scrollWidth > innerWidth)) && !mobile.errors.length, mobile.errors.join(' | '));
 
+  // Real raster upload and pointer events: calibration must use image pixels after viewport gestures.
+  for (const [label, viewport, raster, touch] of [
+    ['počítač', { width: 1440, height: 1000 }, { width: 1600, height: 680 }, false],
+    ['mobil', { width: 390, height: 844 }, { width: 800, height: 1200 }, true],
+  ]) {
+    const calibration = await page(`${origin}/`, viewport, touch ? { isMobile: true, hasTouch: true } : {});
+    await checkMagicCalibration(calibration, label, raster, touch);
+    await calibration.view.close();
+  }
+
   // Context menus: one short menu per entity type, no duplicates or dead items, every item runs, every label translated.
   const menus = await page(`${origin}/`);
   menus.view.on('dialog', (dialog) => dialog.dismiss().catch(() => {}));
@@ -340,6 +350,67 @@ try {
   await browser.close();
   server.kill();
 }
+async function checkMagicCalibration({ view, errors }, label, raster, touch) {
+  await view.waitForSelector('#workspace');
+  await view.locator('[data-action="projects"]').click();
+  await view.locator('[data-action="magic-import"]').click();
+  const png = await view.evaluate(({ width, height }) => {
+    const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d'); ctx.fillStyle = '#eef1f4'; ctx.fillRect(0, 0, width, height);
+    for (const [u, v] of [[.15, .2], [.85, .7]]) {
+      ctx.fillStyle = '#c64a24'; ctx.beginPath(); ctx.arc(u * width, v * height, 12, 0, Math.PI * 2); ctx.fill();
+    }
+    return canvas.toDataURL('image/png').split(',')[1];
+  }, raster);
+  await view.locator('#magic-image-file').setInputFiles({ name: 'kalibracia.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await view.waitForFunction(() => state.magic?.step === 2);
+  await view.waitForTimeout(200);
+  const image = view.locator('#magic-reference-image');
+  await image.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
+  const locate = async (u, v) => { const r = await image.boundingBox(); return { x: r.x + r.width * u, y: r.y + r.height * v }; };
+  const select = async (u, v) => { const p = await locate(u, v); if (touch) await view.touchscreen.tap(p.x, p.y); else await view.mouse.click(p.x, p.y); };
+  const matches = async (expected) => view.evaluate(({ expected, raster }) => {
+    const points = state.magic.points, scale = document.querySelector('#magic-reference-image').getBoundingClientRect().width / raster.width;
+    return points.length === expected.length && points.every((p, i) => Math.hypot(p.x - expected[i][0] * raster.width, p.y - expected[i][1] * raster.height) * scale < 1);
+  }, { expected, raster });
+  const zoomImage = async (wait) => {
+    const center = await locate(.5, .5); await view.mouse.move(center.x, center.y); await view.mouse.wheel(0, -80);
+    if (wait) await view.waitForTimeout(220);
+    else await view.waitForFunction(() => !!state.viewGesture);
+  };
+  await select(.15, .2);
+  await zoomImage(true);
+  await select(.85, .7);
+  check(`Magic A/B po zoome · ${label}`, await matches([[.15, .2], [.85, .7]]), JSON.stringify(await view.evaluate(() => state.magic.points)));
+  const settled = await view.evaluate(() => !state.viewGesture && !document.querySelector('#mechanism-canvas').style.transform && JSON.stringify(state.renderedView) === JSON.stringify(state.view));
+  check(`Magic pohľad sa po geste ustáli · ${label}`, settled);
+
+  await view.locator('[data-action="magic-reset-points"]').click();
+  await zoomImage(false);
+  await select(.15, .2); // Pointer down commits the CSS preview without changing the visible image.
+  check(`Magic klik počas zoomu · ${label}`, await matches([[.15, .2]]));
+  const center = await locate(.5, .5);
+  await view.mouse.move(center.x, center.y); await view.mouse.down({ button: 'right' });
+  await view.mouse.move(center.x + 25, center.y + 15, { steps: 4 }); await view.mouse.up({ button: 'right' });
+  await select(.85, .7);
+  check(`Magic A/B po posune · ${label}`, await matches([[.15, .2], [.85, .7]]));
+
+  await view.setViewportSize(touch ? { width: 430, height: 932 } : { width: 1920, height: 900 });
+  await view.waitForTimeout(250); await image.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
+  await view.locator('[data-action="magic-reset-points"]').click();
+  await select(.15, .2); await select(.85, .7);
+  check(`Magic A/B po zmene veľkosti · ${label}`, await matches([[.15, .2], [.85, .7]]));
+  await view.locator('#magic-scale-form [name="axis"]').selectOption('distance');
+  await view.locator('#magic-scale-form [name="distance"]').fill('500');
+  await view.locator('[data-action="magic-next"]').click();
+  await view.waitForFunction(() => state.magic?.step === 3);
+  const calibrated = await view.evaluate(() => {
+    const m = state.magic, a = M.worldFromPixel(m.points[0], m.scale), b = M.worldFromPixel(m.points[1], m.scale);
+    return Math.hypot(a.x, a.y) < 1e-6 && Math.abs(K.distance(a, b) - 500) < 1e-6 && !state.project.elements.length && !state.history.length;
+  });
+  check(`Magic kalibrácia 500 mm bez posunu a zmeny modelu · ${label}`, calibrated && !errors.length, errors.join(' | '));
+}
+
 // Runs in the page: small models whose movable parts a user would try to drag in simulation.
 // A spring, a piston and a pin in a curved slot driven by a four-bar: the combination users reported as jerky.
 function perfModel() {

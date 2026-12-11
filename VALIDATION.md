@@ -1,5 +1,13 @@
 # Stav overenia
 
+## 2.5.1 · 11. 12. 2026: poloha A/B v Magic importe
+
+- Chyba bola reprodukovaná skutočným načítaním syntetického PNG 1600 × 680 px do sprievodcu a kliknutím po zoome. Namiesto bodov (240, 136) a (1360, 476) vznikol jediný bod približne (605,14; 161,68). Vykreslený pohľad bol ešte z editora a dočasná CSS transformácia zostala aktívna aj po skončení gesta.
+- Oprava zjednocuje potvrdenie pohľadu pri kreslení mechanizmu aj obrázka. Po oprave majú oba body na rovnakej skúške odchýlku menšiu než 0,001 px rastra.
+- Prešlo **872 JavaScriptových testov**, syntax 75 súborov a statický build. Skutočný Chromium cez HTTP potvrdil **417 spoločných modelových testov**. Vstupný PNG sa dekóduje cez bežné nahranie súboru, súradnice sa nezadávajú priamo do stavu ani do kalibračného formulára.
+- Nových **12 prehliadačových kontrol** overuje A/B po zoome, ukončenie transformácie, klik počas zoomu, posun, zmenu veľkosti okna a potvrdenie 500 mm bez úpravy mechanizmu. Myš: PNG 1600 × 680, okná 1440 × 1000 a 1920 × 900. Dotyk: PNG 800 × 1200, okná 390 × 844 a 430 × 932. Značky zostali do jedného obrazového pixelu od kliknutého miesta.
+- Lokálny test spustenia cez `file://` blokuje administrátorská politika Chromium (`ERR_BLOCKED_BY_ADMINISTRATOR`); webové kontroly cez HTTP sa spúšťajú samostatne. Úplná pôvodná sada vrátane `file://` ostáva v GitHub CI.
+
 ## 2.5.0 · 23. 10. 2026: pevné zostavy a montáž
 
 - Prešlo **830 JavaScriptových testov**, **30 izolovaných Python/Fusion testov**, kontrola syntaxe, statický build a `git diff --check`.

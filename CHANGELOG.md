@@ -1,5 +1,11 @@
 # História zmien
 
+## 2.5.1 · 2026-12-11: presné kalibračné body v Magic importe
+
+- Opravené posunutie bodov A/B pri výbere mierky obrázka po zoome alebo posune plátna. Magic import neukladal aktuálny vykreslený pohľad a neukončoval dočasnú CSS transformáciu; následné kliknutie sa tak prepočítalo podľa iného zobrazenia než obrázok.
+- Bežná scéna aj obrázok teraz používajú spoločné potvrdenie pohľadu. Zruší čakajúce prekreslenie, dokončí gesto a zosúladí SVG `viewBox` s prevodom súradníc ešte pred vykreslením bodov. Platí aj pri kliknutí počas zoomu, opakovanom výbere A/B a zmene veľkosti okna.
+- Prehliadačové regresie načítajú skutočný PNG cez vstup pre súbor a overujú polohu A/B myšou aj dotykom, zoom, posun, zmenu rozmerov okna a potvrdenie mierky 500 mm bez úpravy mechanizmu.
+
 ## Nevydané: jednoduchšie rozhranie, režimy a tmavé témy
 
 - **Režimy namiesto jednej preplnenej lišty:** nástroje nad plátnom sa menia podľa režimu. **Návrh** (predtým Úprava geometrie) ukáže Zostavy, Voľnosť a Skúšobný pohyb; **Simulácia** Fázy pohybu, Pohyb zo síl, Prečo sa nehýbe? a ponuku Poloha; **Analýza** ostáva samostatnou kartou. Zriedkavé nástroje sú v jednej ponuke **Viac** iba v pokročilom ovládaní (predtým Ďalšie nástroje so 13 položkami v každom režime).
