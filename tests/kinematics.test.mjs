@@ -1,6 +1,7 @@
 import test from 'node:test';
 import '../engine.js';
 import '../double-drawer.js';
+import '../panel-cover.js';
 import '../editor.js';
 import '../interaction.js';
 import '../workbench.js';

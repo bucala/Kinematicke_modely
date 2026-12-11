@@ -177,6 +177,7 @@
     state.snapPreview=null;dismissSnapChoices();renderScene();renderWorkflowTools();updateSelectionSummary();
   }
   function basicInspectorHTML(e) {
+    if(isPanelCover())return panelCoverInspector(e);
     const parts=motorParts(e.id),size=W.thickness(e),kind=e.role==='motor-housing'?'Kryt motora':typeNames[e.type];
     return `<div class="inspector-selection"><h2>${escape(e.name)}</h2><span>${escape(kind)}</span></div><div class="inspector-body basic-properties"><p>Rozmery, montáž a pohyb</p>${!e.primary?`<button data-action="edit-numbers">Poloha X / Y</button><button data-action="edit-rotation">Natočenie</button>${size?`<button data-action="edit-thickness">${escape(size.label)} · ${fmt(size.value,1)} mm</button>`:''}${['link','panel','ground','rail'].includes(e.type)&&!e.outline.length?'<button data-action="edit-length">Dĺžka člena</button>':''}${K.isElastic(e)?'<button data-action="construction">Rozmery a zdvih</button>':''}<button data-action="selection-settings">Spojenia / uloženie</button>`:'<button data-action="make-editable">Vytvoriť voľnú kópiu</button>'}${parts?`<div class="motor-mode-controls"><button data-action="motor-mode" data-mode="mount" aria-pressed="${state.motorMode!=='drive'}">Montáž krytu</button><button data-action="motor-mode" data-mode="drive" aria-pressed="${state.motorMode==='drive'}">Pohon rotora ↻</button></div><button data-action="motor-spec">Rozmery, výkon a otáčky</button><button data-action="motor-capacity">Overiť vhodnosť motora</button>`:!e.primary&&!K.isElastic(e)&&!['ground','slot'].includes(e.type)?'<button data-action="selection-motor">Priradiť pohon</button>':''}<button data-action="explain-movement">Prečo sa nehýbe?</button><button data-action="detail-level" data-level="advanced">Pokročilé vlastnosti…</button></div>`;
   }
@@ -331,6 +332,7 @@
       container.innerHTML = `<div class="empty-inspector">${icon('cursor', 34)}<h2>Priestor pre váš nápad</h2><p>Vyberte prvok na plátne alebo ho pridajte z knižnice. Projekty a šablóny otvoríte cez názov mechanizmu v hlavičke.</p></div>`;
       return;
     }
+    if(isPanelCover()){container.innerHTML=panelCoverInspector(e);return;}
     if(state.detailLevel==='basic'){container.innerHTML=basicInspectorHTML(e);return;}
     let geometry = '';
     if (e.primary && isDoubleDrawer()) {
@@ -385,4 +387,9 @@
       </div>
       <div class="inspector-footer"><button class="button button-secondary" data-action="duplicate">${icon('copy', 15)}Duplikovať</button>${!e.primary ? ib('trash', 'delete', 'Odstrániť vybraný prvok') : '<span class="bound-tag">' + icon('link', 13) + 'Viazaný prvok</span>'}</div>
     `;
+  }
+
+  function panelCoverInspector(e) {
+    const p=state.project.parameters,r=state.result;
+    return `<div class="inspector-selection"><h2>${escape(e.name)}</h2><span>Kryt displeja · odhad</span></div><div class="inspector-body"><div class="analysis-metric"><span>Otvorenie krytu</span><strong>${fmt(state.motion,1)} %</strong></div><div class="analysis-metric"><span>Uhol krytu</span><strong>${fmt(r.angle,1)}°</strong></div><p>${escape(r.phaseLabel)}</p><p>Panel ${fmt(p.frameLength)} mm · kryt ${fmt(p.panelLength)} mm · drážka ${fmt(state.profile?.length||0,1)} mm</p><button class="button button-dark full-width" data-action="panel-cover-settings">Rozmery a pohyb krytu</button><button class="button button-secondary full-width" data-action="panel-cover-info">Predpoklady krytu displeja</button><button class="button button-secondary full-width" data-action="make-editable">Vytvoriť voľnú kópiu</button></div>`;
   }

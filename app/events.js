@@ -167,6 +167,7 @@
 
   async function onSubmit(event) {
     const form = event.target;
+    if(form.id==='panel-cover-form'){event.preventDefault();try{submitPanelCover(new FormData(form));}catch(error){toast(error.message,true);}return;}
     if(form.id==='motor-capacity-form'){event.preventDefault();motorCapacityModal(W.parseNumber(new FormData(form).get('startup'),''));return;}
     if(form.id==='rigid-assembly-form'||form.id==='hole-ownership-form'){event.preventDefault();try{const data=new FormData(form);if(form.id==='rigid-assembly-form')submitRigidAssembly(data);else submitHoleOwnership(data);}catch(error){toast(error.message,true);}return;}
     if(form.id==='motor-spec-form'){event.preventDefault();try{const data=new FormData(form),next=K.copy(state.project),e=next.elements.find(e=>e.id===form.dataset.id);for(const key of ['length','motorLength','motorDiameter','shaftDiameter','powerW','voltage','rpm','efficiency','gearRatio','gearEfficiency','direction'])e[key]=W.parseNumber(String(data.get(key)),key==='voltage'?'V':key==='powerW'?'W':key==='rpm'?'rpm':['length','motorLength','motorDiameter','shaftDiameter'].includes(key)?'mm':'');e.motorKind=data.get('motorKind');editCanvas(I.setMotorOutput(I.resizeMotorHousing(next,e.id),e.id,String(data.get('motorOutput'))),'Parametre motora boli uložené.');$('#modal').close();}catch(error){toast(error.message,true);}return;}

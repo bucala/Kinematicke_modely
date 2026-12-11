@@ -223,6 +223,7 @@
   }
 
   function configuredDriveRange(project) {
+    const range=projects.get(project.kind)?.range; if(range)return range(project);
     const rotary = ['fourbar', 'crank'].includes(project.kind) || (project.kind === 'custom' && project.elements.some((e) => e.drive && ['link', 'panel', 'cam', 'motor'].includes(e.type) && e.driveMode !== 'linear'));
     return rotary
       ? { min: project.parameters.rotationMin ?? 0, max: project.parameters.rotationMax ?? 360, unit: '°', label: 'Uhol pohonu' }
@@ -1364,13 +1365,13 @@
     }
     if (input.motionPlan != null) {
       const plan = input.motionPlan, range = configuredDriveRange({ kind: input.kind, elements, parameters: p });
-      if (!Array.isArray(plan.phases) || plan.phases.length > 12 || !['mm', '°'].includes(plan.unit) || plan.unit !== range.unit) throw new Error('Fázy potrebujú jednotku aktuálneho pohonu a najviac 12 krokov.');
+      if (!Array.isArray(plan.phases) || plan.phases.length > 12 || !['mm', '°', '%'].includes(plan.unit) || plan.unit !== range.unit) throw new Error('Fázy potrebujú jednotku aktuálneho pohonu a najviac 12 krokov.');
       const phases = plan.phases.map((v, i) => ({ name: text(v.name, `Fáza ${i + 1}`, 60), from: number(v.from, range.min, range.min, range.max), to: number(v.to, range.max, range.min, range.max), duration: number(v.duration, 1, .1, 120), easing: v.easing === 'smooth' ? 'smooth' : 'linear' }));
       if (phases.some((v, i) => i && Math.abs(v.from - phases[i - 1].to) > .00001)) throw new Error('Koniec fázy musí nadväzovať na začiatok ďalšej.');
       motionPlan = { unit: plan.unit, phases };
     }
     const driveProgram=global.KinmoAdvanced?.program(input.driveProgram,elements);
-    const provenance = definition?.provenance || (source?.kind === 'double-drawer' ? projects.get('double-drawer')?.provenance : null);
+    const provenance = definition?.provenance || projects.get(source?.kind)?.provenance;
     return {
       version: 1, id: text(input.id, uid(), 100), name: text(input.name, 'Importovaný mechanizmus'), kind: input.kind,
       parameters: p, controls: input.controls ? controls(input.controls, p.curveKind) : null, elements, connections, dimensions, trajectories, simulation,

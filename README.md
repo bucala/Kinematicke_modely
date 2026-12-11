@@ -15,6 +15,14 @@ Slovenské webové štúdio na tvorbu, analýzu a simuláciu rovinných mechaniz
 
 > Kinematika a odhadová dynamika jedného pohonu, nie pevnostný výpočet ani výrobný výkres. Pred použitím návrhu si prečítajte [hranice simulácie](#limits).
 
+## 2.6.0: zakrytovanie displeja ovládacieho panelu
+
+V ponuke **Projekty** vedľa dvojito sklopeného šuflíka je nový samostatný model **Zakrytovanie displeja ovládacieho panelu**. Kryt sa posúva po pevnom čape v drážke J a preklopí sa o 180°. Prepínače **Zakryté → Vysunuté / Preklopené → Odkryté** a prehrávanie prejdú celým postupom. Časová os používa percentá otvorenia, nie milimetre zdvihu.
+
+Cez **Rozmery a pohyb krytu** zmeníte odhadované rozmery, umiestnenie displeja a čapu, geometriu drážky, hranicu fáz aj poradie **vysunúť → preklopiť** alebo **preklopiť → zasunúť pod panel**. Predvolené dĺžky sú panel 500 mm, kryt 340 mm a displej 220 mm. Model sa ukladá a duplikuje samostatne a podporuje `.kinmo`, SVG, PDF, DXF aj voľnú geometrickú kópiu.
+
+Tri dodané CAD pohľady nemajú kóty ani úplné uloženie. Jeden čap v drážke sám neurčuje poradie posuvu a rotácie; model zobrazuje ručne zvolenú postupnosť. Sily, západka a priestorové vôľe medzi vrstvami nie sú z obrázkov určené. Podrobnosti sú v [popise modelu](projects/panel-cover.md).
+
 ## 2.5.0: pevné zostavy a prehľadnejšia montáž
 
 Vyberte aspoň dve samostatné telesá cez **Shift + klik** na plátne alebo v strome; na mobile zapnite **Výber → Vybrať viac dielov**. Zvoľte **Spojiť napevno**, pomenujte zostavu a potvrďte. Diely zachovajú zobrazenú vzájomnú polohu a pohybujú sa spolu. **Rozpojiť zostavu** obnoví samostatné telesá a pôvodné vnútorné väzby; vonkajšie spoje sa zachovávajú. Každá operácia má jeden krok Späť a zostava sa prenáša súborom `.kinmo` aj knižnicou. Pohyblivé vedenia, pružiny a piesty spájajte cez ich montážne telesá; pred spojením programovaných pohonov vypnite časový program.

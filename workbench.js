@@ -7,7 +7,7 @@
     if (typeof input === 'number') { if (Number.isFinite(input)) return input; throw new Error('Zadajte konečné číslo.'); }
     if (typeof input !== 'string' || !input.trim() || input.length > 128) throw new Error('Zadajte číslo alebo krátky výraz, napríklad 300/2 alebo 12,5 cm.');
     const text = input.toLowerCase().replace(/,/g, '.').replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/'), tokens = [];
-    const token = /\s*(?:(\d+(?:\.\d*)?|\.\d+)(?:e([+-]?\d+))?|(mm|cm|deg|rad|rpm|kw|w|kv|mv|v|m|°)|([()+*/-]))/gy;
+    const token = /\s*(?:(\d+(?:\.\d*)?|\.\d+)(?:e([+-]?\d+))?|(mm|cm|deg|rad|rpm|kw|w|kv|mv|v|m|°|%)|([()+*/-]))/gy;
     let offset = 0, match;
     while (offset < text.trimEnd().length) {
       token.lastIndex = offset; match = token.exec(text);
@@ -15,7 +15,7 @@
       offset = token.lastIndex;
       tokens.push(match[1] ? { number: Number(match[1] + (match[2] ? `e${match[2]}` : '')) } : match[3] ? { unit: match[3] } : { operator: match[4] });
     }
-    const factors = unit === 'mm' ? { mm: 1, cm: 10, m: 1000 } : ['°', 'deg'].includes(unit) ? { '°': 1, deg: 1, rad: 180 / Math.PI } : unit==='W'?{w:1,kw:1000}:unit==='V'?{v:1,mv:.001,kv:1000}:unit==='rpm'?{rpm:1}:{};
+    const factors = unit === 'mm' ? { mm: 1, cm: 10, m: 1000 } : ['°', 'deg'].includes(unit) ? { '°': 1, deg: 1, rad: 180 / Math.PI } : unit==='W'?{w:1,kw:1000}:unit==='V'?{v:1,mv:.001,kv:1000}:unit==='rpm'?{rpm:1}:unit==='%'?{'%':1}:{};
     // A single trailing unit belongs to the whole expression: "300/2 cm".
     const finalUnit = tokens.at(-1)?.unit && tokens.filter((t) => t.unit).length === 1 ? tokens.pop().unit : null;
     let index = 0;

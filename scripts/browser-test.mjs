@@ -57,6 +57,28 @@ try {
     await calibration.view.close();
   }
 
+  const cover = await page(`${origin}/`);
+  await cover.view.waitForSelector('#workspace');
+  await cover.view.locator('[data-action="projects"]').click();
+  check('Kryt displeja je samostatný pripravený projekt vedľa šuflíka', await cover.view.locator('[data-action="load-double-drawer"]').count() === 1 && await cover.view.locator('[data-action="load-panel-cover"]').count() === 1);
+  await cover.view.locator('[data-action="load-panel-cover"]').click();
+  const coverId = await cover.view.evaluate(() => state.project.id);
+  const coverCycle = await cover.view.evaluate(() => [0,25,55,75,100].every(q => { setMotion(q); return !state.result.blocked && state.result.guideErrors.pin < .001; }));
+  check('Kryt displeja prejde obe fázy a ponechá čap v drážke', coverCycle && await cover.view.locator('#motion-unit').innerText() === '%');
+  await cover.view.locator('[data-action="play"]').click(); await cover.view.waitForTimeout(300);
+  check('Kryt displeja sa prehráva skutočným tlačidlom', await cover.view.evaluate(() => state.motion !== 100));
+  await cover.view.locator('[data-action="play"]').click();
+  await cover.view.locator('#workflow-tools [data-action="panel-cover-settings"]').click();
+  await cover.view.locator('#panel-cover-form [name="panelLength"]').fill('360');
+  await cover.view.locator('#panel-cover-form [name="openingOrder"]').selectOption('turn-slide');
+  await cover.view.locator('#panel-cover-form button:not([type])').click();
+  check('Rozmery a poradie krytu možno zmeniť a vrátiť', await cover.view.evaluate(() => { const changed=state.mode==='simulate' && state.project.parameters.panelLength===360 && state.project.parameters.openingOrder==='turn-slide';undo();return changed && state.project.parameters.panelLength===340; }));
+  await cover.view.evaluate(() => saveProject(true)); await cover.view.reload(); await cover.view.waitForSelector('#workspace');
+  check('Kryt displeja sa obnoví po načítaní', await cover.view.evaluate(id => state.project.id===id && state.project.kind==='panel-cover',coverId));
+  await cover.view.setViewportSize({width:390,height:844});await cover.view.waitForTimeout(250);
+  check('Kryt displeja na mobile bez chyby a vodorovného posunu', !cover.errors.length && await cover.view.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await cover.view.close();
+
   // Context menus: one short menu per entity type, no duplicates or dead items, every item runs, every label translated.
   const menus = await page(`${origin}/`);
   menus.view.on('dialog', (dialog) => dialog.dismiss().catch(() => {}));
@@ -336,7 +358,7 @@ try {
     tour.view.on('download', (download) => download.cancel().catch(() => {}));
     await tour.view.waitForSelector('#workspace', { timeout: 15000 });
     const found = new Set();
-    for (const kind of ['fourbar', 'crank', 'drawer', 'double-drawer']) {
+    for (const kind of ['fourbar', 'crank', 'drawer', 'double-drawer', 'panel-cover']) {
       await tour.view.evaluate((kind) => { const project = Kinematics.validateProject(Kinematics.preset(kind)); localStorage.setItem('kinematika.projects.v1', JSON.stringify([project])); localStorage.setItem('kinematika.last.v1', project.id); }, kind);
       await tour.view.reload(); await tour.view.waitForSelector('#workspace', { timeout: 15000 });
       for (const text of await tour.view.evaluate(untranslatedTexts, language)) found.add(text);

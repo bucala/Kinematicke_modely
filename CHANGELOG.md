@@ -1,5 +1,12 @@
 # História zmien
 
+## 2.6.0 · 2026-12-11: kryt displeja ovládacieho panelu
+
+- Nový samostatný pripravený model podľa troch dodaných CAD pohľadov, dostupný vedľa dvojito sklopeného šuflíka. Kryt s pevnou drážkou J sleduje čap na nepohyblivom paneli a preklopí sa o 180°. Tri hlavné polohy, prehrávanie a časová os otvorenia 0–100 %.
+- Rozmery, drážka, čap a displej sú nastaviteľné; obe poradia ručného ovládania majú hladký prechod fáz. Zmena má jeden krok Späť a neplatné rozmery ani zastarané potvrdenie model neprepíšu.
+- Samostatné ukladanie, duplikovanie, natívny export/import a geometrická voľná kópia s drážkou pevne na kryte. CAD export obsahuje obrys krytu aj skutočnú drážku. Percentuálny postup sa nezamieňa za lineárny zdvih alebo silový pohon.
+- Rozmery sú odhadové. Poradie pohybov volí operátor; jeden čap v drážke sám mechanickú postupnosť neurčuje. Schéma troch polôh je odvodená z modelu a označená ako odhad.
+
 ## 2.5.1 · 2026-12-11: presné kalibračné body v Magic importe
 
 - Opravené posunutie bodov A/B pri výbere mierky obrázka po zoome alebo posune plátna. Magic import neukladal aktuálny vykreslený pohľad a neukončoval dočasnú CSS transformáciu; následné kliknutie sa tak prepočítalo podľa iného zobrazenia než obrázok.

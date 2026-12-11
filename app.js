@@ -4,6 +4,7 @@
 'use strict';
   const K = globalThis.Kinematics;
   const DD = globalThis.DoubleDrawer;
+  const PC = globalThis.PanelCover;
   const E = globalThis.KinmoEditor;
   const P = globalThis.KinmoPhysics;
   const X = globalThis.KinmoExport;
@@ -138,6 +139,7 @@
     showFreedom: false, freedomCache: null, trial: null, trialBlock: null, planTime: 0, pendingImpact: null, cadSlotOutlines: true, magic: null, gifExport: null,
     ...preferences,
   };
+  const isPanelCover = () => state.project.kind === PC.KIND;
   const isDoubleDrawer = () => state.project.kind === DD.KIND;
   const traceReferences = () => [
     ...(isDoubleDrawer() && state.traceMode === 'bearings' ? DD.traces : [{ ...state.traceRef, label: traceLabel(), color: '#4d9b91' }]),
@@ -526,6 +528,10 @@
     'compare-revisions': () => { try { comparisonModal(); } catch (error) { toast(error.message, true); } },
     'delete-record': (el) => { try { deleteRecordModal(el.dataset.kind, el.dataset.id); } catch (error) { toast(error.message, true); } },
     'confirm-record-delete': () => { try { confirmRecordDelete(); } catch (error) { toast(error.message, true); } },
+    'load-panel-cover':()=>replaceProject(PC.create(),{workspace:{...X.preferences(state),mode:'simulate',timelineVisible:true}}),
+    'panel-cover-info':panelCoverInfoModal,
+    'panel-cover-settings':panelCoverSettings,
+    'duplicate-panel-cover':()=>duplicateProject(null,'panel-cover'),
     'load-double-drawer': () => replaceProject(DD.create()),
     'project-info': projectInfoModal,
     'help': helpModal,

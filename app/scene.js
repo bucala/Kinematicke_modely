@@ -174,7 +174,8 @@
     const p = state.project.parameters, selected = memberSelected(e.id), bad = result.collisions.includes(e.id) || result.invalid.includes(e.id);
     const color = bad ? '#df5e59' : selected ? 'var(--accent)' : e.color || (e.type === 'slot' ? '#6a8a89' : '#798997');
     let body = '';
-    if (K.isElastic(e)) {
+    if(e.primary&&isPanelCover()){body=drawPanelCover(e,pose,color);
+    } else if (K.isElastic(e)) {
       body = drawElastic(e, pose, bad ? '#df5e59' : selected ? '#d99735' : e.type.startsWith('spring-') ? '#6590b3' : '#a4779f', result);
     } else if (e.role === 'motor-housing') {
       body = drawMotorHousing(e, pose, color);
@@ -398,7 +399,7 @@
     const status = $('#scene-status');
     const passingCollision = !result.blocked && result.collisionIssues?.length > 0;
     status.className = `scene-status${result.blocked || passingCollision ? ' blocked' : ''}`;
-    status.innerHTML = `${icon(result.blocked || passingCollision ? 'warning' : 'check', 13)}<span>${state.mode === 'edit' ? 'Návrh · bez projekcie väzieb' : result.blocked ? (result.infeasible ? 'Skontrolujte mechanizmus' : 'Kolízia zastavila pohyb') : passingCollision ? 'Kolízia · pohyb pokračuje' : !elements.length ? 'Prázdny editor' : state.collisions ? 'Pohyb bez kolízií' : 'Kolízna kontrola vypnutá'}</span>`;
+    status.innerHTML = `${icon(result.blocked || passingCollision ? 'warning' : 'check', 13)}<span>${state.mode === 'edit' ? 'Návrh · bez projekcie väzieb' : result.blocked ? (result.infeasible ? 'Skontrolujte mechanizmus' : 'Kolízia zastavila pohyb') : passingCollision ? 'Kolízia · pohyb pokračuje' : !elements.length ? 'Prázdny editor' : isPanelCover()?'Predpísaný pohyb krytu · odhad':state.collisions ? 'Pohyb bez kolízií' : 'Kolízna kontrola vypnutá'}</span>`;
     status.title = result.issues.join('\n');
     state.renderTime = (globalThis.performance?.now() ?? 0) - started;
   }
@@ -444,7 +445,7 @@
     graph.innerHTML = markup;
     $('#graph-legend').innerHTML = isDoubleDrawer() ? 'Čelo <span class="legend-line arm-legend"></span> Rameno' : state.project.kind === 'drawer' ? 'Uhol čela' : state.project.kind === 'custom' ? 'Uhol výstupu' : 'Uhol výstupného člena';
     graph.setAttribute('aria-label', isDoubleDrawer() ? 'Graf uhla čela a modrého ramena voči posuvu zásuvky, s prechodom na spoločný posuv.' : 'Graf uhla výstupu voči polohe pohonu.');
-    $('#graph-x-label').textContent = range.unit === 'mm' ? 'Posuv (mm)' : 'Uhol pohonu (°)';
+    $('#graph-x-label').textContent = range.unit === '%' ? 'Otvorenie krytu (%)' : range.unit === 'mm' ? 'Posuv (mm)' : 'Uhol pohonu (°)';
     $('#graph-unit').textContent = 'Uhol (°)';
     $('#trace-name').textContent = isDoubleDrawer() && state.traceMode === 'bearings' ? 'Ložiská A + B' : `Bod ${traceLabel() || 'C'}`;
     $('[data-action="trace-pick"]').classList.toggle('is-off', !state.trace);
@@ -537,8 +538,8 @@
     input.setAttribute('aria-label', range.label);
     $('#motion-unit').textContent = range.unit;
     $('#motion-total').textContent = `${fmt(range.min)} – ${fmt(range.max)} ${range.unit}`;
-    $('#range-min').textContent = range.unit === 'mm' ? 'Zatvorené' : '0°';
-    $('#range-max').textContent = range.unit === 'mm' ? 'Otvorené' : '360°';
+    $('#range-min').textContent = range.unit === '%'?'Zakryté':range.unit === 'mm' ? 'Zatvorené' : '0°';
+    $('#range-max').textContent = range.unit === '%'?'Odkryté':range.unit === 'mm' ? 'Otvorené' : '360°';
     const play = $('[data-action="play"]');
     play.disabled = !state.project.elements.length;
     play.innerHTML = icon(state.playing ? 'pause' : 'play', 17);
@@ -551,7 +552,7 @@
     const angleError = Math.max(0, ...(state.diagnosticRows || []).map((r) => r.degrees || 0));
     const tolerance = K.toleranceOf(state.project), deviations = [positionError > tolerance ? `${fmt(positionError, 2)} mm` : '', angleError > tolerance ? `${fmt(angleError, 2)}°` : ''].filter(Boolean).join(' · ');
     $('#solver-status').textContent = state.mode === 'edit' ? 'Editácia · väzby sa nevynucujú' : state.result.blocked ? `Obmedzenie · ${deviations || 'pozri diagnostiku'}` : state.project.elements.length ? 'Väzby splnené' : 'Pripravený na nový model';
-    $('#solver-meta').textContent = isDoubleDrawer() ? `${state.result.phaseLabel} · odhad` : `${state.project.connections.length} väzieb · ${state.project.kind === 'custom' ? 'vlastný model' : '1 stupeň voľnosti'}`;
+    $('#solver-meta').textContent = isPanelCover()?`${state.result.phaseLabel} · ručné ovládanie · odhad`:isDoubleDrawer() ? `${state.result.phaseLabel} · odhad` : `${state.project.connections.length} väzieb · ${state.project.kind === 'custom' ? 'vlastný model' : '1 stupeň voľnosti'}`;
     renderPhases(); updateGraphCursor();
     if (updateProperties) updateLiveProperties();
     const readout = $('#dynamics-readout');
@@ -609,7 +610,7 @@
   function updateHeader() {
     $('#project-name').textContent = state.project.name;
     $('#scene-name').textContent = state.project.name;
-    $('#project-assumptions').hidden = !isDoubleDrawer();
+    $('#project-assumptions').hidden = !isDoubleDrawer()&&!isPanelCover();
     $('#canvas-area').classList.toggle('double-drawer-project', isDoubleDrawer());
     $('#save-status').innerHTML = `<i class="${state.dirty ? 'unsaved' : ''}"></i>${state.magic ? 'Magic import · rozpracované' : state.storageFailed ? 'Uložte cez export' : state.dirty ? 'Ukladá sa…' : state.saved ? 'Uložené lokálne' : 'Lokálny projekt'}`;
     document.title = `${state.project.name} — Kinematika`;
@@ -661,4 +662,14 @@
     instruction.hidden = !['connect', 'measure'].includes(state.tool);
     instruction.textContent = state.tool === 'connect' ? state.pendingJoint ? 'Teraz kliknite na druhý uzlový bod. Esc zruší väzbu.' : 'Kliknite na dva uzlové body. Ložisko môžete spojiť aj s kulisou.' : state.dimensionPick?.a ? 'Kliknite na druhý bod kóty B. Esc zruší výber bez zmeny projektu.' : 'Kliknite na prvý bod kóty A a potom na B. Uzly sa prepoja s telesami; klik do pozadia použije voľný bod.';
     renderMagicImport();
+  }
+
+  function drawPanelCover(e,pose,color) {
+    const polygon=(fill,stroke=color)=>`<polygon points="${pose.outline.map(p=>p.x+','+p.y).join(' ')}" fill="${fill}" stroke="${stroke}" stroke-width="1.7"/>`;
+    if(e.role==='coverSlot')return `<path d="${pathD(pose.path)}" fill="none" stroke="#5d6570" stroke-width="${state.project.parameters.slotWidth+2}" stroke-linecap="round" stroke-linejoin="round"/><path d="${pathD(pose.path)}" fill="none" stroke="#f8fafc" stroke-width="${state.project.parameters.slotWidth}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if(e.role==='guidePin')return `<circle cx="${pose.a.x}" cy="${pose.a.y}" r="${state.project.parameters.bearingRadius+3}" fill="#c3c8cc" stroke="${color}" stroke-width="2"/><circle cx="${pose.a.x}" cy="${pose.a.y}" r="2" fill="#626b74"/>`;
+    if(e.role==='controls'){const x=state.project.parameters.frameLength,y=state.project.parameters.pinY;return `${polygon('#bbc2c8')}<rect x="${x-82}" y="${y-32}" width="22" height="8" rx="3" fill="#4077bd" stroke="#29486e"/><path d="M${x-46} ${y-28}v-15h-6v-8h32v8h-6v15" fill="#d2473d" stroke="#833c36" stroke-width="2"/><rect x="${x-47}" y="${y-30}" width="22" height="5" fill="#e6ba3e"/>`;}
+    if(e.role==='display')return `${polygon('#6eae36','#3e6e23')}<path d="M${pose.a.x+6} ${pose.a.y+4}H${pose.b.x-6}" stroke="#b4e17d" stroke-width="2"/>`;
+    if(e.role==='cover')return `${polygon('#91979d')}<path d="${pathD([pose.a,pose.b])}" stroke="#606870" stroke-width="${state.project.parameters.panelThickness}"/>`;
+    return polygon(e.role==='consoleStand'?'#9ca5ae':'#c3cad0');
   }

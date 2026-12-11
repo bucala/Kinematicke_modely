@@ -243,6 +243,7 @@
 
   function prepare(project, options = {}) {
     const p = K.validateProject(project), range = K.driveRange(p), scale = range.unit === '°' ? K.DEG : 0.001;
+    if(range.unit==='%')throw new Error('Ručné ovládanie krytu je predpísané v percentách. Na výpočet síl treba doplniť skutočné uloženie a pohon vo voľnej kópii.');
     if (options.returning) for (const e of p.elements.filter(K.isElastic)) {
       e.damping += p.simulation.returnDamping;
       for (const key of ['dampingCompression', 'dampingExtension']) if (e[key] != null) e[key] += p.simulation.returnDamping;

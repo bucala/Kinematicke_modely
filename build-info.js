@@ -1,1 +1,1 @@
-globalThis.KinmoBuild = Object.freeze({ version: '2.5.1', revision: 'development', platform: 'web' });
+globalThis.KinmoBuild = Object.freeze({ version: '2.6.0', revision: 'development', platform: 'web' });

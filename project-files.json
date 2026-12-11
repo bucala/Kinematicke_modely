@@ -7,7 +7,8 @@
     "vendor/pdfmake/vfs_fonts.js",
     "vendor/pdfmake/LICENSE",
     "vendor/pdfmake/Roboto-LICENSE.txt",
-    "vendor/pdfmake/PROVENANCE.md"
+    "vendor/pdfmake/PROVENANCE.md",
+    "projects/panel-cover-reference.svg"
   ],
   "serverOnly": [
     "native-client.js"
@@ -75,10 +76,13 @@
     "native/windows/Kinematika.csproj",
     "native/windows/Program.cs",
     "package.json",
+    "panel-cover.js",
     "physics.js",
     "project-files.json",
     "projects/dvojite-sklopeny-suflik-reference.png",
     "projects/dvojite-sklopeny-suflik.md",
+    "projects/panel-cover-reference.svg",
+    "projects/panel-cover.md",
     "push-github.cmd",
     "push-github.ps1",
     "scene-export.js",
@@ -123,6 +127,7 @@
     "tests/magic-import-cases.js",
     "tests/magic-import.test.mjs",
     "tests/motor-surface.test.mjs",
+    "tests/panel-cover.test.mjs",
     "tests/physics-cases.js",
     "tests/releases.test.mjs",
     "tests/scene-export.test.mjs",

@@ -101,6 +101,11 @@
         e.parentId = 'bracket-1'; e.parentPoint = point; e.x = e.y = 0; e.angle -= parent.angle;
       }
     }
+    if(original.kind==='panel-cover'){
+      const slot=project.elements.find(e=>e.id==='cover-slot'),cover=poses['display-cover'],pin=project.elements.find(e=>e.id==='cover-pin'),frame=poses['console-frame'];
+      slot.parentId='display-cover';slot.parentPoint='a';slot.x=slot.y=slot.angle=0;slot.locked=false;slot.controls=result.poses['cover-slot'].path.map(v=>K.localPoint(cover,v));
+      pin.parentId='console-frame';pin.parentPoint='a';Object.assign(pin,K.localPoint(frame,result.poses['cover-pin'].a));pin.angle=0;pin.locked=false;
+    }
     project.connections = project.connections.filter((j) => !(original.kind === 'drawer' && [j.a.elementId, j.b.elementId].includes('frame-1') && [j.a.elementId, j.b.elementId].includes('rail-1'))).map((j) => ({
       ...j, builtin: false, type: j.type || (j.a.point === 'curve' || j.b.point === 'curve' ? 'point-path' : 'revolute'), value: j.value || 0,
     }));

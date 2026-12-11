@@ -10,6 +10,7 @@
     'spring-compression': 'Tlačná pružina', 'spring-extension': 'Ťažná pružina', 'piston-push': 'Tlačný piest', 'piston-pull': 'Ťažný piest',
   };
   const parameterLabels = {
+    coverHeight:'Výška bočnice krytu',slotMargin:'Odsadenie koncov drážky',hookDepth:'Výška zahnutia drážky',pinX:'Vodiaci čap X',pinY:'Vodiaci čap Y',displayX:'Displej X',displayLength:'Dĺžka displeja',openingOrder:'Poradie otvárania',
     frameLength: 'Dĺžka korpusu', frameHeight: 'Výška korpusu', travelMin: 'Začiatok zdvihu', travelMax: 'Koniec zdvihu',
     panelLength: 'Dĺžka čela', panelThickness: 'Hrúbka čela', bearingRadius: 'Polomer čapu', slotWidth: 'Šírka kulisy',
     closedAngle: 'Zatvorený uhol', openAngle: 'Otvorený uhol', armLength: 'Dĺžka ramena', armClosedAngle: 'Uhol ramena, zatvorené', armOpenAngle: 'Uhol ramena, otvorené',
@@ -29,10 +30,10 @@
     crank: ['crankLength', 'rodLength', 'sliderY', 'rotationMin', 'rotationMax'],
   };
   function parameterRows(project) {
-    const keys = project.kind === 'double-drawer' ? Object.keys(global.DoubleDrawer.defaults) : parameterKeys[project.kind] || [];
+    const keys = project.kind === 'panel-cover'?Object.keys(global.PanelCover.defaults):project.kind === 'double-drawer' ? Object.keys(global.DoubleDrawer.defaults) : parameterKeys[project.kind] || [];
     return keys.map((key) => {
-      const value = project.parameters[key], unit = /angle|rotation/i.test(key) ? '°' : ['curveKind', 'smoothness'].includes(key) ? '' : 'mm';
-      return [`${parameterLabels[key] || key}${unit ? ` (${unit})` : ''}`, typeof value === 'number' ? fmt(value, 3) : String(value)];
+      const value = project.parameters[key], unit = /angle|rotation/i.test(key) ? '°' : ['curveKind', 'smoothness','openingOrder'].includes(key) ? '' : project.kind==='panel-cover'&&['travelMin','travelMax','turnStart'].includes(key)?'%':'mm';
+      return [`${project.kind==='panel-cover'&&key==='panelLength'?'Dĺžka krytu':project.kind==='panel-cover'&&key==='turnStart'?'Hranica fáz':parameterLabels[key] || key}${unit ? ` (${unit})` : ''}`, key==='openingOrder'?({'slide-turn':'Vysunúť → preklopiť','turn-slide':'Preklopiť → zasunúť pod panel'})[value]:typeof value === 'number' ? fmt(value, 3) : String(value)];
     });
   }
   function elementLength(pose) {

@@ -1,5 +1,13 @@
 # Stav overenia
 
+## 2.6.0 · 11. 12. 2026: kryt displeja ovládacieho panelu
+
+- Prešlo **890 JavaScriptových testov**, **30 izolovaných Python/Fusion testov**, kontrola syntaxe 77 súborov a statický build. Obe poradia pohybu majú po 301 overených polohách: čap zostáva v drážke, rozmery krytu aj segmentov drážky sú nemenné, rám a displej zostávajú pevné. Overená je zakrytá aj odkrytá krajná poloha, hladký prechod fáz a spätný priebeh.
+- Regresie pokrývajú neplatné rozmery, neúplné zakrytie displeja, percentuálne jednotky a fázy, natívne uloženie, nezávislé ID, CAD obrysy a voľnú kópiu v piatich polohách s drážkou pevne na kryte. Nastavenia majú jeden krok Späť a odmietajú zastarané potvrdenie; po uložení zachovajú režim simulácie.
+- Chromium cez HTTP potvrdil **417 spoločných modelových testov**, 12 regresií Magic kalibrácie a šesť nových kontrol krytu: otvorenie z ponuky vedľa šuflíka, obe fázy, skutočné prehrávanie, nastavenia so Späť, obnovenie po načítaní a mobil bez vodorovného presahu. Prešli aj existujúce kontroly ponúk, myši, dotykov, palety, výkonu a úložiska. Samostatná jazyková prehliadka EN/DE po doplnení troch prekladov prešla bez chýbajúcich textov.
+- Zo zostaveného `dist/` pri 1440 × 1000 a 390 × 844 prešlo otvorenie, prehrávanie, nastavenia, Späť, natívny prenos, uloženie/načítanie, nezávislá kópia a mobilné zobrazenie bez výnimiek. Samostatná kontrola formulárov potvrdila hranicu `60 %`, zachovanie simulácie a uloženie percentuálnych fáz s pevným rozsahom 0–100 %. Vytvorený súbor `.kinmo` bol spätne načítaný a vyriešený.
+- Ide o odhad podľa troch CAD pohľadov bez kót. Jediný čap v drážke neurčuje poradie posuvu a rotácie; model predpisuje ručný postup. Priestorové vôľe, dorazy a sily sa neoverujú. Lokálne `file://` blokuje politika Chromium; táto kontrola zostáva v pôvodnej sade GitHub CI.
+
 ## 2.5.1 · 11. 12. 2026: poloha A/B v Magic importe
 
 - Chyba bola reprodukovaná skutočným načítaním syntetického PNG 1600 × 680 px do sprievodcu a kliknutím po zoome. Namiesto bodov (240, 136) a (1360, 476) vznikol jediný bod približne (605,14; 161,68). Vykreslený pohľad bol ešte z editora a dočasná CSS transformácia zostala aktívna aj po skončení gesta.
