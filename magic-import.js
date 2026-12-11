@@ -281,7 +281,8 @@
       const frames = [{ name: image.name, dataURL: image.dataURL, rect: imageRect(image, checked) }];
       p.importReference = { kind: 'magic', frames, visible: true, opacity: .35, active: 0 };
     }
-    p.source = { kind: 'custom', name: 'Magic import', motion: 0, note: `Schéma z lokálneho obrázka, obkreslená alebo navrhnutá lokálnou detekciou. Geometriu a väzby treba overiť. Kalibrácia: ${checked.distance} mm / ${Number(checked.pixels.toFixed(3))} px. Zmenšená predloha sa ukladá do projektu; jedna mierka neodstraňuje perspektívu ani skreslenie objektívu.` };
+    const aiSource=p.source?.name==='Magic import · AI'?p.source:null;
+    p.source = { kind: 'custom', name: aiSource?'Magic import · AI':'Magic import', motion: 0, ...(aiSource?{unknowns:K.copy(aiSource.unknowns||[])}:{}), note: `${aiSource?'Schéma z AI návrhu overeného používateľom.':'Schéma z lokálneho obrázka, obkreslená alebo navrhnutá lokálnou detekciou.'} Geometriu a väzby treba overiť. Kalibrácia: ${checked.distance} mm / ${Number(checked.pixels.toFixed(3))} px. Zmenšená predloha sa ukladá do projektu; jedna mierka neodstraňuje perspektívu ani skreslenie objektívu.` };
     return K.validateProject(p);
   }
   global.KinmoMagicImport = Object.freeze({ limits, steps, validateFile, imageMetadata, loadImage, portableRaster, calibration, rescale, worldFromPixel, pixelFromWorld, imageRect, traceBody, placeElement, applyDetected, probeMechanism, finish });

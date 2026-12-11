@@ -67,7 +67,7 @@ ${JSON.stringify(example(image.width,image.height),null,2)}`;
   const accepted=new Set(jointIds);for(const id of accepted)if(!draft.joints.some(j=>j.id===id))fail('Potvrdenie odkazuje na neexistujúcu AI väzbu.');
   for(const j of draft.joints.filter(j=>accepted.has(j.id))){const ea=bodies.get(j.a.body),eb=bodies.get(j.b.body);p.connections.push({id:K.uid(),name:j.name,type:j.type,a:reference(j.a),b:reference(j.b),value:['prismatic','fixed'].includes(j.type)?inputPose.poses[eb.id].angle-inputPose.poses[ea.id].angle:0,builtin:false});}
   if(driver&&draft.driver){const d=draft.driver,e=bodies.get(d.body),body=draft.bodies.find(b=>b.id===d.body),anchor=body.anchors.find(a=>a.id===d.anchor);e.drive=true;e.locked=false;e.driveMode=d.mode;e.driveAngle=d.axisDeg;e.stroke=d.max-d.min;if(d.mode==='rotary'){e.localC=K.localPoint({a:{x:e.x,y:e.y},angle:e.angle},M.worldFromPixel(anchor,draft.scale));e.type='panel';e.drivePivot='c';const rot=K.rotate(e.localC,e.angle-d.min),pivot=M.worldFromPixel(anchor,draft.scale);e.angle-=d.min;e.x=pivot.x-rot.x;e.y=pivot.y-rot.y;p.parameters.rotationMin=d.min;p.parameters.rotationMax=d.max;}else{p.parameters.travelMin=d.min;p.parameters.travelMax=d.max;}}
-  p.source={kind:'custom',name:'Magic import · AI',motion:0,note:'AI návrh overený používateľom; nejasnosti: '+draft.unknowns.join(' ').slice(0,400)};
+  p.source={kind:'custom',name:'Magic import · AI',motion:0,unknowns:K.copy(draft.unknowns),note:'AI návrh overený používateľom; nejasnosti: '+draft.unknowns.join(' ').slice(0,400)};
   return K.validateProject(p);
  }
  global.KinmoMagicAI=Object.freeze({FORMAT,VERSION,MAX_BYTES,example,prompt,parse,build});

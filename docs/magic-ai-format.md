@@ -10,7 +10,7 @@ Generátor je dostupný v **Magic importe po nahratí obrázka**. Pripravuje lok
 4. JSON odpoveď vložte alebo načítajte zo súboru. Podporovaný je aj jeden Markdown blok `json`.
 5. Skontrolujte náhľad nad obrázkom, mierku a pevné/pohyblivé funkčné celky. Všetky navrhnuté väzby aj pohon sú spočiatku vypnuté. Zapnite iba tie, ktorým rozumiete.
 6. **Overiť vybrané väzby a pohyb** skúsi 31 polôh navrhnutého pohonu. Bez pohonu kontroluje iba vstupnú polohu. Počet voľných súradníc a chyby sú viditeľné.
-7. Potvrďte kontrolu a vložte návrh do kroku Členy a väzby. Ak už sprievodca obsahuje geometriu, návrh ju nahradí; pred vložením na to upozorní. Jeden krok Späť obnoví aj predchádzajúcu mierku. Zrušenie Magic importu obnoví pôvodný projekt.
+7. Potvrďte kontrolu a vložte návrh do kroku Členy a väzby. Ak už sprievodca obsahuje geometriu, návrh ju nahradí; pred vložením na to upozorní. Jeden krok Späť obnoví aj predchádzajúcu mierku. Zrušenie Magic importu obnoví pôvodný projekt. Dokončený projekt uchová označenie AI pôvodu aj všetky nejasnosti z `unknowns`; zobrazia sa v Analýze a zachovajú v `.kinmo`.
 
 ## Kontrakt dát
 

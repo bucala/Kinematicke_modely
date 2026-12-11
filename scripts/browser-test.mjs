@@ -115,6 +115,11 @@ try {
   check('AI import má jeden krok Späť a Znova vrátane mierky',aiUndone && await ai.view.evaluate(()=>state.project.connections.length===1 && state.magic.scale.distance===300));
   await ai.view.setViewportSize({width:390,height:844});await ai.view.locator('#magic-wizard [data-action="magic-ai"]').click();
   check('Generátor promptov sa zmestí na mobil a nemá chyby stránky',!ai.errors.length && await ai.view.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await ai.view.locator('#magic-ai-response-form [data-action="close-modal"]').click();
+  await ai.view.setViewportSize({width:1440,height:900});await ai.view.locator('[data-action="magic-next"]').click();await ai.view.locator('[data-action="magic-next"]').click();
+  await ai.view.waitForFunction(()=>state.magic===null);const finishedAI=await ai.view.evaluate(()=>({id:state.project.id,source:state.project.source}));await ai.view.reload();await ai.view.waitForSelector('#workspace');
+  check('Finish a obnovenie uchovajú AI pôvod aj celý zoznam nejasností',finishedAI.source.name==='Magic import · AI' && finishedAI.source.unknowns.length===1 && await ai.view.evaluate(saved=>state.project.id===saved.id && JSON.stringify(state.project.source.unknowns)===JSON.stringify(saved.source.unknowns),finishedAI));
+  await ai.view.locator('[data-action="view-analysis"]').click();check('Nejasnosti návrhu zostávajú viditeľné v Analýze',await ai.view.locator('.ai-unknowns').count()===1);
   await ai.view.close();
 
   // Context menus: one short menu per entity type, no duplicates or dead items, every item runs, every label translated.

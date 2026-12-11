@@ -2,6 +2,8 @@
 (function(global){
  'use strict';
  const rows=[
+ ["Nejasnosti z AI návrhu","Unresolved AI assumptions","Ungeklärte KI-Annahmen"],
+ ["Neplatný zoznam nejasností v zdroji projektu.","Invalid unresolved assumptions in the project source.","Ungültige ungeklärte Annahmen in der Projektquelle."],
  ["Generátor promptov", "Prompt generator", "Prompt-Generator"],
  ["Generátor promptov · AI import", "Prompt generator · AI import", "Prompt-Generator · KI-Import"],
  ["Obrázok → prompt → AI → overený návrh", "Image → prompt → AI → reviewed draft", "Bild → Prompt → KI → geprüfter Entwurf"],

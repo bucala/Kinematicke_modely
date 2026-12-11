@@ -1,5 +1,9 @@
 # Stav overenia
 
+## 2.7.1 · 11. 12. 2026: dokončenie AI cyklu
+
+- Nová regresia prenáša všetkých 24 nejasností cez AI návrh, Finish, natívne uloženie a načítanie. Neplatné typy metadát sa odmietajú. Ovládanie ani geometria modelu sa tým nemenia.
+
 ## 2.7.0 · 11. 12. 2026: správne funkčné celky krytu a AI cyklus
 
 - Prešlo **906 JavaScriptových testov**, **30 izolovaných Python/Fusion testov**, syntax 80 súborov a statický build. Po úprave transformácie vedenia na pohyblivom nosiči prešla aj samostatná regresia priamych väzieb vo svetových súradniciach.

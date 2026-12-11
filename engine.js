@@ -1354,6 +1354,10 @@
     }
     const source = input.source && KINDS.includes(input.source.kind)
       ? { kind: input.source.kind, name: text(input.source.name, ''), motion: number(input.source.motion, 0), note: text(input.source.note, '', 500) } : null;
+    if(source&&input.source.unknowns!=null){
+      const unknowns=input.source.unknowns;if(!Array.isArray(unknowns)||unknowns.length>24||unknowns.some(v=>typeof v!=='string'||!v.trim()||v.length>400||/[\x00-\x1f\x7f]/.test(v)))throw new Error('Neplatný zoznam nejasností v zdroji projektu.');
+      source.unknowns=unknowns.map(v=>v.trim());
+    }
     let importReference = null, motionPlan = null;
     if (input.importReference != null) {
       const r = input.importReference;

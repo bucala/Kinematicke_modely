@@ -1,5 +1,9 @@
 # História zmien
 
+## 2.7.1 · 2026-12-11: zachovanie AI pôvodu po dokončení
+
+- Dokončenie Magic importu zachová AI pôvod a všetky nejasnosti návrhu. Prenášajú sa cez uloženie/načítanie `.kinmo` a zobrazujú sa v Analýze.
+
 ## 2.7.0 · 2026-12-11: funkčné celky krytu a AI cyklus Magic importu
 
 - Opravené vlastníctvo kulisy: nepohyblivý plech s drážkou J, pohyblivý kryt a čap pripojený ku krytu. Skutočné ťahanie čapu a otáčanie krytu, dva ručné vstupy, geometricky verná voľná kópia a prevod starších pripravených projektov bez straty ID/rozmerov/vlastných prvkov.

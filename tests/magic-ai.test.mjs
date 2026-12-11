@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import '../engine.js';import '../editor.js';import '../interaction.js';import '../magic-import.js';import '../magic-ai.js';import '../workbench.js';
+import '../engine.js';import '../editor.js';import '../interaction.js';import '../magic-import.js';import '../magic-ai.js';import '../workbench.js';import '../slot-outline.js';import '../exports.js';
 const A=KinmoMagicAI,K=Kinematics,E=KinmoEditor,M=KinmoMagicImport,image={width:1000,height:600,name:'source.png'};
 const data=()=>A.example(),parse=raw=>A.parse(typeof raw==='string'?raw:JSON.stringify(raw),image);
 test('AI prompt contains original pixel dimensions, calibration, ownership rules and bounded user context without sending data',()=>{
@@ -41,4 +41,8 @@ test('AI rejects a floating guide and subpixel normalized body coordinates',()=>
 });
 test('AI joints on a carried rail use world orientation rather than the rail local angle',()=>{
  const raw=data();raw.driver=null;raw.joints=[];raw.bodies[1].anchors.push({id:'guide_pin',x:400,y:220,radius:5});raw.bodies.push({id:'rail',name:'Vedenie na ramene',type:'rail',fixed:false,attachedTo:'arm',width:12,points:[{x:400,y:220},{x:700,y:220}],anchors:[]},{id:'slider',name:'Vozík',type:'panel',fixed:false,width:14,points:[{x:400,y:220},{x:500,y:220}],anchors:[{id:'a',x:400,y:220,radius:5}]});raw.joints.push({id:'slide',name:'Posuvný kĺb',type:'prismatic',a:{body:'rail',anchor:'curve'},b:{body:'slider',anchor:'a'},evidence:'Vozík je vedený na ramene.'});const p=A.build(parse(raw),{jointIds:['slide']}),rows=KinmoWorkbench.constraints(p,E.design(p,0));assert.equal(rows.filter(r=>r.status==='error').length,0);
+});
+
+test('AI provenance and every unresolved assumption survive Finish and the native project round-trip',()=>{
+ const raw=data();raw.unknowns=Array.from({length:24},(_,i)=>('Nejasnosť '+i+' '+ 'detail '.repeat(40)).trim());const draft=parse(raw),p=A.build(draft,{jointIds:['hinge'],driver:true}),finished=M.finish(p,image,draft.scale,'AI projekt');assert.equal(finished.source.name,'Magic import · AI');assert.deepEqual(finished.source.unknowns,raw.unknowns);assert.match(finished.source.note,/Kalibrácia/);const back=KinmoExport.parseNative(KinmoExport.serializeNative(finished,{motion:20}));assert.deepEqual(back.project.source.unknowns,raw.unknowns);assert.equal(back.project.source.name,'Magic import · AI');const invalid=K.copy(finished);invalid.source.unknowns=[7];assert.throws(()=>K.validateProject(invalid),/nejasností/);
 });
