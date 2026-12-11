@@ -399,7 +399,7 @@
     const status = $('#scene-status');
     const passingCollision = !result.blocked && result.collisionIssues?.length > 0;
     status.className = `scene-status${result.blocked || passingCollision ? ' blocked' : ''}`;
-    status.innerHTML = `${icon(result.blocked || passingCollision ? 'warning' : 'check', 13)}<span>${state.mode === 'edit' ? 'Návrh · bez projekcie väzieb' : result.blocked ? (result.infeasible ? 'Skontrolujte mechanizmus' : 'Kolízia zastavila pohyb') : passingCollision ? 'Kolízia · pohyb pokračuje' : !elements.length ? 'Prázdny editor' : isPanelCover()?'Predpísaný pohyb krytu · odhad':state.collisions ? 'Pohyb bez kolízií' : 'Kolízna kontrola vypnutá'}</span>`;
+    status.innerHTML = `${icon(result.blocked || passingCollision ? 'warning' : 'check', 13)}<span>${state.mode === 'edit' ? 'Návrh · bez projekcie väzieb' : result.blocked ? (result.infeasible ? 'Skontrolujte mechanizmus' : 'Kolízia zastavila pohyb') : passingCollision ? 'Kolízia · pohyb pokračuje' : !elements.length ? 'Prázdny editor' : isPanelCover()?(state.coverPose?'Ručná skúška · dve súradnice':'Predpísaný pohyb krytu · odhad'):state.collisions ? 'Pohyb bez kolízií' : 'Kolízna kontrola vypnutá'}</span>`;
     status.title = result.issues.join('\n');
     state.renderTime = (globalThis.performance?.now() ?? 0) - started;
   }
@@ -474,9 +474,9 @@
     const jointErrors = report.joints.filter((j) => ['error', 'missing'].includes(j.status));
     const bounds = state.view || K.bounds(state.project, state.samples);
     root.innerHTML = `<div class="analysis-dashboard-heading"><div><h2>Analýza celého pohybu</h2><p>Simulované polohy v rozsahu ${fmt(range.min)} – ${fmt(range.max)} ${range.unit}, nie iba návrhová geometria. ${report.count} vzoriek; medzi nimi môže zostať nezachytená kolízia.</p></div><button class="button button-secondary" data-action="analysis-pose" data-value="${state.motion}">Aktuálna poloha v editore</button></div>
-      <div class="analysis-cards">${card('Priechodnosť vzoriek', `${report.count - report.blocked} / ${report.count}`, report.blocked ? `${report.blocked} polôh hlási problém` : state.collisions ? 'Kontrola väzieb a kolízií' : 'Kolízna kontrola je vypnutá')}${card('Max. polohová chyba', `${fmt(report.positionResidual, 3)} mm`, 'Samostatná polohová tolerancia')}${card('Max. uhlová chyba', `${fmt(report.angularResidual, 3)}°`, 'Samostatná uhlová tolerancia')}${card('Voľné súradnice po pohone', report.freedom.free, 'Numerický odhad, nie dôkaz mobility')}</div>
+      <div class="analysis-cards">${card('Priechodnosť vzoriek', `${report.count - report.blocked} / ${report.count}`, report.blocked ? `${report.blocked} polôh hlási problém` : isPanelCover()?'Čap v kulise a tuhosť krytu':state.collisions ? 'Kontrola väzieb a kolízií' : 'Kolízna kontrola je vypnutá')}${card('Max. polohová chyba', `${fmt(report.positionResidual, 3)} mm`, 'Samostatná polohová tolerancia')}${card('Max. uhlová chyba', `${fmt(report.angularResidual, 3)}°`, 'Samostatná uhlová tolerancia')}${isPanelCover()?card('Ručne ovládané súradnice',2,'Posuv v kulise a otočenie krytu'):card('Voľné súradnice po pohone', report.freedom.free, 'Numerický odhad, nie dôkaz mobility')}</div>
       ${!report.hasDrive ? '<p class="analysis-warning" role="status">Chýba pohon. Zobrazené vzorky predstavujú statickú geometriu, nie riadený pohyb.</p>' : ''}
-      <div class="analysis-preview-grid"><svg id="analysis-preview" viewBox="${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}" role="img" aria-label="Aktuálna poloha mechanizmu"${!state.labels ? ' class="labels-hidden"' : ''}>${sceneMarkup(state.result, { exporting: true, view: bounds, scale: 1 })}</svg><section><h3>Kritické polohy</h3>${critical ? `<ul class="analysis-critical">${critical}</ul>` : '<p>Vo vzorkovaných polohách nie je hlásené blokovanie.</p>'}${report.hints.length ? `<details><summary>Odporúčania pre model</summary><ul>${report.hints.map((hint) => `<li>${escape(hint)}</li>`).join('')}</ul></details>` : ''}<h3>Sily a moment pohonu</h3><p>${peak ? `Najväčšia absolútna vyrovnávacia ${range.unit === '°' ? 'hodnota momentu' : 'sila'}: ${fmt(peak.handForce, 2)} ${range.unit === '°' ? 'N·m' : 'N'} pri ${fmt(peak.motion)} ${range.unit}.` : 'Vypočítajte odhad vyrovnávacej sily alebo momentu v celom zdvihu.'} Ide o odhadový model s jedným vstupom, nie pevnostnú analýzu.</p><button class="button button-secondary" data-action="analyze-forces">Vypočítať sily / moment</button>${state.forceError ? `<p class="analysis-warning">${escape(state.forceError)}</p>` : ''}</section></div>
+      <div class="analysis-preview-grid"><svg id="analysis-preview" viewBox="${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}" role="img" aria-label="Aktuálna poloha mechanizmu"${!state.labels ? ' class="labels-hidden"' : ''}>${sceneMarkup(state.result, { exporting: true, view: bounds, scale: 1 })}</svg><section><h3>Kritické polohy</h3>${critical ? `<ul class="analysis-critical">${critical}</ul>` : '<p>Vo vzorkovaných polohách nie je hlásené blokovanie.</p>'}${report.hints.length ? `<details><summary>Odporúčania pre model</summary><ul>${report.hints.map((hint) => `<li>${escape(hint)}</li>`).join('')}</ul></details>` : ''}<h3>Sily a moment pohonu</h3><p>${peak ? `Najväčšia absolútna vyrovnávacia ${range.unit === '°' ? 'hodnota momentu' : 'sila'}: ${fmt(peak.handForce, 2)} ${range.unit === '°' ? 'N·m' : 'N'} pri ${fmt(peak.motion)} ${range.unit}.` : 'Vypočítajte odhad vyrovnávacej sily alebo momentu v celom zdvihu.'} Ide o odhadový model s jedným vstupom, nie pevnostnú analýzu.</p>${isPanelCover()?'<p>Výpočet síl vyžaduje skutočné uloženie a spôsob ručného ovládania.</p>':'<button class="button button-secondary" data-action="analyze-forces">Vypočítať sily / moment</button>'}${state.forceError ? `<p class="analysis-warning">${escape(state.forceError)}</p>` : ''}</section></div>
       <section><h3>Pohyby členov · rozsahy v celom zdvihu</h3><div class="analysis-table-scroll"><table class="analysis-results"><thead><tr><th>Člen / sledovaný bod</th><th>Rozsah X (mm)</th><th>Rozsah Y (mm)</th><th>Uhol (°)</th><th>Dĺžka dráhy (mm)</th></tr></thead><tbody>${report.bodies.map((e) => `<tr><td><button data-action="analysis-member" data-id="${escape(e.id)}">${escape(e.name)} · ${e.reference.toUpperCase()}</button>${!e.complete ? ' · neúplné' : ''}</td><td>${fmt(e.spanX, 2)}</td><td>${fmt(e.spanY, 2)}</td><td>${fmt(e.angleMin, 1)} → ${fmt(e.angleMax, 1)}</td><td>${fmt(e.path, 2)}</td></tr>`).join('')}</tbody></table></div></section>
       ${jointErrors.length ? `<section><h3>Nesplnené väzby v celom pohybe</h3><div class="analysis-table-scroll"><table class="analysis-results"><thead><tr><th>Väzba</th><th>Max. chyba (mm)</th><th>Max. chyba (°)</th><th>Skontrolovať polohu</th></tr></thead><tbody>${jointErrors.map((j) => `<tr><td>${escape(j.name)}</td><td>${fmt(j.mm, 3)}</td><td>${fmt(j.degrees, 3)}</td><td><button data-action="analysis-pose" data-value="${j.mm > K.TOLERANCE ? j.mmAt : j.degreesAt}">Zobraziť v editore</button></td></tr>`).join('')}</tbody></table></div></section>` : ''}`;
   }
@@ -552,8 +552,9 @@
     const angleError = Math.max(0, ...(state.diagnosticRows || []).map((r) => r.degrees || 0));
     const tolerance = K.toleranceOf(state.project), deviations = [positionError > tolerance ? `${fmt(positionError, 2)} mm` : '', angleError > tolerance ? `${fmt(angleError, 2)}°` : ''].filter(Boolean).join(' · ');
     $('#solver-status').textContent = state.mode === 'edit' ? 'Editácia · väzby sa nevynucujú' : state.result.blocked ? `Obmedzenie · ${deviations || 'pozri diagnostiku'}` : state.project.elements.length ? 'Väzby splnené' : 'Pripravený na nový model';
-    $('#solver-meta').textContent = isPanelCover()?`${state.result.phaseLabel} · ručné ovládanie · odhad`:isDoubleDrawer() ? `${state.result.phaseLabel} · odhad` : `${state.project.connections.length} väzieb · ${state.project.kind === 'custom' ? 'vlastný model' : '1 stupeň voľnosti'}`;
+    $('#solver-meta').textContent = isPanelCover()?(state.coverPose?'Ručná skúška · dve súradnice':`${state.result.phaseLabel} · ručné ovládanie · odhad`):isDoubleDrawer() ? `${state.result.phaseLabel} · odhad` : `${state.project.connections.length} väzieb · ${state.project.kind === 'custom' ? 'vlastný model' : '1 stupeň voľnosti'}`;
     renderPhases(); updateGraphCursor();
+    if(isPanelCover())updateCoverReadouts();
     if (updateProperties) updateLiveProperties();
     const readout = $('#dynamics-readout');
     readout.hidden = state.project.simulation?.mode !== 'dynamic';
@@ -577,6 +578,7 @@
   }
 
   function setMotion(value, manual = true) {
+    state.coverPose=null;
     if(!manual&&state.playing)value=guardMotorMotion(value);
     if (state.trial) { const safe = WF.trial(state.project, state.motion, value, { profile: state.profile, collisions: state.collisions, samples: state.samples }); value = safe.motion; state.trialBlock = safe.blocked; }
     if (manual && state.mode === 'simulate' && !state.result.blocked && state.project.elements.some(K.isElastic)) {
@@ -669,7 +671,20 @@
     if(e.role==='coverSlot')return `<path d="${pathD(pose.path)}" fill="none" stroke="#5d6570" stroke-width="${state.project.parameters.slotWidth+2}" stroke-linecap="round" stroke-linejoin="round"/><path d="${pathD(pose.path)}" fill="none" stroke="#f8fafc" stroke-width="${state.project.parameters.slotWidth}" stroke-linecap="round" stroke-linejoin="round"/>`;
     if(e.role==='guidePin')return `<circle cx="${pose.a.x}" cy="${pose.a.y}" r="${state.project.parameters.bearingRadius+3}" fill="#c3c8cc" stroke="${color}" stroke-width="2"/><circle cx="${pose.a.x}" cy="${pose.a.y}" r="2" fill="#626b74"/>`;
     if(e.role==='controls'){const x=state.project.parameters.frameLength,y=state.project.parameters.pinY;return `${polygon('#bbc2c8')}<rect x="${x-82}" y="${y-32}" width="22" height="8" rx="3" fill="#4077bd" stroke="#29486e"/><path d="M${x-46} ${y-28}v-15h-6v-8h32v8h-6v15" fill="#d2473d" stroke="#833c36" stroke-width="2"/><rect x="${x-47}" y="${y-30}" width="22" height="5" fill="#e6ba3e"/>`;}
+    if(e.role==='guidePlate')return polygon('#d8e2eb','#6f8294').replace('fill=', 'fill-opacity=".7" fill=');
     if(e.role==='display')return `${polygon('#6eae36','#3e6e23')}<path d="M${pose.a.x+6} ${pose.a.y+4}H${pose.b.x-6}" stroke="#b4e17d" stroke-width="2"/>`;
-    if(e.role==='cover')return `${polygon('#91979d')}<path d="${pathD([pose.a,pose.b])}" stroke="#606870" stroke-width="${state.project.parameters.panelThickness}"/>`;
+    if(e.role==='cover')return `${polygon('#dea367')}<path d="${pathD([pose.a,pose.b])}" stroke="#606870" stroke-width="${state.project.parameters.panelThickness}"/>`;
     return polygon(e.role==='consoleStand'?'#9ca5ae':'#c3cad0');
+  }
+
+  function setCoverPose(key,value) {
+    if(!isPanelCover()||!['slide','angle'].includes(key)||!Number.isFinite(value))return;
+    state.playing=false;state.coverPose||={slide:state.result.slotProgress,angle:state.result.angle};
+    state.coverPose[key]=K.clamp(value,key==='slide'?0:0,key==='slide'?1:180);state.result=solveCurrent();renderScene();updateMotion();
+
+  }
+
+  function updateCoverReadouts() {
+    const angleReadout=document.querySelector('[data-cover-angle]');if(angleReadout)angleReadout.textContent=fmt(state.result.angle,1)+'°';
+    for(const input of document.querySelectorAll('[data-cover-pose]')){input.value=input.dataset.coverPose==='slide'?state.result.slotProgress*100:state.result.angle;const out=input.parentElement.querySelector('output');if(out)out.textContent=fmt(Number(input.value),1)+(input.dataset.coverPose==='slide'?' %':'°');}
   }

@@ -573,6 +573,11 @@
     const svg = $('#mechanism-canvas'), point = worldPoint(event);
     svg.focus({ preventScroll: true });
     state.snapSuppressed = !!event.altKey;
+    if(isPanelCover()&&state.mode==='simulate'&&state.tool==='select'&&event.button===0&&!event.shiftKey&&!event.ctrlKey&&!event.metaKey){
+      const hit=I.target(state.project,canvasHit(event));if(hit&&['cover-pin','display-cover'].includes(hit.elementId)){
+        state.playing=false;state.drag={kind:'cover-manual',pointerId:event.pointerId,mode:hit.elementId==='cover-pin'?'slide':'angle',before:state.coverPose?{...state.coverPose}:null,start:point,angle:state.result.angle,pin:{...state.result.poses['cover-pin'].a}};svg.setPointerCapture(event.pointerId);selectElement(hit.elementId);return;
+      }
+    }
     const detectionHandle = event.target.closest?.('[data-detect-handle]');
     if (detectionHandle && state.magic?.step === 2.5 && !state.magic.busy) {
       const m = state.magic; pushDetectionHistory(); state.drag = { kind: 'detection', id: detectionHandle.dataset.id, field: detectionHandle.dataset.detectHandle, index: Number(detectionHandle.dataset.index), pointerId: event.pointerId, before: K.copy(m.detectCandidates) }; svg.setPointerCapture(event.pointerId); return;
@@ -729,6 +734,10 @@
       renderScene(); updateHover(canvasHit(event)); return;
     }
     const drag = state.drag;
+    if(drag?.kind==='cover-manual'&&event.pointerId===drag.pointerId){
+      if(drag.mode==='slide'){const path=state.profile.path,n=K.nearestOnPath(point,path);let before=0;for(let i=1;i<=n.segment;i++)before+=K.distance(path[i-1],path[i]);const dist=before+K.distance(path[n.segment],n);setCoverPose('slide',1-dist/state.profile.length);}
+      else{const delta=((K.angleOf(drag.pin,point)-K.angleOf(drag.pin,drag.start)+540)%360)-180;setCoverPose('angle',drag.angle+delta);}return;
+    }
     if (drag?.kind === 'detection' && event.pointerId === drag.pointerId) {
       const m = state.magic, c = m?.detectCandidates.find((c) => c.id === drag.id); if (!c) return;
       const pixel = M.pixelFromWorld(point, m.scale), target = c[drag.field][drag.index]; target.x = K.clamp(pixel.x, 0, m.image.width); target.y = K.clamp(pixel.y, 0, m.image.height); c.evidence.manual = true; c.motionEvidence = null; renderScene(); return;
@@ -984,6 +993,7 @@
     }
     if (drag?.kind === 'marquee') { if ($('#mechanism-canvas').hasPointerCapture(event.pointerId)) $('#mechanism-canvas').releasePointerCapture(event.pointerId); finishMarquee(drag, event); return; }
     if ($('#mechanism-canvas').hasPointerCapture(event.pointerId)) $('#mechanism-canvas').releasePointerCapture(event.pointerId);
+    if(drag?.kind==='cover-manual'){if(event.cancelled||event.type==='pointercancel')state.coverPose=drag.before;state.result=solveCurrent();renderScene();updateMotion();return;}
     if (drag?.kind === 'guide-follower' && (event.cancelled || event.type === 'pointercancel')) { state.guidePositions = drag.before; state.result = solveCurrent(); renderScene(); updateMotion(); return; }
     if (['elastic-tip','force-body'].includes(drag?.kind) && (event.cancelled || event.type === 'pointercancel')) { state.dynamic = drag.before; state.result = solveCurrent(); renderScene(); updateMotion(); return; }
     if (drag?.kind === 'detection') { if (event.type === 'pointercancel' || event.cancelled) { state.magic.detectCandidates = drag.before; state.magic.detectHistory.pop(); } renderMagicImport(); renderScene(); return; }

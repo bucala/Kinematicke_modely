@@ -1,5 +1,15 @@
 # Stav overenia
 
+## 2.7.0 · 11. 12. 2026: správne funkčné celky krytu a AI cyklus
+
+- Prešlo **906 JavaScriptových testov**, **30 izolovaných Python/Fusion testov**, syntax 80 súborov a statický build. Po úprave transformácie vedenia na pohyblivom nosiči prešla aj samostatná regresia priamych väzieb vo svetových súradniciach.
+- Kryt: pre obe poradia po 301 polohách. Pevný plech aj jeho J-drážka zostávajú v svetových súradniciach; čap sa pohybuje s krytom, ostáva na dráhe a zachováva montážnu vzdialenosť. Voľná kópia v piatich polohách zachová pripojenia a nezávislé vyhodnotenie dáva dve voľnosti. Ďalších 25 kombinácií ručného posuvu a uhla kontroluje tie isté mechanické invariancie. Starší projekt sa prevedie bez straty ID, rozmerov a pridaného používateľského bodu.
+- Prehliadač HTTP: **417 spoločných modelových testov**, všetkých 12 regresií kalibrácie Magic importu, otvorenie a prehrávanie krytu, nastavenia so Späť, uloženie/načítanie a mobil. Samostatný postup vykonal skutočné ťahanie čapu po nepohyblivej kulise aj otáčanie krytu myšou. Prešli existujúce ponuky, dotyky, paleta, IndexedDB a výkon; EN/DE bez chýbajúcich textov. Miestne `file://` blokuje administrátorská politika Chromium; pôvodná kontrola zostáva v GitHub CI.
+- AI cyklus v skutočnom Chromium: bežné nahratie PNG, poznámky a prompt podľa originálnych pixelov; neplatná odpoveď bez zmeny projektu; vložený JSON aj skutočný JSON súbor; náhľad nad obrázkom s vypnutými väzbami/pohonom; výslovný výber, skúška 31 polôh, vloženie a jeden krok Späť/Znova vrátane mierky. Zrušenie obnovilo pôvodný projekt. Generátor aj kontrola majú ovládanie EN/DE a mobil nemá vodorovný presah.
+- Stiahnutý obrázok pre AI sa bajtovo zhoduje s nahratým PNG; neberie sa zmenšená projektová predloha. Prešlo stiahnutie promptu a spätná väzba kopírovania. Parser odmieta zmenu mierky/začiatku/bodu B, neexistujúce kotvy, duplicitné ID, nevhodné spoje, prototypové kľúče, nadmerný vstup a pohyblivú drážku bez vlastníka.
+- Zo zostaveného `dist/` pri 1440 × 1000 a 390 × 844 prešiel celý AI cyklus aj s nenulovým začiatkom rotačného pohonu 15°, ručné ovládanie krytu, obnovenie postupnosti, prehrávanie a mobil bez výnimiek. Audit obsahuje osem pôvodných snímok a tri snímky vykonaných úprav s konkrétnymi poznámkami.
+- Rozmery, skryté uloženie a počet čapov originálneho CAD nie sú potvrdené. Model predpokladá pevný plech s kulisou a jeden čap na pohyblivom kryte; posuv a otočenie riadi operátor. Kontrola nepokrýva priestorové vôľe ani sily. AI testy používajú deterministickú odpoveď podľa kontraktu; nepreukazujú kvalitu konkrétnej externej AI.
+
 ## 2.6.0 · 11. 12. 2026: kryt displeja ovládacieho panelu
 
 - Prešlo **890 JavaScriptových testov**, **30 izolovaných Python/Fusion testov**, kontrola syntaxe 77 súborov a statický build. Obe poradia pohybu majú po 301 overených polohách: čap zostáva v drážke, rozmery krytu aj segmentov drážky sú nemenné, rám a displej zostávajú pevné. Overená je zakrytá aj odkrytá krajná poloha, hladký prechod fáz a spätný priebeh.

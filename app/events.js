@@ -45,6 +45,7 @@
   }
 
   function onChange(event) {
+    if(event.target.id==='magic-ai-file'){readMagicAIFile(event.target.files?.[0]);return;}
     if(event.target.dataset?.setting==='connection-target'){try{chooseConnectionTarget(Number(event.target.value));}catch(error){toast(error.message,true);}return;}
     const input = event.target;
     if(input.closest?.('#surface-form')){try{if(input.name==='follower')updateSurfaceEdges();else updateSurfacePreview();}catch(error){toast(error.message,true);}return;}
@@ -167,6 +168,7 @@
 
   async function onSubmit(event) {
     const form = event.target;
+    if(form.id.startsWith('magic-ai-')){event.preventDefault();if(form.id==='magic-ai-prompt-form')generateMagicPrompt();if(form.id==='magic-ai-response-form')reviewMagicAI();if(form.id==='magic-ai-review-form')applyMagicAI();return;}
     if(form.id==='panel-cover-form'){event.preventDefault();try{submitPanelCover(new FormData(form));}catch(error){toast(error.message,true);}return;}
     if(form.id==='motor-capacity-form'){event.preventDefault();motorCapacityModal(W.parseNumber(new FormData(form).get('startup'),''));return;}
     if(form.id==='rigid-assembly-form'||form.id==='hole-ownership-form'){event.preventDefault();try{const data=new FormData(form);if(form.id==='rigid-assembly-form')submitRigidAssembly(data);else submitHoleOwnership(data);}catch(error){toast(error.message,true);}return;}
@@ -480,6 +482,8 @@
     document.addEventListener('change', onChange);
     document.addEventListener('input', (event) => {
       if (state.gifExport) return;
+      if(state.magic&&['ai-notes','ai-response'].includes(event.target.id)){state.magic[event.target.id==='ai-notes'?'aiNotes':'aiResponse']=event.target.value;return;}
+      if(event.target.dataset?.coverPose){setCoverPose(event.target.dataset.coverPose,Number(event.target.value)/(event.target.dataset.coverPose==='slide'?100:1));return;}
       const construction=event.target.closest?.('#construction-form');
       if(construction){try{const data=new FormData(construction),values=Object.fromEntries(['minLength','maxLength','restLength'].map(key=>[key,quantityValue(data,key,'mm',.1,5000)])),next=globalThis.KinmoUsability.elasticConstruction(state.project,construction.dataset.id,values),e=next.elements.find(e=>e.id===construction.dataset.id);$('#construction-feedback').textContent='Platné rozmery · zdvih '+fmt(e.maxLength-e.minLength,2)+' mm';}catch(error){$('#construction-feedback').textContent=error.message;}return;}
       if (event.target.closest?.('#gif-form')) { updateGIFEstimate(); return; }

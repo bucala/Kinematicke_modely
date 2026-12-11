@@ -107,6 +107,7 @@
     }
     if ([2, 2.5].includes(step) && magic.image) controls += `<div class="magic-pose-tools"><button class="button button-secondary" data-action="magic-pose-add"${magic.busy || (magic.poses || []).length >= 3 ? ' disabled' : ''}>Pridať ďalšiu polohu</button>${(magic.poses || []).map((p, i) => `<span>${escape(p.image.name)} · ${p.alignment ? 'zarovnaná' : 'zarovnať'} <button class="button button-secondary" data-action="magic-pose-align" data-index="${i}">Zarovnať</button><button class="button button-secondary" data-action="magic-pose-remove" data-index="${i}"${magic.busy ? ' disabled' : ''}>Odstrániť</button></span>`).join('')}</div>`;
     if (step === 2.5 && !magic.busy && !magic.detectAdded?.some((id) => state.project.elements.some((e) => e.id === id))) controls += `<div class="magic-pose-tools"><button class="button button-secondary" data-action="detect-outline">Dokresliť obrys</button><button class="button button-secondary" data-action="detect-merge">Spojiť vybrané fragmenty (vonkajší obal)</button><button class="button button-secondary" data-action="detect-undo">Späť opravu</button><button class="button button-secondary" data-action="detect-redo">Znova opravu</button>${magic.tool === 'detect-outline' ? '<button class="button button-dark" data-action="detect-outline-finish">Dokončiť obrys (Enter)</button>' : ''}<span class="magic-note">Upraviť: ťahajte biele vrcholy alebo zelené čapy. Pridať čap / Rozdeliť: kliknite na miesto v obrázku.</span></div>`;
+    controls += `<div class="magic-pose-tools"><button class="button button-secondary" data-action="magic-ai"${!magic.image||magic.busy?' disabled':''}>Generátor promptov · AI import</button><small>Obrázok → prompt → AI → overený návrh</small></div>`;
     const photoOptions = step >= 2.5 ? `<div class="magic-photo-options"><label class="check-row"><input type="checkbox" data-magic-setting="show-image"${magic.showImage ? ' checked' : ''}/><span>Podklad</span></label><label class="magic-opacity">Priehľadnosť <input type="range" min="10" max="100" step="5" value="${Math.round(magic.opacity * 100)}" data-magic-setting="opacity" aria-label="Viditeľnosť obrázka"/></label></div>` : '';
     const steps = M.steps.map((title, index) => ({ title, number: index + 1 }));
     if (magic.detectEnabled) steps.splice(2, 0, { title: 'Autodetekcia', number: 2.5 });
@@ -165,6 +166,7 @@
       if (state.magic !== magic || magic.imageToken !== token) { URL.revokeObjectURL(image.url); return; }
       if (magic.image) URL.revokeObjectURL(magic.image.url);
       for (const pose of magic.poses || []) URL.revokeObjectURL(pose.image.url); magic.poses = []; magic.detectHistory = []; magic.detectFuture = [];
+      magic.aiReview=null;magic.aiResponse='';magic.aiPrompt='';
       magic.image = image; magic.scale = null; magic.points = []; magic.drawing = []; magic.geometryStarted = false;
       magic.detectRegion = null; magic.detectRegionPoints = []; magic.detectCandidates = []; magic.detectAdded = []; magic.detectNote = '';
       magic.resetApproved = false; magic.storageError = ''; magic.backupAcknowledged = false;

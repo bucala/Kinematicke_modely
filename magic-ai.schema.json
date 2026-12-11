@@ -1,0 +1,349 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KINMO-MAGIC 1",
+  "type": "object",
+  "required": [
+    "format",
+    "version",
+    "name",
+    "image",
+    "calibration",
+    "bodies",
+    "joints",
+    "driver",
+    "unknowns"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": "KINMO-MAGIC"
+    },
+    "version": {
+      "const": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "image": {
+      "type": "object",
+      "required": [
+        "width",
+        "height"
+      ],
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8192
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8192
+        }
+      },
+      "additionalProperties": false
+    },
+    "calibration": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "a",
+            "b",
+            "distance",
+            "axis"
+          ],
+          "properties": {
+            "a": {
+              "$ref": "#/$defs/point"
+            },
+            "b": {
+              "$ref": "#/$defs/point"
+            },
+            "distance": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 5000
+            },
+            "axis": {
+              "enum": [
+                "distance",
+                "horizontal",
+                "vertical"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "bodies": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 40,
+      "items": {
+        "$ref": "#/$defs/body"
+      }
+    },
+    "joints": {
+      "type": "array",
+      "maxItems": 120,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "type",
+          "a",
+          "b",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "type": {
+            "enum": [
+              "revolute",
+              "point-path",
+              "prismatic",
+              "fixed"
+            ]
+          },
+          "a": {
+            "type": "object",
+            "required": [
+              "body",
+              "anchor"
+            ],
+            "properties": {
+              "body": {
+                "$ref": "#/$defs/id"
+              },
+              "anchor": {
+                "type": "string",
+                "maxLength": 60
+              }
+            },
+            "additionalProperties": false
+          },
+          "b": {
+            "type": "object",
+            "required": [
+              "body",
+              "anchor"
+            ],
+            "properties": {
+              "body": {
+                "$ref": "#/$defs/id"
+              },
+              "anchor": {
+                "type": "string",
+                "maxLength": 60
+              }
+            },
+            "additionalProperties": false
+          },
+          "evidence": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "driver": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "body",
+            "anchor",
+            "mode",
+            "min",
+            "max",
+            "axisDeg"
+          ],
+          "properties": {
+            "body": {
+              "$ref": "#/$defs/id"
+            },
+            "anchor": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "mode": {
+              "enum": [
+                "rotary",
+                "linear"
+              ]
+            },
+            "min": {
+              "type": "number",
+              "minimum": -360,
+              "maximum": 5000
+            },
+            "max": {
+              "type": "number",
+              "minimum": -360,
+              "maximum": 5000
+            },
+            "axisDeg": {
+              "type": "number",
+              "minimum": -360,
+              "maximum": 360
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "unknowns": {
+      "type": "array",
+      "maxItems": 24,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 400
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,59}$"
+    },
+    "point": {
+      "type": "object",
+      "required": [
+        "x",
+        "y"
+      ],
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 8192
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 8192
+        }
+      },
+      "additionalProperties": false
+    },
+    "body": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "type",
+        "fixed",
+        "points",
+        "width",
+        "anchors"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "type": {
+          "enum": [
+            "ground",
+            "link",
+            "panel",
+            "slot",
+            "rail"
+          ]
+        },
+        "fixed": {
+          "type": "boolean"
+        },
+        "attachedTo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 60
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 1000
+        },
+        "points": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/point"
+          }
+        },
+        "outline": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/point"
+          }
+        },
+        "anchors": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "x",
+              "y",
+              "radius"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 8192
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 8192
+              },
+              "radius": {
+                "type": "number",
+                "minimum": 0.1,
+                "maximum": 500
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

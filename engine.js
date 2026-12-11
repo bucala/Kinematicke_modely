@@ -1164,6 +1164,7 @@
   }
 
   function validateProject(input) {
+    input=projects.get(input?.kind)?.migrate?.(input)||input;
     if (!input || typeof input !== 'object' || input.version !== 1 || !KINDS.includes(input.kind)) throw new Error('Nepodporovaný formát projektu. Očakáva sa projekt Kinematika vo verzii 1.');
     if (!Array.isArray(input.elements) || input.elements.length > 120 || !Array.isArray(input.connections) || input.connections.length > 240) throw new Error('Neplatná štruktúra alebo príliš veľký projekt.');
     const number = (value, fallback, min = -5000, max = 5000) => {
@@ -1257,7 +1258,8 @@
       crank: { 'frame-1': 'frame', 'input-1': 'input', 'coupler-1': 'coupler', 'rail-1': 'rail', 'piston-1': 'piston' },
       custom: {},
     }[input.kind];
-    for (const e of elements) if (e.primary) { e.role = primaryRoles[e.id]; e.locked = true; }
+    const primaryAttachments=definition?.attachments?.(p)||{};
+    for (const e of elements) if (e.primary) { e.role = primaryRoles[e.id]; e.locked = definition?.locks?.[e.id]??true;if(primaryAttachments[e.id])Object.assign(e,primaryAttachments[e.id]); }
     const validPoint = (e, key) => pointKeys(e).includes(key) || (key === 'curve' && ['slot', 'rail', 'cam'].includes(e.type));
     const reference = (r, allowWorld = false) => {
       if (allowWorld && r && !r.elementId) return vector(r);
@@ -1269,7 +1271,7 @@
       if(e.rigidAssemblyId){const hosts=elements.filter(v=>v.rigidAssemblyId===e.rigidAssemblyId&&!v.rigidOriginal),host=hosts[0];if(hosts.length!==1||host.parentId||(e.rigidOriginal&&e.parentId!==host.id))throw new Error('Pevnej zostave chýba platné nosné teleso.');}
       if (e.parentId) {
         const parent = elements.find((v) => v.id === e.parentId);
-        if (!parent || e.primary || isElastic(e) || isElastic(parent) || !validPoint(parent, e.parentPoint)) throw new Error('Neplatné pevné pripojenie k nosnému telesu.');
+        if (!parent || e.primary&&!primaryAttachments[e.id] || isElastic(e) || isElastic(parent) || !validPoint(parent, e.parentPoint)) throw new Error('Neplatné pevné pripojenie k nosnému telesu.');
         const seen = new Set([e.id]);
         let current = parent;
         while (current) {

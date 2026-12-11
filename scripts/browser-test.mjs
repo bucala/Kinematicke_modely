@@ -65,6 +65,14 @@ try {
   const coverId = await cover.view.evaluate(() => state.project.id);
   const coverCycle = await cover.view.evaluate(() => [0,25,55,75,100].every(q => { setMotion(q); return !state.result.blocked && state.result.guideErrors.pin < .001; }));
   check('Kryt displeja prejde obe fázy a ponechá čap v drážke', coverCycle && await cover.view.locator('#motion-unit').innerText() === '%');
+  const coverTopology=await cover.view.evaluate(()=>{const a=Kinematics.solve(state.project,0),b=Kinematics.solve(state.project,55);return JSON.stringify(a.poses['cover-slot'].path)===JSON.stringify(b.poses['cover-slot'].path)&&Kinematics.distance(a.poses['cover-pin'].a,b.poses['cover-pin'].a)>200&&state.project.elements.find(e=>e.id==='cover-pin').parentId==='display-cover';});
+  check('Kryt má pevnú kulisu a pohyblivý čap pevne na kryte',coverTopology);
+  const coverDrag=await cover.view.evaluate(()=>{const m=document.querySelector('#mechanism-canvas').getScreenCTM(),screen=v=>({x:v.x*m.a+v.y*m.c+m.e,y:v.x*m.b+v.y*m.d+m.f});return {from:screen(state.result.poses['cover-pin'].a),to:screen(state.profile.at(.6))};});
+  await cover.view.mouse.move(coverDrag.from.x,coverDrag.from.y);await cover.view.mouse.down();await cover.view.mouse.move(coverDrag.to.x,coverDrag.to.y,{steps:8});await cover.view.mouse.up();
+  check('Skutočné ťahanie čapu pohybuje krytom v pevnej kulise',await cover.view.evaluate(()=>Kinematics.distance(state.result.poses['cover-pin'].a,state.profile.at(.6))<1 && state.result.guideErrors.mount<.001));
+  const coverTurn=await cover.view.evaluate(()=>{const m=document.querySelector('#mechanism-canvas').getScreenCTM(),screen=v=>({x:v.x*m.a+v.y*m.c+m.e,y:v.x*m.b+v.y*m.d+m.f}),pin=state.result.poses['cover-pin'].a,tip=state.result.poses['display-cover'].b;return {from:screen(tip),to:screen({x:pin.x,y:pin.y-Kinematics.distance(pin,tip)}),pin};});
+  await cover.view.mouse.move(coverTurn.from.x,coverTurn.from.y);await cover.view.mouse.down();await cover.view.mouse.move(coverTurn.to.x,coverTurn.to.y,{steps:8});await cover.view.mouse.up();
+  check('Skutočné ťahanie krytu ho otáča okolo pripojeného čapu',await cover.view.evaluate(pin=>Math.abs(state.result.angle-90)<1 && Kinematics.distance(state.result.poses['cover-pin'].a,pin)<.001,coverTurn.pin));
   await cover.view.locator('[data-action="play"]').click(); await cover.view.waitForTimeout(300);
   check('Kryt displeja sa prehráva skutočným tlačidlom', await cover.view.evaluate(() => state.motion !== 100));
   await cover.view.locator('[data-action="play"]').click();
@@ -78,6 +86,36 @@ try {
   await cover.view.setViewportSize({width:390,height:844});await cover.view.waitForTimeout(250);
   check('Kryt displeja na mobile bez chyby a vodorovného posunu', !cover.errors.length && await cover.view.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await cover.view.close();
+
+  const ai = await page(`${origin}/`);
+  await ai.view.waitForSelector('#workspace');
+  await ai.view.locator('[data-action="projects"]').click();
+  await ai.view.locator('#modal [data-action="magic-import"]').click();
+  const aiPNG=await ai.view.evaluate(()=>{const c=document.createElement('canvas');c.width=1000;c.height=600;const g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,1000,600);g.strokeStyle='#555';g.lineWidth=12;g.beginPath();g.moveTo(100,300);g.lineTo(800,300);g.stroke();g.strokeStyle='#bd752d';g.beginPath();g.moveTo(250,300);g.lineTo(650,150);g.stroke();return c.toDataURL('image/png').split(',')[1];});
+  await ai.view.locator('#magic-image-file').setInputFiles({name:'source.png',mimeType:'image/png',buffer:Buffer.from(aiPNG,'base64')});
+  await ai.view.waitForFunction(()=>state.magic?.image?.width===1000);
+  await ai.view.locator('#magic-wizard [data-action="magic-ai"]').click();
+  await ai.view.locator('#ai-notes').fill('Pevný rám, pohyblivé rameno.');
+  await ai.view.locator('#magic-ai-prompt-form button').click();
+  check('Generátor promptov používa pôvodné pixely a poznámky používateľa', /1000 × 600/.test(await ai.view.locator('#ai-prompt').inputValue()) && /Pevný rám, pohyblivé rameno/.test(await ai.view.locator('#ai-prompt').inputValue()));
+  const aiBefore=await ai.view.evaluate(()=>JSON.stringify(state.project));
+  await ai.view.locator('#ai-response').fill('{"format":"wrong"}');await ai.view.locator('#magic-ai-response-form button:not([type])').click();
+  check('Neplatná odpoveď AI nemení projekt', await ai.view.locator('#ai-error').innerText()!=='' && await ai.view.evaluate(()=>JSON.stringify(state.project))===aiBefore);
+  const aiJSON=await ai.view.evaluate(()=>JSON.stringify(KinmoMagicAI.example()));
+  await ai.view.locator('#magic-ai-file').setInputFiles({name:'navrh.json',mimeType:'application/json',buffer:Buffer.from(aiJSON)});await ai.view.waitForFunction(()=>document.querySelector('#ai-response').value.includes('KINMO-MAGIC'));
+  await ai.view.locator('#magic-ai-response-form button:not([type])').click();await ai.view.waitForSelector('#magic-ai-review-form');
+  check('AI návrh má náhľad a vyžaduje samostatný výber väzieb aj pohonu', await ai.view.locator('#magic-ai-review-form svg image').count()===1 && await ai.view.locator('#magic-ai-review-form [name="joint"]:checked').count()===0 && await ai.view.locator('#magic-ai-review-form [name="driver"]:checked').count()===0 && await ai.view.evaluate(()=>JSON.stringify(state.project))===aiBefore);
+  await ai.view.locator('#magic-ai-review-form [name="joint"]').check();await ai.view.locator('#magic-ai-review-form [name="driver"]').check();await ai.view.locator('#magic-ai-review-form [name="confirmed"]').check();await ai.view.locator('[data-action="magic-ai-test"]').click();
+  check('AI návrh overí skutočný pohyb cez potvrdený čap', /31/.test(await ai.view.locator('#ai-review-status').innerText()) && await ai.view.locator('#ai-review-error').innerText()==='');
+  const aiMissing=await ai.view.evaluate(()=>{const found=[];const w=document.createTreeWalker(document.querySelector('#modal'),NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())if(!n.parentElement.closest('textarea,[data-i18n-user],script,style'))for(const lang of ['en','de'])if(KinmoI18n.missing(n.nodeValue,lang).some(t=>/\p{Ll}/u.test(t)))found.push(lang+': '+n.nodeValue.trim());return [...new Set(found)];});
+  check('Kontrola AI má preložené ovládanie EN/DE',!aiMissing.length,aiMissing.join(' | '));
+  await ai.view.locator('#magic-ai-review-form button:not([type])').click();
+  check('AI návrh vloží skutočné pripojené kotvy a zvolené väzby', await ai.view.evaluate(()=>state.magic.step===4 && state.magic.scale.distance===300 && state.project.connections.length===1 && state.project.elements.filter(e=>e.drive).length===1 && state.project.elements.filter(e=>e.type==='node').every(e=>e.parentId)));
+  await ai.view.locator('[data-action="undo"]').click();const aiUndone=await ai.view.evaluate(()=>state.project.elements.length===0 && state.magic.scale===null);await ai.view.locator('[data-action="redo"]').click();
+  check('AI import má jeden krok Späť a Znova vrátane mierky',aiUndone && await ai.view.evaluate(()=>state.project.connections.length===1 && state.magic.scale.distance===300));
+  await ai.view.setViewportSize({width:390,height:844});await ai.view.locator('#magic-wizard [data-action="magic-ai"]').click();
+  check('Generátor promptov sa zmestí na mobil a nemá chyby stránky',!ai.errors.length && await ai.view.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await ai.view.close();
 
   // Context menus: one short menu per entity type, no duplicates or dead items, every item runs, every label translated.
   const menus = await page(`${origin}/`);

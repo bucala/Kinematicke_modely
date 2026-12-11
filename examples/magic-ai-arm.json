@@ -1,0 +1,100 @@
+{
+  "format": "KINMO-MAGIC",
+  "version": 1,
+  "name": "Rameno s pevným čapom",
+  "image": {
+    "width": 1000,
+    "height": 600
+  },
+  "calibration": {
+    "a": {
+      "x": 100,
+      "y": 300
+    },
+    "b": {
+      "x": 800,
+      "y": 300
+    },
+    "distance": 300,
+    "axis": "distance"
+  },
+  "bodies": [
+    {
+      "id": "frame",
+      "name": "Pevný rám",
+      "type": "ground",
+      "fixed": true,
+      "points": [
+        {
+          "x": 100,
+          "y": 300
+        },
+        {
+          "x": 800,
+          "y": 300
+        }
+      ],
+      "width": 12,
+      "anchors": [
+        {
+          "id": "pivot",
+          "x": 250,
+          "y": 300,
+          "radius": 5
+        }
+      ]
+    },
+    {
+      "id": "arm",
+      "name": "Pohyblivé rameno",
+      "type": "panel",
+      "fixed": false,
+      "points": [
+        {
+          "x": 250,
+          "y": 300
+        },
+        {
+          "x": 650,
+          "y": 150
+        }
+      ],
+      "width": 10,
+      "anchors": [
+        {
+          "id": "pivot",
+          "x": 250,
+          "y": 300,
+          "radius": 5
+        }
+      ]
+    }
+  ],
+  "joints": [
+    {
+      "id": "hinge",
+      "name": "Otočné uloženie",
+      "type": "revolute",
+      "a": {
+        "body": "frame",
+        "anchor": "pivot"
+      },
+      "b": {
+        "body": "arm",
+        "anchor": "pivot"
+      },
+      "evidence": "Spoločný čap viditeľný na obrázku."
+    }
+  ],
+  "driver": {
+    "body": "arm",
+    "anchor": "pivot",
+    "mode": "rotary",
+    "min": 0,
+    "max": 60,
+    "axisDeg": 0
+  },
+  "unknowns": [
+    "Príklad formátu; tieto telesá a rozmery nenahrádzajú analýzu vášho obrázka."
+  ]
+}

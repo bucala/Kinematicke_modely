@@ -31,7 +31,7 @@
   };
   function parameterRows(project) {
     const keys = project.kind === 'panel-cover'?Object.keys(global.PanelCover.defaults):project.kind === 'double-drawer' ? Object.keys(global.DoubleDrawer.defaults) : parameterKeys[project.kind] || [];
-    return keys.map((key) => {
+    return keys.filter(key=>key!=='modelVersion').map((key) => {
       const value = project.parameters[key], unit = /angle|rotation/i.test(key) ? '°' : ['curveKind', 'smoothness','openingOrder'].includes(key) ? '' : project.kind==='panel-cover'&&['travelMin','travelMax','turnStart'].includes(key)?'%':'mm';
       return [`${project.kind==='panel-cover'&&key==='panelLength'?'Dĺžka krytu':project.kind==='panel-cover'&&key==='turnStart'?'Hranica fáz':parameterLabels[key] || key}${unit ? ` (${unit})` : ''}`, key==='openingOrder'?({'slide-turn':'Vysunúť → preklopiť','turn-slide':'Preklopiť → zasunúť pod panel'})[value]:typeof value === 'number' ? fmt(value, 3) : String(value)];
     });

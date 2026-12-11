@@ -71,7 +71,7 @@
   async function loadImage(file) {
     validateFile(file);
     const bytes = new Uint8Array(await file.arrayBuffer()), metadata = imageMetadata(bytes, file.type);
-    const image = new global.Image(), url = global.URL.createObjectURL(new Blob([bytes], { type: metadata.type }));
+    const sourceBlob=new Blob([bytes],{type:metadata.type}),image=new global.Image(),url=global.URL.createObjectURL(sourceBlob);
     try {
       await new Promise((resolve, reject) => {
         const finish = (error) => { global.clearTimeout(timer); image.onload = null; image.onerror = null; if (error) reject(error); else resolve(); };
@@ -83,7 +83,7 @@
         image.src = url;
       });
       const portable = global.document?.createElement ? portableRaster(image) : null;
-      return { ...(portable ? { dataURL: portable } : {}), url, width: image.naturalWidth, height: image.naturalHeight, type: metadata.type, name: String(file.name || 'Obrázok').slice(0, 120) };
+      return { ...(portable ? { dataURL: portable } : {}), sourceBlob, url, width: image.naturalWidth, height: image.naturalHeight, type: metadata.type, name: String(file.name || 'Obrázok').slice(0, 120) };
     } catch (error) {
       image.src = ''; global.URL.revokeObjectURL(url); throw error;
     }

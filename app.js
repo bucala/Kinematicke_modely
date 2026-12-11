@@ -256,7 +256,7 @@
   function solveCurrent() {
     return state.mode === 'edit'
       ? E.design(state.project, state.motion, { profile: state.profile })
-      : K.solve(state.project, state.motion, { maxPasses: state.drag ? DRAG_PASSES : undefined, profile: state.profile, collisions: state.collisions, elasticPositions: P.elasticPositions(state.dynamic), bodyPositions: { ...P.bodyPositions(state.dynamic), ...state.guidePositions },softContact:state.project.connections.some(j=>j.contact?.enabled),strokeTolerance:state.project.simulation.softStops?2:0 });
+      : K.solve(state.project, state.motion, { maxPasses: state.drag ? DRAG_PASSES : undefined, profile: state.profile, coverPose:isPanelCover()?state.coverPose:null, collisions: state.collisions, elasticPositions: P.elasticPositions(state.dynamic), bodyPositions: { ...P.bodyPositions(state.dynamic), ...state.guidePositions },softContact:state.project.connections.some(j=>j.contact?.enabled),strokeTolerance:state.project.simulation.softStops?2:0 });
   }
 
   function prepareForces(notify = false, returning = false) {
@@ -298,7 +298,7 @@
 
   function makeEditable() {
     try {
-      const project = E.editableCopy(state.project, state.motion);
+      const project = E.editableCopy(state.project, state.motion, {result:state.result});
       if (!saveProject(true)) state.dirty = true;
       replaceProject(project);
     } catch (error) { toast(error.message, true); }
@@ -461,6 +461,11 @@
     'detect-merge': () => { const m = state.magic; try { const next = WF.mergeCandidates(m.detectCandidates, m.detectCandidates.filter((c) => c.selected).map((c) => c.id)); pushDetectionHistory(); m.detectCandidates = next; m.detectEditId = next.at(-1).id; m.tool = 'detect-edit'; renderMagicImport(); renderScene(); } catch (error) { toast(error.message, true); } },
     'detect-delete': (el) => { const m = state.magic; pushDetectionHistory(); m.detectCandidates = m.detectCandidates.filter((c) => c.id !== el.dataset.id); renderMagicImport(); renderScene(); },
     'detect-hole': (el) => { const m = state.magic, c = m.detectCandidates.find((c) => c.id === el.dataset.id); pushDetectionHistory(); if (el.dataset.role === 'pin') { c.type = 'bearing'; c.selected = true; c.featureRole = 'pin'; } else { const host = m.detectCandidates.find((v) => v.id === m.detectEditId && v.points.length > 1); if (!host) { toast('Najskôr vyberte Upraviť na telese, ku ktorému otvor patrí.', true); return; } host.anchors ||= []; if (host.anchors.length >= 24) { toast('Najviac 24 montážnych bodov.', true); return; } host.anchors.push({ ...c.points[0], radius: c.radius }); host.useAnchors = true; c.selected = false; c.featureRole = 'hole'; } renderMagicImport(); renderScene(); },
+    'magic-ai': magicAIModal,
+    'magic-ai-copy': copyMagicPrompt,
+    'magic-ai-download':()=>download('kinematika-prompt.txt',$('#ai-prompt').value,'text/plain;charset=utf-8'),
+    'magic-ai-image': downloadMagicAIImage,
+    'magic-ai-test': testMagicAI,
     'magic-detect': () => runMagicDetection(),
     'magic-detect-reset': () => { $('#modal').close(); runMagicDetection(true); },
     'magic-detection-region': () => selectMagicDetectionRegion(),
@@ -528,7 +533,8 @@
     'compare-revisions': () => { try { comparisonModal(); } catch (error) { toast(error.message, true); } },
     'delete-record': (el) => { try { deleteRecordModal(el.dataset.kind, el.dataset.id); } catch (error) { toast(error.message, true); } },
     'confirm-record-delete': () => { try { confirmRecordDelete(); } catch (error) { toast(error.message, true); } },
-    'load-panel-cover':()=>replaceProject(PC.create(),{workspace:{...X.preferences(state),mode:'simulate',timelineVisible:true}}),
+    'load-panel-cover':()=>{state.coverPose=null;replaceProject(PC.create(),{workspace:{...X.preferences(state),mode:'simulate',timelineVisible:true,ghosts:false,trace:false}});},
+    'panel-cover-sequence':()=>setMotion(state.motion),
     'panel-cover-info':panelCoverInfoModal,
     'panel-cover-settings':panelCoverSettings,
     'duplicate-panel-cover':()=>duplicateProject(null,'panel-cover'),

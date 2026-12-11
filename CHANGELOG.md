@@ -1,5 +1,12 @@
 # História zmien
 
+## 2.7.0 · 2026-12-11: funkčné celky krytu a AI cyklus Magic importu
+
+- Opravené vlastníctvo kulisy: nepohyblivý plech s drážkou J, pohyblivý kryt a čap pripojený ku krytu. Skutočné ťahanie čapu a otáčanie krytu, dva ručné vstupy, geometricky verná voľná kópia a prevod starších pripravených projektov bez straty ID/rozmerov/vlastných prvkov.
+- Analýza krytu rozlišuje dve ručné súradnice a kontrolu geometrie od nezávislého overenia mobility či síl. Základné rozmery sú oddelené od podrobností vedenia.
+- Lokálny Generátor promptov v Magic importe: obraz, kalibrácia, poznámky a kandidáti → prompt pre externú AI → KINMO-MAGIC 1 JSON → náhľad → potvrdenie rolí a spojov → skúška pohybu → vloženie. Podporuje súbor aj vložený text, bezpečné odmietnutie chybných údajov a jeden krok Späť/Znova vrátane mierky.
+- Zdokumentovaná analýza ôsmich pracovných krokov aplikácie s aktuálnymi snímkami a prioritami P0–P2. Formát AI má JSON Schema, platný príklad a návod.
+
 ## 2.6.0 · 2026-12-11: kryt displeja ovládacieho panelu
 
 - Nový samostatný pripravený model podľa troch dodaných CAD pohľadov, dostupný vedľa dvojito sklopeného šuflíka. Kryt s pevnou drážkou J sleduje čap na nepohyblivom paneli a preklopí sa o 180°. Tri hlavné polohy, prehrávanie a časová os otvorenia 0–100 %.
