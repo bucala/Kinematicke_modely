@@ -15,6 +15,27 @@ Slovenské webové štúdio na tvorbu, analýzu a simuláciu rovinných mechaniz
 
 > Kinematika a odhadová dynamika jedného pohonu, nie pevnostný výpočet ani výrobný výkres. Pred použitím návrhu si prečítajte [hranice simulácie](#limits).
 
+## 2.9.0 · pripravené v PR: tvarové telesá a kontextové ovládanie
+
+![Tvarové teleso s pevne pripojenou dráhou v skutočnej aplikácii](docs/shape-body.png)
+
+- **Tvarové teleso** v knižnici: kliknite na 3–64 vrcholov ľubovoľného jednoduchého obrysu vrátane konkávnych tvarov. Prvý bod alebo Enter uzavrie obrys; Backspace/Ctrl+Z vráti vrchol, Escape zruší rozpracované kreslenie. Shift kreslí v krokoch 45°. Pravé tlačidlo ponúka dokončenie a zrušenie. Celé vytvorenie má jeden krok Späť. Uzavretý obrys sa dá meniť vrcholmi aj číselne; jeho montážne body A/B/C zostávajú samostatné.
+- **Teleso + dráha:** vyberte ich cez Shift+klik a použite **Pripojiť dráhu k telesu**. Dráha zachová svetovú polohu, dostane nové nosné teleso a stane sa členom pevnej zostavy; pôvodný stojan zostane na mieste. Ťahanie samotnej dráhy posunie celý celok. **Rozpojiť zostavu** zachová zobrazenú polohu a obnoví samostatné diely.
+- **Dve a viac telies:** **Spojiť napevno** podporuje pohyblivú zostavu s výslovným uvoľnením zámkov. Vonkajšie kĺby a ukotvené body sa nevymažú. Rozpojenie obnoví pôvodné zámky aj vnútorné väzby. Kulisa sa pri voľných dieloch už nevolí prednostne ako statický nosič.
+- **Pravé tlačidlo:** obrysy a vrcholy, transformácie, pevné zostavy, hlavička, knižnica, uložené projekty, vlastnosti, prehrávanie, profil a analýza. Textové polia si ponechávajú bežnú ponuku pre kopírovanie/vloženie. Ponuky panelov sú dostupné aj cez Shift+F10.
+
+| Kombinácia | Akcia |
+|---|---|
+| Ctrl + klik | Prepínanie prekrytých entít |
+| Shift + klik | Pridanie/odobratie z výberu |
+| Ctrl + Shift + ľavé ťahanie | Otočenie telesa alebo celej pevnej zostavy okolo montážneho bodu A alebo zvoleného pivotu |
+| Shift + pravý klik na plátne | Ponuka pracovnej plochy aj nad telesom |
+| Ctrl + pravý klik na členovi zostavy | Ponuka nosného telesa |
+| Ctrl + koliesko / Shift + koliesko | Zoom / vodorovný posun |
+| Pravé ťahanie / Space + ľavé ťahanie | Posun plátna |
+
+Tvarové teleso používa existujúcu mechaniku tuhého panela s príznakom `shapeBody` a lokálnym obrysom, takže zostáva kompatibilné s natívnym formátom KINMO 2, montážami, pohonmi a CAD exportom. Neuzavretý návrh sa neukladá ako hotová geometria. Tvar s dierami a samopriečniky nie sú podporované. Vydanie 2.9.0 sa týmto PR ešte nenasadzuje do produkcie.
+
 ## 2.8.0: mechanická kontrola, uloženie a začiatok práce
 
 [Stiahnuť aplikáciu 2.8.0 (ZIP)](https://kinematicke-modely.marcel-bucala.workers.dev/downloads/Kinematika-Studio-2.8.0.zip) · [Stiahnuť model krytu 2.8.0 (ZIP)](https://kinematicke-modely.marcel-bucala.workers.dev/downloads/Zakrytovanie-displeja-2.8.0.zip)

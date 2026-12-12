@@ -55,6 +55,7 @@
   }
   function canvasMenu() {
     return [
+      { id: 'add-shape', label: 'Nakresliť tvarové teleso…' },
       { id: 'add-node', label: 'Pridať voľný uzol' }, { id: 'add-ground', label: 'Pridať pevný bod (Ground)' },
       { id: 'add-guide', label: 'Pridať lineárne vedenie' }, { separator: true },
       { label: 'Vložiť podzostavu', items: [{ id: 'assembly-fourbar', label: 'Štvorkĺb' }, { id: 'assembly-crank', label: 'Kľuka s piestom' }] },
@@ -103,7 +104,11 @@
   }
   function pathMenu(t) {
     const e = t.element, slot = e.type === 'slot';
+    if(selectedBodyCount(t)>1)return selectionMenu(t);
     return [
+      e.parentId&&!e.rigidAssemblyId?{id:'unmount-guide',label:'Odpojiť dráhu od nosného telesa'}:null,
+      e.rigidAssemblyId?{id:'select-assembly',label:'Vybrať celú pevnú zostavu'}:null,
+      e.rigidAssemblyId?{id:'unbind-rigid',label:'Rozpojiť zostavu'}:null,
       slot && e.curveKind !== 'arc' && e.controls.length < (e.curveKind === 'polyline' ? 1001 : 32) ? { id: 'curve-add-control', label: 'Pridať riadiaci bod tu' } : null,
       slot ? { id: 'curve-semicircle', label: e.curveSemicircle ? 'Polkruh · upraviť R a stranu…' : 'Previesť dráhu na polkruh s R…' } : null,
       slot ? { id: 'edit-path', label: 'Upraviť body vodiacej dráhy…' } : null,
@@ -144,7 +149,7 @@
     if (e.type === 'rail') return e.parentId ? [] : [{ id: 'rail-motion', label: e.movingRail ? 'Pohyblivý vozík, pevné vedenie' : 'Pohyblivé vedenie, pevný vozík' }];
     if (K.isElastic(e)) return [{ id: 'elastic-fit', label: 'Prispôsobiť pracovný rozsah montáži' }];
     if (e.type === 'link') return [!e.outline?.length ? { id: 'split', label: 'Rozdeliť rameno v polovici' } : null, { id: 'poi', label: 'Pridať bod záujmu (POI) a dráhu' }];
-    if (e.type === 'panel') return [{ id: 'poi', label: 'Pridať bod záujmu (POI) a dráhu' }];
+    if (e.type === 'panel') return [{label:'Obrys telesa',items:[{id:'edit-outline',label:'Upraviť vrcholy obrysu…'},...(!e.locked&&e.outline.length<64?[{id:'outline-insert',label:'Vložiť vrchol na najbližšiu hranu'}]:[])]},{ id: 'poi', label: 'Pridať bod záujmu (POI) a dráhu' }];
     return [];
   }
   function bodyMenu(t) {
@@ -160,7 +165,7 @@
       { id: 'inspect', label: K.isElastic(e) ? 'Rozmery, sila a tlmenie…' : 'Vlastnosti prvku…' },
       W.thickness(e) ? { id: 'thickness', label: 'Hrúbka / priemer…' } : null,
       fixable ? { id: 'fix-body', label: e.locked || e.type === 'ground' ? 'Uvoľniť celé teleso' : 'Ukotviť celé teleso' } : null,
-      { label: 'Poloha a poradie zobrazenia', items: [{ id: 'coordinates', label: 'Súradnice začiatku A…' }, { id: 'stack-front', label: 'Navrch', shortcut: 'Ctrl+Shift+]' }, { id: 'stack-forward', label: 'O úroveň dopredu', shortcut: 'Ctrl+]' }, { id: 'stack-backward', label: 'O úroveň dozadu', shortcut: 'Ctrl+[' }, { id: 'stack-back', label: 'Naspodok', shortcut: 'Ctrl+Shift+[' }] },
+      { label: 'Poloha a poradie zobrazenia', items: [{id:'transform-move',label:'Presunúť výber číselne…'},{id:'transform-rotate',label:'Otočiť výber…',shortcut:'Ctrl+Shift+ťahanie'},{ id: 'coordinates', label: 'Súradnice začiatku A…' }, { id: 'stack-front', label: 'Navrch', shortcut: 'Ctrl+Shift+]' }, { id: 'stack-forward', label: 'O úroveň dopredu', shortcut: 'Ctrl+]' }, { id: 'stack-backward', label: 'O úroveň dozadu', shortcut: 'Ctrl+[' }, { id: 'stack-back', label: 'Naspodok', shortcut: 'Ctrl+Shift+[' }] },
       e.rigidAssemblyId ? { id: 'select-assembly', label: 'Vybrať celú pevnú zostavu' } : null,
       e.rigidAssemblyId ? { id: 'unbind-rigid', label: 'Rozpojiť zostavu' } : null,
       joints.length ? { label: `Väzby člena a jeho bodov (${joints.length})`, items: joints.map((j) => ({ id: `pick:${I.jointKey(j.id)}`, label: `${j.name} · ${E.constraintNames[j.type] || j.type}` })) } : null,
@@ -172,9 +177,12 @@
   // Several selected bodies: actions for the group, not for the body under the cursor.
   function selectionMenu(t) {
     const keys = contextDeleteKeys(t), rigid = t.element.rigidAssemblyId;
+    const pair=globalThis.KinmoShapeBody.guidePair(state.project,state.selectedElementIds);
     return [
-      { id: 'bind-rigid', label: 'Spojiť do pevnej zostavy' },
+      pair?{id:'mount-guide',label:'Pevne pripojiť dráhu k telesu'}:null,
+      !I.rigidMembers(state.project,state.selectedElementIds).some(id=>state.project.elements.find(e=>e.id===id)?.rigidAssemblyId)?{ id: 'bind-rigid', label: 'Spojiť do pevnej zostavy' }:null,
       rigid ? { id: 'unbind-rigid', label: 'Rozpojiť zostavu' } : null,
+      {label:'Transformovať výber',items:[{id:'transform-move',label:'Presunúť výber číselne…'},{id:'transform-rotate',label:'Otočiť výber…',shortcut:'Ctrl+Shift+ťahanie'}]},
       { id: 'isolate', label: 'Izolovať výber' },
       { id: 'save-library', label: 'Uložiť výber do knižnice…' },
       { separator: true },

@@ -371,6 +371,7 @@
       if(state.dynamic?.contacts?.length)content+=`<g data-editor-overlay="contact-state" pointer-events="none">${state.dynamic.contacts.map(c=>`<text x="${c.b.x+12/scale}" y="${c.b.y-12/scale}" class="handle-value" font-size="${11/scale}">${c.detached?'Odtrhnutý valček':`Kontakt ${fmt(c.force,1)} N`} · vôľa ${fmt(c.gap,2)} mm</text>`).join('')}</g>`;
       content += manipulationSVG(scale) + freedomSVG(scale) + trialSVG(scale) + liveDimensionSVG(scale) + elasticStatusSVG(scale);
       content += smartSnapSVG(scale);
+      content += shapeDraftSVG(scale);
       content += magicDrawingSVG(scale);
       content += magicDetectionSVG(scale) + detectionEditSVG(scale);
     }
@@ -380,7 +381,7 @@
 
   function renderScene() {
     const svg = $('#mechanism-canvas');
-    const start=$('#editor-start');if(start)start.hidden=!!state.magic||state.project.elements.length>0||!!state.analysis;
+    const start=$('#editor-start');if(start)start.hidden=!!state.shapeDraft||!!state.magic||state.project.elements.length>0||!!state.analysis;
     if (!svg || !state.view || !state.result) return;
     if (state.magic && state.magic.step <= 2) { renderMagicReference(); return; }
     commitSceneView(svg);
@@ -392,7 +393,7 @@
     svg.classList.toggle('magic-point-mode', state.tool === 'magic-draw');
     const chunks = sceneMarkup(result, { diagnostics: state.diagnosticRows, chunks: true }), content = chunks.join('');
     patchScene(svg, chunks);
-    renderWorkflowTools();
+    renderShapeTools();renderWorkflowTools();
     renderDiagnostics(); renderSnapChoices(); renderPlacementTools(); renderBindingTools(); renderModelChecks();
     updateSelectionSummary();
     latestSVG = content;

@@ -1,5 +1,12 @@
 # História zmien
 
+## 2.9.0 · pripravené v PR: tvarové telesá a pevné dráhy
+
+- Nová položka Tvarové teleso: bodové kreslenie uzavretého obrysu s náhľadom, krokom 45°, dokončením cez Enter/prvý bod, lokálnym vrátením bodu a zrušením bez zásahu do projektu. Validácia 3–64 vrcholov, editácia obrysu a vloženie vrcholu cez pravé tlačidlo; natívny/CAD prenos využíva existujúce tuhé panely.
+- Priame pevné pripojenie dráhy k telesu v aktuálnej polohe bez prevzatia pôvodného stojana. Opravený výber nosiča pri zoskupení voľného telesa s kulisou; voliteľné uvoľnenie zámkov a ich obnova po rozpojení. Vonkajšie väzby zostávajú aktívne.
+- Ctrl+Shift+ťahanie otáča celú zostavu; Ctrl+klik a Shift+klik zachovávajú prepínanie a viacnásobný výber. Shift/Ctrl+pravý klik sprístupňuje pracovnú plochu alebo nosič. Kontextové ponuky pribudli do hlavičky, knižnice, uložených projektov, inšpektora, prehrávania, profilu a analýzy; natívna práca s textom zostáva dostupná.
+- Rozšírený prehľad skratiek, lokalizácia EN/DE a regresie skutočným ukazovateľom pre kreslenie, pohyb, otočenie a rozpojenie.
+
 ## 2.8.0 · 2026-12-12: spoločná mechanická kontrola a potvrdené ukladanie
 
 - Jednotný geometrický graf pre šablóny a vlastné projekty. Nezávislá kontrola tuhosti, pevných montáží a spojov v celom cykle; numerické voľnosti z fyzických väzieb aj v HTML/PDF reporte. Kľukový model dopĺňa explicitnú dráhu vedenia. Šuflík priznáva jednu neurčenú súradnicu opory, kryt dva ručné vstupy.

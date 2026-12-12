@@ -1229,6 +1229,8 @@
       normalized.group = text(e.group,'',60); normalized.plane = number(e.plane,0,-20,20); normalized.guideFriction=number(e.guideFriction,0,0,10000);
       if (e.outline != null && (!Array.isArray(e.outline) || (e.outline.length && e.outline.length < 3) || e.outline.length > 64)) throw new Error('Obrys telesa musí mať 3 až 64 vrcholov.');
       normalized.outline = (e.outline || []).map(vector);
+      if(e.shapeBody){if(e.type!=='panel')throw new Error('Tvarové teleso musí byť tuhý panel.');validateOutline(normalized.outline);normalized.shapeBody=true;}
+      if(e.rigidRootOriginal)normalized.rigidRootOriginal={locked:!!e.rigidRootOriginal.locked};
       for (const key of ['restLength', 'minLength', 'maxLength', 'diameter', 'rodDiameter', 'wireDiameter']) normalized[key] = number(e[key], base[key], key === 'wireDiameter' ? 0.01 : 0.1, 5000);
       for (const key of ['force', 'stiffness', 'preload', 'damping']) normalized[key] = number(e[key], base[key], 0, 1000000);
       normalized.actuatorMode = e.actuatorMode === 'damper' ? 'damper' : 'gas'; normalized.tipMass = number(e.tipMass, .1, .001, 1000);
@@ -1268,6 +1270,7 @@
       return { elementId: e.id, point: r.point };
     };
     for (const e of elements) {
+      if(e.rigidRootOriginal&&(!e.rigidAssemblyId||e.rigidOriginal))throw new Error('Neplatné pôvodné uloženie nosného telesa.');
       if(e.rigidAssemblyId){const hosts=elements.filter(v=>v.rigidAssemblyId===e.rigidAssemblyId&&!v.rigidOriginal),host=hosts[0];if(hosts.length!==1||host.parentId||(e.rigidOriginal&&e.parentId!==host.id))throw new Error('Pevnej zostave chýba platné nosné teleso.');}
       if (e.parentId) {
         const parent = elements.find((v) => v.id === e.parentId);

@@ -533,20 +533,22 @@
     const ids = keys.map(key => target(project,key)).flatMap(t => t?.elementId ? [t.elementId] : t?.joint ? [t.joint.a.elementId,t.joint.b.elementId] : []);
     return [...new Set(ids.map(id => root(project,project.elements.find(e=>e.id===id))?.id).filter(Boolean))];
   }
-  function bindRigid(project, keys, name = 'Pevná zostava', result = poseOf(project)) {
+  function bindRigid(project, keys, name = 'Pevná zostava', result = poseOf(project), options = {}) {
     if (project.kind !== 'custom') throw new Error('Pevnú zostavu vytvorte vo vlastnom modeli alebo vo voľnej kópii.');
     const p = K.copy(project), ids = rigidMembers(p,keys), members = ids.map(id => mutable(p.elements.find(e=>e.id===id)));
     if (members.length < 2) throw new Error('Vyberte aspoň dve samostatné telesá.');
-    if (members.some(e=>K.isElastic(e)||e.type==='rail'||e.drive&&e.driveMode==='linear')) throw new Error('Pružina, piest a vedenie obsahujú pohyblivé časti. Vyberte ich montážne telesá.');
+    if (members.some(e=>K.isElastic(e)||e.type==='rail')) throw new Error('Pružina, piest a vedenie obsahujú pohyblivé časti. Vyberte ich montážne telesá.');
     if (members.some(e=>e.rigidAssemblyId)) throw new Error('Najskôr rozpojte pôvodnú pevnú zostavu.');
     if (project.driveProgram && members.some(e=>e.drive)) throw new Error('Pred pevným spojením vypnite časový program vybraných pohonov.');
     if (typeof name !== 'string' || !name.trim() || name.trim().length > 60) throw new Error('Názov zostavy musí mať 1 až 60 znakov.');
-    members.sort((a,b)=>Number(b.locked||b.type==='ground'||b.type==='slot')-Number(a.locked||a.type==='ground'||a.type==='slot')||Number(b.drive)-Number(a.drive));
+    if(options.free&&members.some(e=>e.type==='ground'))throw new Error('Pevný rám nemôže byť súčasťou voľnej zostavy. Vyberte pohyblivé telesá.');
+    if(options.free&&!members.some(e=>e.type!=='slot'))throw new Error('Voľná zostava potrebuje nosné teleso, napríklad Tvarové teleso.');
+    members.sort((a,b)=>Number(!options.free&&(b.locked||b.type==='ground'))-Number(!options.free&&(a.locked||a.type==='ground'))||Number(b.drive)-Number(a.drive)||Number(a.type==='slot')-Number(b.type==='slot'));
     const host = members[0], pose = result.poses[host.id], group = K.uid(), family = new Set(ids);
     for(let pass=0;pass<p.elements.length;pass++) for(const e of p.elements) if(family.has(e.parentId))family.add(e.id);
     for (const e of members) {
       e.rigidAssemblyId = group; e.rigidAssemblyName = name.trim();
-      if (e === host) continue;
+      if (e === host){if(options.free){e.rigidRootOriginal={locked:e.locked};e.locked=false;}continue;}
       const shown = result.poses[e.id], local = K.localPoint(pose,shown.controlOrigin||shown.a);
       e.rigidOriginal = {locked:e.locked,drive:e.drive};
       Object.assign(e,{parentId:host.id,parentPoint:'a',x:local.x,y:local.y,angle:shown.angle-pose.angle,locked:false,drive:false});
@@ -564,6 +566,7 @@
         Object.assign(e,{parentId:'',parentPoint:'a',x:(shown.controlOrigin||shown.a).x,y:(shown.controlOrigin||shown.a).y,angle:shown.angle,locked:previous.locked,drive:previous.drive&&!busy});
         if (e.drive && e.driveMode!=='linear') e.angle -= result.motion || 0;
       }
+      if(e.rigidRootOriginal){e.locked=e.rigidRootOriginal.locked;delete e.rigidRootOriginal;}
       delete e.rigidAssemblyId; delete e.rigidAssemblyName; delete e.rigidOriginal;
     }
     for (const j of p.connections) if (j.rigidAssemblyId === group) delete j.rigidAssemblyId;

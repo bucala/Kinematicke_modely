@@ -100,9 +100,10 @@
     event.preventDefault(); event.stopPropagation();
     const drag = state.drag;
     if (drag?.kind === 'pan' && drag.button === 2) { drag.menuPending = { clientX: event.clientX, clientY: event.clientY, target: event.target, preventDefault() {}, stopPropagation() {} }; return; }
+    if(state.shapeDraft){contextMenu.open({x:event.clientX,y:event.clientY,title:'Tvarové teleso',items:[...(state.shapeDraft.points.length>=3?[{id:'shape-finish',label:'Uzavrieť teleso',shortcut:'Enter'}]:[]),{id:'shape-back',label:'Odstrániť posledný vrchol',shortcut:'Backspace'},{id:'shape-cancel',label:'Zrušiť kreslenie',shortcut:'Esc'}]});return;}
     if (state.suppressContextMenuUntil > Date.now()) { state.suppressContextMenuUntil = 0; return; }
     const row = event.target?.closest?.('[data-context-key]');
-    try { openContextMenu(event, row ? row.dataset.contextKey : canvasHit(event)); }
+    try {let key=row?row.dataset.contextKey:canvasHit(event);if(event.shiftKey)key=null;else if(event.ctrlKey){const t=I.target(state.project,key);if(t?.element?.rigidAssemblyId)key=I.elementKey(I.root(state.project,t.element).id);}openContextMenu(event,key);}
     catch (error) { toast(`Ponuku sa nepodarilo otvoriť: ${error.message}`, true); }
   }
 
@@ -235,10 +236,18 @@
   }
 
   function onContextAction(action) {
+    if(action.startsWith('ui:')){const name=action.slice(3);if(magicActionAllowed(name))actions[name]?.({dataset:state.contextMenuState.uiData||{}});return;}
     if (state.magic && (!magicWorking() || ['copy-editable', 'open-library', 'save-library'].includes(action))) { toast('Najskôr dokončite alebo zrušte Magic import.', true); return; }
     const t = I.target(state.project, state.contextMenuState.targetId), r = I.reference(t);
     const at = state.contextWorldPoint, p = state.project;
     try {
+      if(action==='mount-guide'){mountSelectedGuide();return;}
+      if(action==='unmount-guide'){unmountSelectedGuide(t.elementId);return;}
+      if(action==='edit-outline'){selectElement(t.elementId);geometryModal(true);return;}
+      if(action==='transform-move'||action==='transform-rotate'){transformModal(action==='transform-move'?'move':'rotate');return;}
+      if(['shape-finish','shape-back','shape-cancel'].includes(action)){actions[action]();return;}
+      if(action==='add-shape'){startShapeDrawing();return;}
+      if(action==='outline-insert'){editCanvas(globalThis.KinmoShapeBody.insertVertex(p,t.elementId,at,state.result),'Vrchol bol vložený do obrysu.',[I.elementKey(t.elementId)]);return;}
       if (action === 'selection-connect') { selectTarget(state.contextMenuState.targetId || (t.type==='node'?I.nodeKey(I.reference(t)):I.elementKey(t.elementId))); beginSelectedConnection(); }
       else if (action.startsWith('pick:')) { openContextMenu({ clientX: state.contextMenuState.x, clientY: state.contextMenuState.y, target: $('#mechanism-canvas') }, action.slice(5)); }
       else if (action === 'inspect') { selectElement(t.elementId); propertiesOverview(); }
@@ -330,6 +339,7 @@
   }
 
   function setTool(tool) {
+    if(state.shapeDraft){state.shapeDraft=null;renderShapeTools();}
     closeContextMenu();
     if (tool === 'measure') { startDimensionPick(); return; }
     cancelDimensionPick();
@@ -560,7 +570,7 @@
     // A press ends a zoom/pan preview, so hit tests and drags use the sharp, exactly placed scene.
     if (state.viewGesture) renderScene();
     if (touchStart(event)) return;
-    if(event.pointerType==='touch'&&!event.deferredTouch&&(state.tool==='connect'||state.insertingType||state.magic?.placementType)){state.touchGesture.deferred={pointerId:event.pointerId,clientX:event.clientX,clientY:event.clientY,button:event.button,target:event.target,pointerType:'touch',deferredTouch:true,preventDefault(){}};if(state.insertingType||state.magic?.placementType)clearTimeout(state.touchGesture.timer);return;}
+    if(event.pointerType==='touch'&&!event.deferredTouch&&(state.shapeDraft||state.tool==='connect'||state.insertingType||state.magic?.placementType)){state.touchGesture.deferred={pointerId:event.pointerId,clientX:event.clientX,clientY:event.clientY,button:event.button,target:event.target,pointerType:'touch',deferredTouch:true,preventDefault(){}};if(state.shapeDraft||state.insertingType||state.magic?.placementType)clearTimeout(state.touchGesture.timer);return;}
     if (state.drag) return;
     // Right button drag pans; a right click without movement still opens the menu (see onContextMenu).
     if (event.button === 2 && event.pointerType !== 'touch') { event.preventDefault(); startPan(event, { button: 2 }); return; }
@@ -571,6 +581,8 @@
     closeContextMenu();
     state.snapPreview = null; dismissSnapChoices();
     const svg = $('#mechanism-canvas'), point = worldPoint(event);
+    state.snapSuppressed=!!event.altKey;
+    if(state.shapeDraft&&event.button===0){shapePointer(point,event);return;}
     svg.focus({ preventScroll: true });
     state.snapSuppressed = !!event.altKey;
     if(isPanelCover()&&state.mode==='simulate'&&state.tool==='select'&&event.button===0&&!event.shiftKey&&!event.ctrlKey&&!event.metaKey){
@@ -606,6 +618,11 @@
     // A repeated plain click on the same spot keeps the current entity for dragging and cycles on release.
     const hits = canvasHit(event, true), repeat = repeatedClick(event, hits);
     const hit = repeat || hits[0] || null, selectedTarget = I.target(state.project, hit);
+    if(state.mode==='edit'&&state.tool==='select'&&event.button===0&&event.ctrlKey&&event.shiftKey&&selectedTarget?.element&&!selectedTarget.element.primary){
+      const root=I.root(state.project,selectedTarget.element);if(root.locked){toast('Najskôr odomknite nosné teleso zostavy.',true);return;}
+      if(!memberSelected(selectedTarget.elementId))selectTarget(I.elementKey(selectedTarget.elementId));
+      svg.setPointerCapture(event.pointerId);state.drag={kind:'manipulation',handle:'rotate',pointerId:event.pointerId,start:point,clientStart:{x:event.clientX,y:event.clientY},keys:[...state.selectedElementIds],pivot:state.editPivot||state.result.poses[root.id].a,projectBefore:K.copy(state.project),resultBefore:K.copy(state.result),historyBefore:[...state.history],historySelectionsBefore:[...state.historySelections],futureBefore:state.future,futureSelectionsBefore:state.futureSelections,moved:false};document.body.classList.add('canvas-dragging');return;
+    }
     const plain = event.button === 0 && !(event.shiftKey || event.ctrlKey || event.metaKey || event.altKey);
     state.press = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, hits, cycle: repeat, plain };
     // In simulation a joint is grabbed by its rigid, movable member, so dragging a shared point moves the mechanism.
@@ -725,6 +742,7 @@
     state.pointer = point;
     $('#pointer-coordinates').innerHTML = `X: ${fmt(point.x)} <span>Y: ${fmt(point.y)}</span>`;
     if (state.magic?.step === 2) $('#pointer-coordinates').innerHTML = `X: ${fmt(point.x)} px <span>Y: ${fmt(point.y)} px</span>`;
+    if(state.shapeDraft&&!state.drag){state.shapeDraft.preview=shapePoint(point,event);renderScene();return;}
     const placing = state.insertingType || state.magic?.placementType;
     if (placing && !state.drag) { state.snapPreview = placementAt(placing, point).preview; renderSmartSnapPreview(); renderPlacementTools(); return; }
     if (state.magic && state.tool === 'magic-draw' && !state.drag) { state.magic.preview = snapDrawingPoint(point); renderScene(); return; }
