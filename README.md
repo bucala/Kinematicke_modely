@@ -17,6 +17,8 @@ Slovenské webové štúdio na tvorbu, analýzu a simuláciu rovinných mechaniz
 
 ## 2.8.0: mechanická kontrola, uloženie a začiatok práce
 
+[Stiahnuť aplikáciu 2.8.0 (ZIP)](https://kinematicke-modely.marcel-bucala.workers.dev/downloads/Kinematika-Studio-2.8.0.zip) · [Stiahnuť model krytu 2.8.0 (ZIP)](https://kinematicke-modely.marcel-bucala.workers.dev/downloads/Zakrytovanie-displeja-2.8.0.zip)
+
 Spoločná [mechanická kontrola](docs/mechanical-graph.md) overuje šablóny aj vlastné projekty a prenáša výsledky do HTML/PDF. [Potvrdené ukladanie](docs/project-storage.md) čaká na dokončenie databázovej transakcie a chráni rozpracovaný projekt pri prepínaní. Prázdny editor ponúka šablóny, Magic import a vloženie prvého ramena priamo na plátne.
 
 ## 2.7.1: funkčný kryt a generátor promptov

@@ -1,5 +1,19 @@
 # Balíky na stiahnutie
 
+## 2.8.0
+
+Webová aplikácia a model krytu, zdrojový commit `d1bb148587b1a5ef161aa29b959d191ac8a62a8e`.
+
+- `Kinematika-Studio-2.8.0.zip`: spoločná mechanická kontrola, potvrdené ukladanie, priamy začiatok práce, Magic import a model krytu.
+- `Zakrytovanie-displeja-2.8.0.zip`: samostatný model s pevnou kulisou a čapom na pohyblivom kryte.
+
+SHA-256:
+
+```text
+577e648ec3c960b4f97213275032d88a0d898fab2f9c650b4ff18c382a3068c6  Kinematika-Studio-2.8.0.zip
+ada277b31a45220f55ccfe0a7657646a0b114444d16f060166aa3126d3d16a07  Zakrytovanie-displeja-2.8.0.zip
+```
+
 ## 2.7.1
 
 Webová aplikácia a model krytu, zdrojový commit `c3168b09098872ed47cc41b8b49f951de3ffa498`.

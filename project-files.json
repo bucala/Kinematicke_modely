@@ -16,7 +16,9 @@
     "downloads/Kinematika-Studio-2.7.0.zip",
     "downloads/Zakrytovanie-displeja-2.7.0.zip",
     "downloads/Kinematika-Studio-2.7.1.zip",
-    "downloads/Zakrytovanie-displeja-2.7.1.zip"
+    "downloads/Zakrytovanie-displeja-2.7.1.zip",
+    "downloads/Kinematika-Studio-2.8.0.zip",
+    "downloads/Zakrytovanie-displeja-2.8.0.zip"
   ],
   "serverOnly": [
     "native-client.js"
@@ -82,9 +84,11 @@
     "downloads/Kinematika-Studio-2.6.0.zip",
     "downloads/Kinematika-Studio-2.7.0.zip",
     "downloads/Kinematika-Studio-2.7.1.zip",
+    "downloads/Kinematika-Studio-2.8.0.zip",
     "downloads/README.md",
     "downloads/Zakrytovanie-displeja-2.7.0.zip",
     "downloads/Zakrytovanie-displeja-2.7.1.zip",
+    "downloads/Zakrytovanie-displeja-2.8.0.zip",
     "downloads/Zakrytovanie-displeja.zip",
     "editor.js",
     "engine.js",
