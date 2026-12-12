@@ -318,6 +318,7 @@
 
   function onKeyboard(event) {
     if(state.storageLoading)return;
+    if(shapeDrawingKey(event))return;
     const snapTarget=event.target?.closest?.('[data-action="snap-target"]');if(snapTarget&&['Enter',' '].includes(event.key)){event.preventDefault();actions['snap-target'](snapTarget);return;}
     const measurementTarget=event.target?.closest?.('[data-action="measurement-seek"]');if(!state.gifExport&&measurementTarget&&['Enter',' '].includes(event.key)){event.preventDefault();actions['measurement-seek'](measurementTarget);return;}
     if(!canSelectText(event.target)&&typeDimension(event))return;
@@ -372,6 +373,7 @@
     if (editHandle && (key === 'enter' || event.code === 'Space')) { event.preventDefault(); transformModal(editHandle.dataset.editHandle, editHandle.dataset.fixedEnd); return; }
     if (canvasItem && (key === 'enter' || event.code === 'Space')) { event.preventDefault(); selectTarget(canvasItem.dataset.selectionKey, event.shiftKey || modifier); return; }
     if (key === 'contextmenu' || (event.shiftKey && key === 'f10')) {
+      const rect=event.target?.getBoundingClientRect?.();if(rect&&onWorkspaceContextMenu({target:event.target,clientX:rect.left+12,clientY:rect.top+rect.height,preventDefault:()=>event.preventDefault(),stopPropagation:()=>event.stopPropagation?.()}))return;
       event.preventDefault();
       const key = canvasItem?.dataset.selectionKey || state.selectedElementIds.at(-1), t = I.target(state.project, key), pose = state.result.poses[t?.elementId || I.reference(t)?.elementId];
       const part = pose && t?.type === 'control' ? t.element.primary ? { x: I.controlPoints(state.project, t.element)[t.index].x + state.project.parameters.slotOffsetX, y: I.controlPoints(state.project, t.element)[t.index].y + state.project.parameters.slotOffsetY } : K.worldPoint({ ...pose, a: pose.controlOrigin || pose.a }, I.controlPoints(state.project, t.element)[t.index]) : t?.type === 'outline' ? pose?.outline?.[t.index] : t?.type === 'path' ? pose?.path?.[Math.floor(pose.path.length / 2)] : null;
@@ -464,6 +466,7 @@
   }
 
   function wireEvents() {
+    document.addEventListener('contextmenu',onWorkspaceContextMenu);
     document.addEventListener('click', (event) => {
       if (event.target.closest('a[data-kinmo-download]')?.href?.startsWith('blob:')) return;
       const summary = event.target.closest('summary');
@@ -617,6 +620,7 @@
     });
     document.addEventListener('visibilitychange', () => { lastFrame = 0; });
     window.addEventListener('beforeunload', (event) => {
+      if(state.shapeDraft?.points.length){event.preventDefault();event.returnValue='';return;}
       if (state.magic) {
         if (state.magic.image || state.magic.busy || state.magic.original.dirty || state.project.elements.length) { event.preventDefault(); event.returnValue = ''; }
         return;

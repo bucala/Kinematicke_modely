@@ -1,5 +1,12 @@
 # Stav overenia
 
+## 2.9.0 · pripravené v PR: tvarové telesá a kontextové ovládanie
+
+- Nové modelové regresie kontrolujú konkávny obrys v svetových súradniciach, uzly prvej hrany, tri voľnosti, odmietnutie samopriečnikov a opakovaných bodov, zachovanie natívneho/CAD obrysu a vloženie vrcholu. Pevná dráha zachová montáž pri presune, otočení a rotačnom aj lineárnom pohone v 31 vzorkách. Prepojenie dráhy neprevezme pôvodný stojan; rozpojenie obnoví polohu, zámky a aktívne vonkajšie väzby.
+- UI regresie kontrolujú nedokončený návrh bez zásahu do projektu, jeden krok Späť po vytvorení, lokálne Späť/Znova, zrušenie, pripojenie dráhy a kontextové príkazy panelov. Textové vstupy si zachovávajú natívnu ponuku.
+- Skutočné Chromium udalosti overujú body → uzavretie → Späť/Znova → pevná dráha → ťahanie samotnej dráhy → Ctrl+Shift otočenie → rozpojenie. Dotykový telefón 390 × 844 vytvorí teleso troma ťuknutiami a potvrdením; panel prvkov neprekáža a nevzniká vodorovný presah. Prešlo 30 izolovaných Python/Fusion testov, syntax 89 súborov a build.
+- Snímka v README je zo skutočnej aplikácie. Produkčná vetva zostáva nezmenená do zlúčenia PR. Dokončenie CI vrátane file:// štartu sa kontroluje na PR; lokálny Chromium má file:// administrátorsky blokované.
+
 ## 2.8.0 · 12. 12. 2026: ďalšie tri priority
 
 - **936 JavaScriptových testov**, **30 Python/Fusion testov**, kontrola syntaxe 84 súborov a statický build. Päť šablón sa v 31 polohách porovnáva s fyzickým grafom voľnej kópie. Nezávislé regresie odhalia natiahnutý diel aj pri zhodných kĺboch, posunutý pevný plech, uvoľnený čap a chýbajúcu polohu. Graf spracuje aj plný 120-prvkový projekt. HTML/PDF zachová jednu neurčenú súradnicu zadnej opory zásuvky.

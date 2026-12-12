@@ -3,7 +3,7 @@
    a definuje stav a konštanty. Súbor obsahuje iba deklarácie funkcií, pri načítaní nič nespúšťa. */
 'use strict';
   function loadProject(project, imported = null, magicDraft = false) {
-    state.coverPose=null;state.saveJob=null;
+    state.shapeDraft=null;renderShapeTools();state.coverPose=null;state.saveJob=null;
     if (state.magic && !magicDraft) { toast('Najskôr dokončite alebo zrušte Magic import.', true); return; }
     closeContextMenu();
     if(!magicDraft)automaticVersion();
@@ -30,6 +30,7 @@
   }
 
   function replaceProject(project, imported = null) {
+    if(state.shapeDraft?.points.length){toast('Najskôr dokončite alebo zrušte kreslenie telesa.',true);return false;}
     if (state.gifExport) { toast('Najprv dokončite alebo zrušte GIF export.', true); return; }
     if (state.magic) { toast('Najskôr dokončite alebo zrušte Magic import.', true); return; }
     const token=state.projectTransition=(state.projectTransition||0)+1,originalId=state.project.id,snapshot=JSON.stringify(state.project);

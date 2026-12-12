@@ -91,6 +91,7 @@
     code: '<path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-14-2 16"/>',
     expand: '<path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/>',
     menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
+    shape: '<path d="M3 19V9l6-5 5 3 7-2v14Z"/><circle cx="3" cy="9" r="1"/><circle cx="9" cy="4" r="1"/><circle cx="21" cy="5" r="1"/>',
     pencil: '<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>',
     sidebar: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
     search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
@@ -100,11 +101,11 @@
   };
   const icon = (name, size = 18) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.mechanism}</svg>`;
   const ib = (name, action, title, active = false, extra = '') => `<button class="icon-button${active ? ' is-active' : ''}" data-action="${action}" title="${escape(title)}" aria-label="${escape(title)}" ${extra}>${icon(name)}</button>`;
-  const typeNames = { motor:'Elektromotor',
+  const typeNames = { shape:'Tvarové teleso', motor:'Elektromotor',
     ground: 'Pevný rám', rail: 'Lineárne vedenie', link: 'Tiahlo / rameno', slot: 'Zakrivená kulisa', cam: 'Rotačná vačka', bearing: 'Čap / ložisko', node: 'Voľný uzol', panel: 'Sklápacie čelo',
     'spring-compression': 'Tlačná pružina', 'spring-extension': 'Ťažná pružina', 'piston-push': 'Tlačný piest', 'piston-pull': 'Ťažný piest',
   };
-  const typeIcons = { motor:'motor', ground: 'ground', rail: 'rail', link: 'arm', slot: 'slot', cam: 'cam', bearing: 'bearing', node: 'target', panel: 'panel', 'spring-compression': 'spring', 'spring-extension': 'spring', 'piston-push': 'piston', 'piston-pull': 'piston' };
+  const typeIcons = { shape:'shape', motor:'motor', ground: 'ground', rail: 'rail', link: 'arm', slot: 'slot', cam: 'cam', bearing: 'bearing', node: 'target', panel: 'panel', 'spring-compression': 'spring', 'spring-extension': 'spring', 'piston-push': 'piston', 'piston-pull': 'piston' };
   const typeCodes = { ground: 'G', rail: 'P', link: 'L', slot: 'C', cam: 'V', bearing: 'B', node: 'N', panel: 'F', 'spring-compression': 'S−', 'spring-extension': 'S+', 'piston-push': 'P+', 'piston-pull': 'P−' };
   let loaded = null, preferences = X.preferences();
   try {
@@ -161,6 +162,7 @@
   }
 
   function saveProject(silent = false) {
+    if(state.shapeDraft?.points.length&&!silent){toast('Najskôr dokončite alebo zrušte kreslenie telesa.',true);return false;}
     if(state.magic){if(!silent)toast('Rozpracovanú schému dokončite tlačidlom Finish alebo exportujte jej geometriu.',true);return false;}
     if(state.storageLoading)return globalThis.kinmoStorageReady.then(()=>saveProject(silent));
     const id=state.project.id,snapshot=JSON.stringify(state.project);
@@ -481,6 +483,13 @@
     'magic-export-draft': () => exportFile('kinmo'),
     'magic-export-original': () => { if (state.magic) download('povodny-projekt.kinmo', X.serializeNative(state.magic.original.project, { workspace: state.magic.original, motion: state.magic.original.motion }), 'application/json'); },
     'save': () => saveProject(),
+    'draw-shape':startShapeDrawing,
+    'mount-guide':mountSelectedGuide,
+    'unmount-guide':()=>unmountSelectedGuide(),
+    'context-add-element':el=>addElement(el.dataset.component),
+    'shape-finish':finishShapeDrawing,
+    'shape-back':shapeBack,
+    'shape-cancel':cancelShapeDrawing,
     'start-templates':()=>projectsModal(),
     'start-magic':()=>startMagicImport(),
     'start-link':()=>{const v=state.view;addElement('link',{x:v?v.x+v.width/2-60:0,y:v?v.y+v.height/2:0});$('#mechanism-canvas').focus({preventScroll:true});},

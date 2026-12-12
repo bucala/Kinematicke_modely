@@ -58,8 +58,9 @@
     for (const [action, label, run] of [['play', 'Prehrať / pozastaviť', () => actions.play()], ['fit', 'Prispôsobiť pohľad', () => { fitView(); renderScene(); }], ['shortcuts', 'Prehľad klávesových skratiek', shortcutsModal], ['help', 'Obrázkový návod', helpModal]]) {
       if (!commands.some((c) => c.action === action) && (!state.magic || ['shortcuts', 'help', 'fit'].includes(action))) add({ label: T(label), group: T('Príkazy'), action, shortcut: commandShortcut(action), run });
     }
+    if(!state.magic||magicWorking())add({label:T('Nakresliť tvarové teleso…'),group:T('Knižnica prvkov'),keywords:'polygon shape obrys teleso',run:startShapeDrawing});
     if (!state.magic && state.mode !== 'simulate') for (const type of K.TYPES) add({ label: `${T('Pridať prvok')} · ${T(typeNames[type])}`, group: T('Knižnica prvkov'), keywords: type, run: () => addElement(type) });
-    if (!state.magic || magicWorking()) for (const e of state.project.elements) commands.push({ label: e.name, user: true, group: T('Vybrať v modeli'), keywords: T(typeNames[e.type] || ''), run: () => { selectTarget(I.elementKey(e.id)); if (!state.inspectorOpen) setInspectorOpen(true); } });
+    if (!state.magic || magicWorking()) for (const e of state.project.elements) commands.push({ label: e.name, user: true, group: T('Vybrať v modeli'), keywords: T(typeNames[e.shapeBody?'shape':e.type] || ''), run: () => { selectTarget(I.elementKey(e.id)); if (!state.inspectorOpen) setInspectorOpen(true); } });
     return commands;
   }
 
