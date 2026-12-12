@@ -2,6 +2,7 @@
 
 ## 2.7.1 · 11. 12. 2026: dokončenie AI cyklu
 
+- Prešlo **907 JavaScriptových testov** a celý GitHub CI vrátane prehliadača a 30 izolovaných Python/Fusion testov. Verejné balíky sa po publikovaní overujú spätne stiahnutím a kontrolou obsahu.
 - Nová regresia prenáša všetkých 24 nejasností cez AI návrh, Finish, natívne uloženie a načítanie. Neplatné typy metadát sa odmietajú. Ovládanie ani geometria modelu sa tým nemenia.
 
 ## 2.7.0 · 11. 12. 2026: správne funkčné celky krytu a AI cyklus

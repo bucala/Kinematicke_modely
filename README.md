@@ -17,7 +17,7 @@ Slovenské webové štúdio na tvorbu, analýzu a simuláciu rovinných mechaniz
 
 ## 2.7.1: funkčný kryt a generátor promptov
 
-[Stiahnuť aplikáciu 2.7.0 (ZIP)](https://kinematicke-modely.marcel-bucala.workers.dev/downloads/Kinematika-Studio-2.7.0.zip) · [Stiahnuť opravený model krytu (ZIP)](https://kinematicke-modely.marcel-bucala.workers.dev/downloads/Zakrytovanie-displeja-2.7.0.zip)
+[Stiahnuť aplikáciu 2.7.1 (ZIP)](https://kinematicke-modely.marcel-bucala.workers.dev/downloads/Kinematika-Studio-2.7.1.zip) · [Stiahnuť opravený model krytu (ZIP)](https://kinematicke-modely.marcel-bucala.workers.dev/downloads/Zakrytovanie-displeja-2.7.1.zip)
 
 Kryt displeja je rozdelený na **pevný plech s kulisou J** a **pohyblivý kryt s pripojeným čapom**. Čap sa posúva v pevnej drážke; kryt možno otáčať okolo čapu. V Simulácii funguje ťahanie myšou aj samostatné ovládanie oboch ručných súradníc. Voľná kópia zachová skutočné pripojenia. Analýza rozlišuje tieto dva vstupy od predpísanej postupnosti. [Mechanické uloženie a hranice modelu](projects/panel-cover.md).
 
