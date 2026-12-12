@@ -2,7 +2,7 @@ import test from 'node:test';
 import '../engine.js';
 import '../double-drawer.js';
 import '../panel-cover.js';
-import '../editor.js';
+import '../editor.js';import '../mechanics.js';
 import '../interaction.js';
 import '../workbench.js';
 import '../magic-import.js';

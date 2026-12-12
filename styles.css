@@ -1517,3 +1517,13 @@ body.space-pan.canvas-dragging #mechanism-canvas { cursor: grabbing; }
 .cover-dimensions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#panel-cover-form details{margin:16px 0}#panel-cover-form summary{cursor:pointer;padding:12px 0;font-weight:600}@media(max-width:600px){.cover-dimensions{grid-template-columns:1fr}}
 
 #magic-ai-review-form li,.ai-unknowns li{overflow-wrap:anywhere}.ai-unknowns{padding:12px;margin:12px 0}
+
+/* Empty editor entry is HTML so every action is reachable by keyboard and excluded from drawing exports. */
+.projects-label { color: var(--secondary); font-size: 11px; }
+.editor-start { position:absolute; z-index:3; top:50%; left:50%; transform:translate(-50%,-50%); width:min(600px,calc(100% - 112px)); padding:24px; text-align:center; color:var(--ink); background:var(--paper); border:1px solid var(--border); border-radius:14px; }
+.editor-start h2 { font-family:var(--heading); font-size:22px; margin:0 0 12px; }
+.editor-start p,.editor-start small,.analysis-scope { color:var(--secondary); line-height:1.55; }
+.editor-start small { display:block; margin-top:16px; }
+.editor-start-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:20px; }
+.editor-start-actions button { min-height:44px; justify-content:center; }
+@media(max-width:600px){.editor-start{width:calc(100% - 96px);max-height:calc(100% - 84px);overflow:auto;padding:16px;left:calc(50% + 15px)}.editor-start h2{font-size:18px}.editor-start-actions{margin-top:12px}.editor-start-actions button{width:100%}.editor-start small{font-size:11px}.projects-label{margin-right:auto}.project-name #project-name{max-width:70%}}

@@ -55,9 +55,9 @@ Najväčší problém je mechanický význam údajov. Aplikácia vie vykresliť 
 | P0 · v tomto kole | Opraviť vlastníctvo kulisy/čapu a ovládanie krytu | Pevný plech nemení polohu, čap sa pohybuje po jeho dráhe; montáž čapu aj tuhosť krytu zostávajú zachované pri prehrávaní i ručnom ovládaní |
 | P0 · v tomto kole | Rozlíšiť predpísaný pohyb od fyzických voľností | Analýza krytu zobrazuje dve ručné súradnice a nesľubuje nepodporovaný silový výpočet |
 | P1 · v tomto kole | Generátor promptov a kontrolovaný AI import | Obrázok → prompt → JSON → náhľad → výber väzieb → skúška → vloženie → Späť/Znova, bez automatického odosielania |
-| P1 · ďalej | Jednotný mechanický graf pre všetky šablóny | Rovnaké nezávislé zvyšky väzieb a vysvetlenie voľností v šablóne aj vo voľnej kópii |
-| P1 · ďalej | Spoľahlivý stav uloženia a zálohy | Hlásenie uloženia až po potvrdení zápisu; obnova po prerušení, plnom úložisku a opätovnom otvorení |
-| P1 · ďalej | Začiatok práce a prístupnosť | Viditeľné vstupy priamo v prázdnom editore, úplný priechod klávesnicou a zmerané kontrasty/ciele |
+| P1 · 2.8.0 | Jednotný mechanický graf pre všetky šablóny | Rovnaké nezávislé zvyšky väzieb a vysvetlenie voľností v šablóne aj vo voľnej kópii |
+| P1 · 2.8.0 | Spoľahlivý stav uloženia a zálohy | Hlásenie uloženia až po potvrdení zápisu; obnova po prerušení, plnom úložisku a opätovnom otvorení |
+| P1 · 2.8.0 | Začiatok práce a prístupnosť | Viditeľné vstupy priamo v prázdnom editore, úplný priechod klávesnicou a zmerané kontrasty/ciele |
 | P2 · ďalej | Menej preplnené mobilné panely a export | Dôležité ovládanie neprekrýva náhľad; používateľ rozumie obsahu exportu pred stiahnutím |
 | P2 · ďalej | Výpočty na pozadí a automatické balíky | Zrušiteľné dlhé operácie, merané odozvy a ZIP priradený ku konkrétnemu úspešnému buildu |
 
@@ -80,3 +80,14 @@ Obrázok bol nahratý ako bežný PNG 1000 × 600. Prompt prebral tieto rozmery 
 ![11 · Náhľad návrhu AI s výberom väzieb a skúškou pohybu](11-ai-review.png)
 
 Odpoveď podľa kontraktu bola načítaná zo súboru aj z vloženého textu. Chybná odpoveď projekt nezmenila. Náhľad nevložil ani automaticky nezapol žiadnu väzbu. Po výbere spoja a pohonu prešla skúška 31 polôh; vloženie malo jeden krok Späť/Znova vrátane obnovy mierky. Zrušenie obnovilo pôvodný projekt.
+
+
+## Ďalšie priority dokončené vo verzii 2.8.0
+
+- [Spoločný mechanický graf](../mechanical-graph.md) kontroluje šablóny aj voľné kópie rovnakými zvyškami väzieb, tuhosťou a pevnými montážami. Výsledky idú do Analýzy, HTML aj PDF. Dvojito sklápanej zásuvke zostáva jedna neurčená súradnica bez fyzickej západky; kryt má dve ručné súradnice. Poradie prehrávania tieto uloženia nenahrádza.
+- [Potvrdené ukladanie](../project-storage.md) rozlišuje synchrónne localStorage a dokončenú IndexedDB transakciu. Regresie zahŕňajú odložený zápis, novšie úpravy počas zápisu, skutočné prerušenie transakcie po úspechu požiadavky, plnú kvótu a obnovu denníka bez lokálnej značky.
+- Priamy vstup do prázdneho editora má tri bežné HTML tlačidlá. Overené cez Enter aj klik na 1440 × 900 a 390 × 844; všetky tri ciele majú výšku najmenej 44 px. Textové kontrasty proti bielemu podkladu: hlavný text 17,85 : 1, vedľajší 7,58 : 1, biely text hlavného tlačidla proti #4f46e5 6,29 : 1. Ide o kontrolu tohto vstupu v svetlom vzhľade, nie celej aplikácie podľa WCAG.
+
+![12 · Priamy začiatok v prázdnom editore](12-empty-editor.png)
+
+![13 · Rovnaké tri možnosti na mobile](13-empty-mobile.png)

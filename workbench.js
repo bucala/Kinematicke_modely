@@ -231,7 +231,13 @@
     else next.dimensions.push(record);
     return K.validateProject(next);
   }
-  function constraints(project, result) {
+  function constraints(project, result, geometric = true) {
+    const mechanics=global.KinmoMechanics,g=geometric?mechanics?.graph(project):null;
+    if(g&&project.kind!=='custom'){
+      const rows=constraints(g.model,mechanics.result(project,result),false),ids=new Set(g.model.connections.map(j=>j.id));
+      for(const j of project.connections.filter(j=>!ids.has(j.id)))rows.push({id:j.id,key:I.jointKey(j.id),name:j.name,type:j.type,a:null,b:null,mm:null,degrees:null,prescribed:true,status:'prescribed',elementIds:[j.a.elementId,j.b.elementId]});
+      return [...rows,...mechanics.invariants(project,result,g)];
+    }
     const elements = new Map(project.elements.map((e) => [e.id, e])), rows = [];
     for (const j of project.connections.filter(j=>!j.rigidAssemblyId)) {
       const pa = result.poses[j.a.elementId], pb = result.poses[j.b.elementId], type = j.type || 'revolute';
@@ -271,10 +277,10 @@
       const a = result.poses[e.id]?.a, path = result.poses[e.slotId]?.path, b = a && path?.length ? K.nearestOnPath(a, path) : null, mm = b ? K.distance(a, b) : null;
       rows.push({ id: `guide-${e.id}`, key: I.nodeKey({ elementId: e.id, point: 'a' }), name: `${e.name} · vedenie`, type: 'point-path', a, b, mm, degrees: 0, prescribed: false, status: mm == null ? 'missing' : mm > K.toleranceOf(project) ? 'error' : 'ok', elementIds: [e.id, e.slotId] });
     }
-    return rows;
+    return g?[...rows,...mechanics.invariants(project,result,g)]:rows;
   }
   function diagnose(project, result) {
-    const rows = constraints(project, result), freedom = E.freedom(project, result), hints = [], duplicates = [], conflicts = [];
+    const rows = constraints(project, result), freedom = global.KinmoMechanics?global.KinmoMechanics.mobility(project,result):E.freedom(project,result), hints = [...(freedom.assumptions||[])], duplicates = [], conflicts = [];
     const groups = new Map();
     for (const j of project.connections.filter((j) => !j.rigidAssemblyId && !j.builtin)) {
       const first = `${j.a.elementId}:${j.a.point}`, second = `${j.b.elementId}:${j.b.point}`, reversed = first > second;
@@ -317,13 +323,15 @@
     const p = K.validateProject(project);
     if (!Array.isArray(samples) || samples.length < 2 || samples.length > 501 || samples.some((s) => !Number.isFinite(s?.motion) || !s.poses)) throw new Error('Analýza potrebuje 2 až 501 platných vzoriek pohybu.');
     const blocks = [], jointRows = new Map();
-    let active = null;
+    let active = null,blockedCount=0;
     for (const sample of samples) {
-      if (sample.blocked) {
-        if (!active) { active = { start: sample.motion, end: sample.motion, issue: sample.issues?.[0] || 'Nesplnená väzba alebo kolízia.' }; blocks.push(active); }
+      const checked=constraints(p,sample),invalid=checked.filter(r=>['error','missing'].includes(r.status));
+      if (sample.blocked||invalid.length) {
+        blockedCount++;
+        if (!active) { active = { start: sample.motion, end: sample.motion, issue: sample.issues?.[0] || invalid[0]?.name || 'Nesplnená väzba alebo kolízia.' }; blocks.push(active); }
         else active.end = sample.motion;
       } else active = null;
-      for (const row of constraints(p, sample)) {
+      for (const row of checked) {
         const previous = jointRows.get(row.id);
         if (!previous) jointRows.set(row.id, { ...row, mmAt: sample.motion, degreesAt: sample.motion });
         else {
@@ -351,9 +359,9 @@
       return values.length ? Math.max(...values.map((s) => s[key])) : null;
     };
     return {
-      count: samples.length, blocked: samples.filter((s) => s.blocked).length, blocks, bodies: bodyRows, joints: [...jointRows.values()],
-      positionResidual: maximum('positionResidual'), angularResidual: maximum('angularResidual'),
-      freedom: E.freedom(p, samples[0]), hints: diagnose(p, samples[0]).hints, hasDrive: p.kind !== 'custom' || p.elements.some((e) => e.drive),
+      count: samples.length, blocked: blockedCount, blocks, bodies: bodyRows, joints: [...jointRows.values()],
+      positionResidual: Math.max(maximum('positionResidual')||0,...[...jointRows.values()].map(r=>r.mm||0)), angularResidual: Math.max(maximum('angularResidual')||0,...[...jointRows.values()].map(r=>r.degrees||0)),
+      freedom: global.KinmoMechanics?global.KinmoMechanics.mobility(p,samples[0]):E.freedom(p,samples[0]), hints: diagnose(p, samples[0]).hints, hasDrive: p.elements.some((e) => e.drive) || ['drawer','fourbar','crank','double-drawer'].includes(p.kind), playback:p.kind!=='custom',
     };
   }
   function snapPoints(project, e, result, midpoint = true) {

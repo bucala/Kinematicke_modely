@@ -294,14 +294,15 @@
     const blocked = samples.filter((s) => s.blocked);
     const forces = options.forceContext ? P.forceCurve(options.forceContext) : [];
     const scene = options.scene;
+    const mechanics=global.KinmoWorkbench&&samples.length>=2?global.KinmoWorkbench.analyzeSweep(p,samples):null;
     if (scene && (typeof scene.svg !== 'string' || !scene.svg.startsWith('<svg') || new TextEncoder().encode(scene.svg).length > 8 * 1024 * 1024 ||
         !Number.isInteger(scene.width) || !Number.isInteger(scene.height) || scene.width < 1 || scene.width > 2000 || scene.height < 1 || scene.height > 4000)) throw new Error('Neplatná lokálna snímka schémy pre report.');
     return {
-      project: p, result, samples, range, forces, history: options.history || [], forceError: options.forceError || '',
+      project: p, result, samples, range, forces, mechanics, history: options.history || [], forceError: options.forceError || '',
       date: options.date || new Date().toLocaleString('sk-SK'),
-      blocked: blocked.length, maxResidual: Math.max(0, ...samples.map((s) => s.residual)),
-      maxPositionResidual: Math.max(0, ...samples.map((s) => s.positionResidual)),
-      maxAngularResidual: Math.max(0, ...samples.map((s) => s.angularResidual)),
+      blocked: mechanics?.blocked??blocked.length, maxResidual: Math.max(0, ...samples.map((s) => s.residual)),
+      maxPositionResidual: Math.max(mechanics?.positionResidual||0, ...samples.map((s) => s.positionResidual||0)),
+      maxAngularResidual: Math.max(mechanics?.angularResidual||0, ...samples.map((s) => s.angularResidual||0)),
       drawing: scene?.svg || vectorSVG(p, result, { dimensions: true, trajectories: true, samples, references: options.references, traceSpace: options.traceSpace, labels: false, minimumText: 8 }),
       drawingKind: scene ? 'scene' : 'reference', drawingSize: scene ? { width: scene.width, height: scene.height } : null, drawingImage: null,
       plots: [plotSVG(samples, 'angle', 'Uhol výstupu', '°'), ...(p.kind === 'double-drawer' ? [plotSVG(samples, 'secondaryAngle', 'Uhol tuhého ramena', '°', '#5c86b4')] : []), ...(forces.length ? [plotSVG(forces, 'handForce', 'Vyrovnávacia sila / moment · odhad', range.unit === '°' ? 'N·m' : 'N', '#b9697c')] : []), ...(options.history?.length ? [plotSVG(options.history, 'motion', 'Poloha pohonu v čase · odhad', range.unit, '#5c86b4', 'time', 'Čas (s)')] : [])],
@@ -333,7 +334,7 @@
         ['Počet prvkov / väzieb', `${p.elements.length} / ${p.connections.length}`],
         ['Skontrolované polohy', String(data.samples.length)], ['Blokované polohy', String(data.blocked)],
         ['Maximálna polohová chyba', `${fmt(data.maxPositionResidual, 4)} mm`], ['Maximálna uhlová chyba', `${fmt(data.maxAngularResidual, 4)}°`], ['Režim', p.simulation.mode === 'dynamic' ? 'Odhadová dynamika jedného pohonu' : 'Predpísaná kinematika'],
-      ])}</section>
+      ])}${data.mechanics?`<p>Voľné súradnice ${data.mechanics.freedom.driven?'po pohone':'bez pohonu'}: ${escape(data.mechanics.freedom.free)}. Numerický odhad z fyzických väzieb.</p><p>Kontrola tuhosti, pevných montáží a spojov: ${data.mechanics.count-data.mechanics.blocked} / ${data.mechanics.count} vzoriek. ${data.mechanics.playback?'Prehrávanie šablóny predpisuje pohyb. ':''}Priestorové vôle sa nevyhodnocujú.</p>${data.mechanics.hints.map(h=>`<p>${escape(h)}</p>`).join('')}`:''}</section>
       <section><h2>02 / ${data.drawingKind === 'scene' ? 'Schéma ako na plátne' : 'Referenčný výkres s kótami'}</h2><div class="drawing">${data.drawing}</div><p class="caption">Poloha ${fmt(r.motion)} ${range.unit}. ${data.drawingKind === 'scene' ? 'Aktuálny pohľad, farby a viditeľnosť z aplikácie, bez editačných úchytov a podkladovej fotografie. Report je statický; pohyb uložte cez export GIF.' : 'Profily kulís sú strednice, nie hotové výrobné kontúry.'} Schéma nie je výrobná dokumentácia.</p></section>
       <section><h2>03 / Pohybové a silové profily</h2>${data.plots.map((svg) => `<div class="plot">${svg}</div>`).join('')}${!data.forces.length ? `<p>Silový graf nebol vypočítaný. ${escape(data.forceError)}</p>` : ''}</section>
       <section><h2>04 / Prvky a fyzikálne parametre</h2>${table(['Prvok', 'Typ', 'Dĺžka / dráha (mm)', 'Hmotnosť (kg)', 'Uhol (°)'], p.elements.map((e) => [e.name, labels[e.type], fmt(elementLength(r.poses[e.id])), fmt(e.mass, 3), fmt(r.poses[e.id]?.angle)]))}${parameterRows(p).length ? `<h3>Aktívne parametre modelu</h3>${table(['Parameter', 'Hodnota'], parameterRows(p))}` : ''}</section>
@@ -368,6 +369,7 @@
         ['Prvky / väzby', `${p.elements.length} / ${p.connections.length}`], ['Vzorkované / blokované polohy', `${data.samples.length} / ${data.blocked}`],
         ['Maximálna polohová chyba', `${fmt(data.maxPositionResidual, 4)} mm`], ['Maximálna uhlová chyba', `${fmt(data.maxAngularResidual, 4)}°`], ['Simulácia', p.simulation.mode === 'dynamic' ? 'Odhadová dynamika jedného pohonu' : 'Predpísaná kinematika'],
       ], ['*', '*']),
+      ...(data.mechanics?[{text:`Voľné súradnice ${data.mechanics.freedom.driven?'po pohone':'bez pohonu'}: ${data.mechanics.freedom.free}. Numerický odhad z fyzických väzieb. Kontrola tuhosti, montáží a spojov: ${data.mechanics.count-data.mechanics.blocked} / ${data.mechanics.count} vzoriek. ${data.mechanics.playback?'Prehrávanie šablóny predpisuje pohyb. ':''}Priestorové vôle sa nevyhodnocujú.`,fontSize:9},...data.mechanics.hints.map(text=>({text,fontSize:9,margin:[0,4,0,4]}))]:[]),
       header(data.drawingKind === 'scene' ? '02 / Schéma ako na plátne' : '02 / Referenčný výkres s kótami'),
       data.drawingKind === 'scene'
         ? { image: data.drawingImage, fit: [510, 300], margin: [0, 5, 0, 8] }

@@ -556,7 +556,7 @@
   }
 
   function onPointerDown(event) {
-    if (state.gifExport) return;
+    if (state.gifExport||state.storageLoading) return;
     // A press ends a zoom/pan preview, so hit tests and drags use the sharp, exactly placed scene.
     if (state.viewGesture) renderScene();
     if (touchStart(event)) return;

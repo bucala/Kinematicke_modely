@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import '../engine.js';import '../double-drawer.js';import '../panel-cover.js';import '../editor.js';import '../interaction.js';import '../workbench.js';import '../physics.js';import '../slot-outline.js';import '../exports.js';import '../workflow.js';
+import '../engine.js';import '../double-drawer.js';import '../panel-cover.js';import '../editor.js';import '../mechanics.js';import '../interaction.js';import '../workbench.js';import '../physics.js';import '../slot-outline.js';import '../exports.js';import '../workflow.js';
 const K=Kinematics,C=PanelCover,E=KinmoEditor,X=KinmoExport,P=KinmoPhysics;
 const model=patch=>K.validateProject({...C.create(),parameters:{...K.defaults,...C.defaults,...patch}});
 const near=(a,b,tol=1e-5)=>assert(Math.abs(a-b)<tol,`${a} differs from ${b}`),point=(a,b)=>near(K.distance(a,b),0);

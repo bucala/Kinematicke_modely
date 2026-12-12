@@ -3,7 +3,7 @@
    a definuje stav a konštanty. Súbor obsahuje iba deklarácie funkcií, pri načítaní nič nespúšťa. */
 'use strict';
   function loadProject(project, imported = null, magicDraft = false) {
-    state.coverPose=null;
+    state.coverPose=null;state.saveJob=null;
     if (state.magic && !magicDraft) { toast('Najskôr dokončite alebo zrušte Magic import.', true); return; }
     closeContextMenu();
     if(!magicDraft)automaticVersion();
@@ -32,10 +32,10 @@
   function replaceProject(project, imported = null) {
     if (state.gifExport) { toast('Najprv dokončite alebo zrušte GIF export.', true); return; }
     if (state.magic) { toast('Najskôr dokončite alebo zrušte Magic import.', true); return; }
-    if (!state.dirty || saveProject(true)) { loadProject(project, imported); return; }
-    state.pendingProject = project;
-    state.pendingImport = imported;
-    modal('Nahradiť neuložený projekt?', `<p class="modal-description">Lokálne úložisko nie je dostupné. Aktuálny projekt najskôr exportujte, ak ho chcete zachovať.</p><div class="modal-actions"><button class="button button-secondary" data-action="export-kinmo">Exportovať aktuálny projekt</button><button class="button button-dark" data-action="confirm-replace">Nahradiť projekt</button></div>`);
+    const token=state.projectTransition=(state.projectTransition||0)+1,originalId=state.project.id,snapshot=JSON.stringify(state.project);
+    const proceed=ok=>{if(token!==state.projectTransition)return false;if(state.project.id!==originalId||JSON.stringify(state.project)!==snapshot){toast('Projekt sa počas ukladania zmenil. Zopakujte otvorenie projektu.',true);return false;}if(ok){loadProject(project,imported);return true;}state.pendingProject=project;state.pendingImport=imported;modal('Nahradiť neuložený projekt?',`<p class="modal-description">Lokálne úložisko nie je dostupné. Aktuálny projekt najskôr exportujte, ak ho chcete zachovať.</p><div class="modal-actions"><button class="button button-secondary" data-action="export-kinmo">Exportovať aktuálny projekt</button><button class="button button-dark" data-action="confirm-replace">Nahradiť projekt</button></div>`);return false;};
+    const saved=state.dirty||state.saveJob?.pending?saveProject(true):true;
+    return saved?.then?saved.then(proceed):proceed(saved);
   }
 
   function readCollection(kind) {
@@ -195,35 +195,44 @@
       transaction.onerror = transaction.onabort = () => reject(transaction.error || new Error('IndexedDB zápis zlyhal.'));
     });
   }
-  function projectRecordsText() {
-    const text = localStorage.getItem(storageKey);
-    if (!text?.startsWith('{"store":"indexeddb"')) return text;
-    if (typeof globalThis.kinmoProjectText !== 'string') throw new Error('Projekty sa ešte načítavajú z IndexedDB. Skúste to o chvíľu znova.');
-    return globalThis.kinmoProjectText;
+  function projectStore() {
+    return globalThis.kinmoSaveStore ||= globalThis.KinmoProjectStorage.create({
+      readLocal:()=>localStorage.getItem(storageKey),writeLocal:text=>localStorage.setItem(storageKey,text),
+      hasBackup:()=>!!globalThis.indexedDB,writeBackup:projectDatabaseCommit,
+      writeMarker:count=>localStorage.setItem(storageKey,JSON.stringify({store:'indexeddb',count})),
+      initialText:globalThis.kinmoProjectText||null,initialSource:globalThis.kinmoUsingDB?'indexeddb':'local',
+      onCommit:(text,mode)=>{globalThis.kinmoProjectText=text;globalThis.kinmoUsingDB=mode==='indexeddb';},
+    });
   }
-  function storeProjectRecords(records) {
-    const text = JSON.stringify(records);
-    globalThis.kinmoProjectText = text;
-    const copied = projectDatabaseValue(storageKey, text).then(() => true, () => false);
-    try { localStorage.setItem(storageKey, text); }
-    catch (error) {
-      if (!globalThis.indexedDB) throw error;
-      // localStorage keeps its last complete content until IndexedDB confirms the new records.
-      copied.then((ok) => {
-        if (ok) { try { localStorage.setItem(storageKey, JSON.stringify({ store: 'indexeddb', count: records.length })); } catch { /* The full older copy stays; IndexedDB has the new one. */ } return; }
-        state.storageFailed = true; updateHeader(); toast('Projekt sa nepodarilo uložiť: úložisko prehliadača je plné. Exportujte ho do .kinmo.', true);
-      });
-    }
+  async function projectDatabaseCommit(text,journal) {
+    const database=await projectDatabase();if(!database)throw new Error('IndexedDB nie je dostupná.');
+    return new Promise((resolve,reject)=>{const transaction=database.transaction('records','readwrite'),records=transaction.objectStore('records');records.put(text,storageKey);records.put(journal,storageKey+'.commit');transaction.oncomplete=()=>resolve();transaction.onerror=transaction.onabort=()=>reject(transaction.error||new Error('IndexedDB zápis zlyhal.'));});
+  }
+  function projectRecordsText() {
+    if(globalThis.kinmoSaveStore)return globalThis.kinmoSaveStore.read();
+    const text=localStorage.getItem(storageKey);if(!globalThis.KinmoProjectStorage.isMarker(text))return text;
+    if(typeof globalThis.kinmoProjectText!=='string')throw new Error('Projekty sa ešte načítavajú z IndexedDB. Skúste to o chvíľu znova.');return globalThis.kinmoProjectText;
+  }
+  function storeProjectRecords(records,selectedId=state.project.id) {
+    if(globalThis.kinmoRecoveryText)throw new Error('Najskôr zachovajte nájdenú zálohu projektov.');
+    return projectStore().write(records,selectedId);
+  }
+  function finishProjectStorage(receipt,onSuccess,onFailure) {
+    if(!receipt.pending)return onSuccess();
+    state.storagePending=(state.storagePending||0)+1;updateHeader();
+    return receipt.completion.then(onSuccess,error=>{if(onFailure)return onFailure(error);toast(error.message||'Projekt sa nepodarilo uložiť. Exportujte ho do .kinmo.',true);return false;}).finally(()=>{state.storagePending--;updateHeader();});
   }
   async function restoreProjectsFromDatabase() {
-    let text;
-    try { text = localStorage.getItem(storageKey); } catch { return; }
-    const stored = await projectDatabaseValue(storageKey).catch(() => undefined);
-    if (!text?.startsWith('{"store":"indexeddb"')) { if (text && stored !== text) projectDatabaseValue(storageKey, text).catch(() => {}); return; }
-    if (typeof stored !== 'string') { toast('Projekty uložené v IndexedDB sa nenašli. Otvorte projekt zo súboru .kinmo.', true); return; }
-    globalThis.kinmoProjectText = stored;
-    const latest = localStorage.getItem(lastKey), record = JSON.parse(stored).find((p) => p.id === latest);
-    if (record && !state.dirty && !state.magic) loadProject(K.validateProject(record));
+    const originalId=state.project.id;
+    try{
+      let localText;try{localText=localStorage.getItem(storageKey);}catch{localText=null;}
+      const [journal,legacyText]=await Promise.all([projectDatabaseValue(storageKey+'.commit').catch(()=>undefined),projectDatabaseValue(storageKey).catch(()=>undefined)]);
+      const restored=globalThis.KinmoProjectStorage.restore({localText,journal,legacyText,validate:text=>{const records=JSON.parse(text);if(records.length>20)throw new Error();const ids=new Set();for(const raw of records){const p=K.validateProject(raw);if(!raw.id||p.id!==raw.id||ids.has(p.id))throw new Error();ids.add(p.id);}return true;}});
+      globalThis.kinmoProjectText=restored.text;globalThis.kinmoUsingDB=restored.source==='indexeddb';globalThis.kinmoRecoveryText=restored.recoveryText;
+      if(restored.source==='indexeddb'&&restored.text&&state.project.id===originalId&&!state.dirty&&!state.magic){let latest=restored.selectedId;try{latest ||= localStorage.getItem(lastKey);}catch{}const record=JSON.parse(restored.text).find(p=>p.id===latest);if(record){loadProject(K.validateProject(record),null,true);state.saved=true;state.dirty=false;}}
+      if(restored.recoveryText)toast('Našla sa ďalšia záloha projektov. Pred ukladaním ju zachovajte.',true);
+    }catch(error){state.storageFailed=true;toast(error.message,true);}
+    finally{state.storageLoading=false;updateHeader();}
   }
 
   function readProjects() {
@@ -253,12 +262,15 @@
       const preserveCurrent = state.dirty || state.saved || state.project.elements.length;
       const next = [copy, ...(preserveCurrent ? [K.copy(K.validateProject(state.project))] : []), ...records.filter((p) => !preserveCurrent || p.id !== state.project.id)];
       if (next.length > 20) throw new Error('Úložisko obsahuje 20 projektov. Najskôr vymažte nepotrebný projekt. Duplikovanie nevymaže pôvodný ani staršie projekty.');
-      storeProjectRecords(next);
+      const receipt=storeProjectRecords(next,copy.id);
+      const openedId=state.project.id,openedSnapshot=JSON.stringify(state.project);
+      return finishProjectStorage(receipt,()=>{
+      if(state.project.id!==openedId||JSON.stringify(state.project)!==openedSnapshot){toast('Kópia je uložená. Aktuálny projekt sa medzičasom zmenil a zostáva otvorený.');return true;}
       clearTimeout(autosaveTimer);
       loadProject(copy, { motion: id === state.project.id && !prepared ? state.motion : K.driveRange(copy).min, workspace: { ...X.preferences(state), mode: state.mode } }, true);
       state.saved = true; state.dirty = false; state.storageFailed = false;
       try { localStorage.setItem(lastKey, copy.id); } catch { /* The copy and original are already safely stored. */ }
-      updateHeader(); toast(`Samostatná kópia „${copy.name}“ bola vytvorená a otvorená.`);
+      updateHeader(); toast(`Samostatná kópia „${copy.name}“ bola vytvorená a otvorená.`);return true;});
     } catch (error) { toast(error.message, true); }
   }
 
@@ -277,13 +289,15 @@
     try {
       const records = readProjects();
       if (!records.some((p) => p.id === id)) throw new Error('Projekt už nie je uložený. Nič sa nevymazalo.');
-      storeProjectRecords(records.filter((p) => p.id !== id));
+      const openedId=state.project.id,openedSnapshot=JSON.stringify(state.project),receipt=storeProjectRecords(records.filter((p) => p.id !== id),id===state.project.id?null:state.project.id);
+      return finishProjectStorage(receipt,()=>{
+      if(id===state.project.id&&(state.project.id!==openedId||JSON.stringify(state.project)!==openedSnapshot)){state.saved=false;state.dirty=true;state.pendingProjectDelete=null;updateHeader();toast('Uložená verzia bola vymazaná. Nové zmeny zostali otvorené v editore.');return true;}
       if (id === state.project.id) {
         clearTimeout(autosaveTimer); loadProject(K.preset('custom'), null, true);
         state.saved = false; state.dirty = false; updateHeader();
       }
       try { if (localStorage.getItem(lastKey) === id) localStorage.removeItem(lastKey); } catch { /* Loading ignores a missing project. */ }
-      state.pendingProjectDelete = null; projectsModal(); toast('Vymazal sa iba potvrdený projekt.');
+      state.pendingProjectDelete = null; projectsModal(); toast('Vymazal sa iba potvrdený projekt.');return true;});
     } catch (error) { toast(error.message, true); }
   }
 
@@ -295,7 +309,7 @@
     const current = state.project;
     modal('Projekty', `<div class="current-project-card"><span class="saved-project-icon">${icon('mechanism', 22)}</span><span><small>Aktuálny projekt</small><strong data-i18n-user>${escape(current.name)}</strong></span><div class="project-row-actions">${ib('pencil', 'rename', 'Premenovať aktuálny projekt')}${ib('copy', 'duplicate-project', 'Duplikovať aktuálny projekt')}<button class="button button-secondary" data-action="revisions">${icon('layers', 16)}Verzie</button></div></div>
       <div class="collection-toolbar"><button class="button button-dark" data-action="load-template" data-kind="custom">${icon('plus', 16)}Nový prázdny projekt</button><button class="button button-secondary" data-action="import">${icon('folder', 16)}Otvoriť súbor</button><button class="button button-secondary magic-import-button" data-action="magic-import" aria-controls="magic-wizard" aria-expanded="false">${icon('import', 16)}Magic import</button></div>
-      <h3 class="projects-section-title">Šablóny</h3>${templateCards(['drawer', 'fourbar', 'crank'])}
+      ${globalThis.kinmoRecoveryText?'<button class="button button-secondary" data-action="project-recovery">Zachovať nájdenú zálohu</button>':''}<h3 class="projects-section-title">Šablóny</h3>${templateCards(['drawer', 'fourbar', 'crank'])}
       <div class="project-catalog-row"><button class="saved-project" data-action="load-double-drawer"><span class="saved-project-icon">${icon('folder', 22)}</span><span><strong>${escape(DD.NAME)}</strong><small>Dve kulisy · odhadové rozmery</small></span>${icon('arrow', 16)}</button>${ib('copy', 'duplicate-prepared', 'Duplikovať pripravený projekt')}${ib('info', 'project-info', 'Zobraziť náčrt a predpoklady projektu')}</div>
       <div class="project-catalog-row"><button class="saved-project" data-action="load-panel-cover"><span class="saved-project-icon">${icon('panel',22)}</span><span><strong>${escape(PC.NAME)}</strong><small>Posuv a preklopenie 180° · odhadové rozmery</small></span>${icon('arrow',16)}</button>${ib('copy','duplicate-panel-cover','Duplikovať kryt displeja')}${ib('info','panel-cover-info','Predpoklady krytu displeja')}</div>
       <h3 class="projects-section-title">Uložené · ${projects.length} / 20</h3><div class="projects-list">${storageError ? `<p class="magic-error" role="alert">${escape(storageError)}</p>` : saved || '<div class="empty-projects">Zatiaľ nemáte uložené projekty.</div>'}</div>`, true);
@@ -342,4 +356,15 @@
     const next=K.copy(state.project);for(const key of ['frameLength','panelLength','coverHeight','panelThickness','displayX','displayLength','pinX','pinY','slotMargin','curveRadius','hookDepth','slotWidth','bearingRadius','turnStart'])next.parameters[key]=W.parseNumber(String(data.get(key)),key==='turnStart'?'%':'mm');
     next.parameters.openingOrder=String(data.get('openingOrder'));const valid=K.validateProject(next);
     state.coverPose=null;applyProject(valid);toast('Rozmery a pohyb krytu boli uložené.');state.panelCoverRevision=null;$('#modal').close();fitView();renderScene();renderGraph();
+  }
+
+  function projectRecoveryModal() {
+    if(!globalThis.kinmoRecoveryText)return;const records=JSON.parse(globalThis.kinmoRecoveryText).map(K.validateProject);
+    modal('Nájdená ďalšia záloha projektov',`<p>Aktuálne projekty aj táto záloha zostali zachované. Potrebné verzie si najskôr stiahnite ako samostatné .kinmo súbory.</p>${records.map(p=>`<div class="project-catalog-row"><span data-i18n-user>${escape(p.name)}</span><button class="button button-secondary" data-action="recovery-export" data-id="${escape(p.id)}">Stiahnuť .kinmo</button></div>`).join('')}<label class="check-row"><input type="checkbox" id="recovery-confirm"/><span>Zachoval som potrebné verzie zo zálohy.</span></label><div class="modal-actions"><button class="button button-secondary" data-action="close-modal">Späť</button><button class="button button-dark" data-action="recovery-acknowledge">Pokračovať s aktuálnymi projektmi</button></div>`,true);
+  }
+  function exportRecoveryProject(el) {
+    const p=JSON.parse(globalThis.kinmoRecoveryText||'[]').map(K.validateProject).find(p=>p.id===el.dataset.id);if(p)download('obnovena-verzia.kinmo',X.serializeNative(p),'application/json');
+  }
+  function acknowledgeRecovery() {
+    if(!$('#recovery-confirm')?.checked){toast('Najskôr potvrďte zachovanie potrebných verzií zo zálohy.',true);return;}globalThis.kinmoRecoveryText=null;$('#modal').close();saveProject();
   }

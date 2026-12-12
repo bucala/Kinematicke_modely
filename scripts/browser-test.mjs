@@ -376,11 +376,11 @@ try {
     const store = await page(`${origin}/`);
     await store.view.waitForSelector('#workspace', { timeout: 15000 });
     const saved = await store.view.evaluate(async () => {
-      replaceProject(Kinematics.validateProject({ ...Kinematics.preset('fourbar'), name: 'Projekt v IndexedDB' }));
+      await globalThis.kinmoStorageReady;
+      await replaceProject(Kinematics.validateProject({ ...Kinematics.preset('fourbar'), name: 'Projekt v IndexedDB' }));
       const original = Storage.prototype.setItem;
       Storage.prototype.setItem = function (key, value) { if (key === storageKey && value.length > 200) throw new DOMException('Plné úložisko', 'QuotaExceededError'); return original.call(this, key, value); };
-      const ok = saveProject(true);
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      const ok = await saveProject(true);
       Storage.prototype.setItem = original;
       const database = await projectDatabaseValue(storageKey);
       return { ok, marker: localStorage.getItem(storageKey), inDatabase: typeof database === 'string' && database.includes('Projekt v IndexedDB'), failed: state.storageFailed };
@@ -391,6 +391,53 @@ try {
     check('Plné localStorage: projekty prevezme IndexedDB a po štarte sa otvoria', saved.ok && !saved.failed && /indexeddb/.test(saved.marker || '') && saved.inDatabase && restored.name === 'Projekt v IndexedDB' && restored.listed.includes('Projekt v IndexedDB'), `značka ${saved.marker}, po štarte „${restored.name}“`);
     check('Úložisko bez chýb stránky', !store.errors.length, store.errors.join(' | '));
     await store.view.close();
+  }
+
+  // Delayed and aborted real IndexedDB writes must not report Saved or replace an edited project early.
+  {
+    const storage = await page(`${origin}/`);
+    await storage.view.waitForSelector('#workspace');
+    const confirmed=await storage.view.evaluate(async()=>{
+      await globalThis.kinmoStorageReady;
+      await replaceProject(Kinematics.preset('fourbar'));
+      const original=Storage.prototype.setItem,commit=projectDatabaseCommit;
+      Storage.prototype.setItem=function(key,value){if(key===storageKey&&value.startsWith('['))throw new DOMException('quota','QuotaExceededError');return original.call(this,key,value);};
+      let release;const gate=new Promise(resolve=>release=resolve);
+      projectDatabaseCommit=async(...args)=>{await gate;return commit(...args);};globalThis.kinmoSaveStore=null;
+      state.project.name='Confirmed after transaction';state.dirty=true;state.saved=false;
+      const pending=saveProject(),waiting=state.dirty&&!state.saved&&document.querySelector('#save-status').textContent.includes('Ukladá sa');
+      state.project.elements.find(e=>e.role==='input').color='#000000';release();await pending;
+      const retained=state.dirty&&!state.saved;
+      projectDatabaseCommit=commit;await saveProject(true);
+      const record=JSON.parse(await projectDatabaseValue(storageKey)).find(p=>p.id===state.project.id);
+      const saved=state.saved&&!state.dirty&&record.name===state.project.name;
+      const put=IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put=function(value,key){const request=put.call(this,value,key);if(key===storageKey)request.addEventListener('success',()=>this.transaction.abort());return request;};
+      globalThis.kinmoSaveStore=null;state.project.name='Unsaved after abort';state.dirty=true;state.saved=false;
+      const failed=await saveProject(true),preserved=failed===false&&state.dirty&&!state.saved&&state.storageFailed;
+      const durable=JSON.parse(await projectDatabaseValue(storageKey)).find(p=>p.id===state.project.id);
+      IDBObjectStore.prototype.put=put;projectDatabaseCommit=commit;Storage.prototype.setItem=original;
+      return {waiting,retained,saved,preserved:preserved&&durable.name===record.name};
+    });
+    check('Uloženie čaká na potvrdenie a neoznačí novšie úpravy za uložené',confirmed.waiting&&confirmed.retained&&confirmed.saved,JSON.stringify(confirmed));
+    check('Zlyhanie transakcie zachová neuložený projekt',confirmed.preserved);
+    check('Oneskorené úložisko bez chýb stránky',!storage.errors.length,storage.errors.join(' | '));
+    await storage.view.close();
+  }
+  // Empty editor actions are actual keyboard buttons with accessible names and touch-sized targets.
+  for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
+    const entry=await page(`${origin}/`,viewport);await entry.view.waitForSelector('#editor-start:not([hidden])');
+    const geometry=await entry.view.locator('#editor-start button').evaluateAll(buttons=>buttons.map(b=>{const r=b.getBoundingClientRect();return {width:r.width,height:r.height,visible:r.x>=0&&r.right<=innerWidth,name:b.textContent.trim()};}));
+    check(`Začiatok práce ${viewport.width}px má viditeľné pomenované tlačidlá 44px`,geometry.length===3&&geometry.every(g=>g.visible&&g.height>=44&&g.name.length>4));
+    const start=entry.view.locator('[data-action="start-templates"]');await start.focus();await entry.view.keyboard.press('Enter');await entry.view.waitForSelector('#modal[open] [data-action="load-template"]');
+    check(`Šablóny sa otvoria klávesnicou ${viewport.width}px`,await entry.view.locator('#modal').evaluate(d=>d.open));
+    await entry.view.locator('#modal [data-action="close-modal"]').click();
+    await entry.view.locator('[data-action="start-magic"]').click();await entry.view.waitForSelector('#magic-wizard:not([hidden])');
+    check(`Magic import sa otvorí priamo z editora ${viewport.width}px`,await entry.view.locator('#editor-start').evaluate(e=>e.hidden));
+    await entry.view.locator('[data-action="magic-cancel"]').click();
+    await entry.view.locator('[data-action="start-link"]').click();
+    check(`Prvé rameno sa vloží priamo ${viewport.width}px`,await entry.view.evaluate(()=>state.project.elements.length===1&&state.project.elements[0].type==='link'&&document.querySelector('#editor-start').hidden));
+    await entry.view.close();
   }
 
   // Translation coverage: open every template and run every non-destructive UI action in EN and DE.

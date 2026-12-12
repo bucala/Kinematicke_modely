@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import '../engine.js';import '../double-drawer.js';import '../editor.js';import '../interaction.js';import '../workbench.js';import '../physics.js';import '../slot-outline.js';import '../exports.js';import '../workflow.js';import '../advanced.js';import '../usability.js';
+import '../engine.js';import '../double-drawer.js';import '../editor.js';import '../mechanics.js';import '../interaction.js';import '../workbench.js';import '../physics.js';import '../slot-outline.js';import '../exports.js';import '../workflow.js';import '../advanced.js';import '../usability.js';
 const K=globalThis.Kinematics,U=globalThis.KinmoUsability,X=globalThis.KinmoExport;
 const custom=(...elements)=>K.validateProject({...K.preset('custom'),elements});
 test('Main dimensions ignore hidden geometry, dimensions and labels and retain exact mm extents',()=>{
@@ -118,7 +118,7 @@ test('Rigid assembly suspends internal joints, retains external joints and resto
  let p=custom(a,b,fixed);p.connections=[{id:'inner',type:'revolute',a:{elementId:a.id,point:'b'},b:{elementId:b.id,point:'a'},value:0},{id:'outer',type:'revolute',a:{elementId:a.id,point:'a'},b:{elementId:fixed.id,point:'a'},value:0}];p=K.validateProject(p);
  const shown=E.design(p,0),joined=I.bindRigid(p,['e:'+a.id,'e:'+b.id],'Zostava',shown);
  assert(joined.connections.find(j=>j.id==='inner').rigidAssemblyId);assert(!joined.connections.find(j=>j.id==='outer').rigidAssemblyId);
- const result=K.solve(joined,90,{collisions:false});assert.equal(result.blocked,false);assert.equal(E.freedom(joined,result).free,0);assert.equal(W.constraints(joined,result).length,1);
+ const result=K.solve(joined,90,{collisions:false});assert.equal(result.blocked,false);assert.equal(E.freedom(joined,result).free,0);assert.equal(W.constraints(joined,result).filter(r=>r.scope!=='geometry').length,1);assert(W.constraints(joined,result).every(r=>r.status==='ok'));
  const released=I.unbindRigid(joined,b.id,result);assert.deepEqual(released.connections,p.connections);
 });
 test('Copying a rigid assembly twice produces independent groups and deleting any member removes its assembly',()=>{

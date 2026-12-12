@@ -7,9 +7,10 @@ import { manifest } from '../scripts/manifest.mjs';
 import '../engine.js';
 import '../double-drawer.js';
 import '../panel-cover.js';
-import '../editor.js';
+import '../editor.js';import '../mechanics.js';
 import '../interaction.js';
 import '../workbench.js';
+import '../project-storage.js';
 import '../workflow.js';
 import '../magic-import.js';
 import '../magic-detection.js';
@@ -63,7 +64,7 @@ function controller(width = 1440) {
     history: [], historySelections: [], future: [], futureSelections: [],
   };
   const context = vm.createContext({
-    KinmoUsability: globalThis.KinmoUsability, state, document, location: { protocol: 'https:', origin: 'https://app.example.com' }, window: { innerWidth: width, addEventListener() {}, getSelection: () => ({ removeAllRanges() {} }) }, $: element,
+    KinmoProjectStorage:globalThis.KinmoProjectStorage, KinmoUsability: globalThis.KinmoUsability, state, document, location: { protocol: 'https:', origin: 'https://app.example.com' }, window: { innerWidth: width, addEventListener() {}, getSelection: () => ({ removeAllRanges() {} }) }, $: element,
     icon: () => '', escape: (value) => String(value), fmt: (value) => String(value), svgNS: 'http://www.w3.org/2000/svg',
     line: (a, b, attributes = '') => `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" ${attributes}/>`,
     ib: (name, action, title, active = false, extra = '') => `<button data-action="${action}" ${extra}></button>`,
@@ -90,7 +91,7 @@ function controller(width = 1440) {
     download: (filename, content, type) => { context.downloaded = { filename, content, type }; },
     modal: (title, html, wide) => { context.dialog = { title, html, wide }; },
   });
-  for (const name of ['assemblyTabs', 'projectDatabase', 'projectDatabaseValue', 'projectRecordsText', 'storeProjectRecords', 'restoreProjectsFromDatabase', 'gravityDriven', 'followOptions', 'canvasScale', 'viewPoint', 'commitSceneView', 'scheduleScene', 'previewView', 'ghostSamples', 'setMarkup', 'fusionFeedback', 'checkFusionConnection', 'onLostPointerCapture', 'connectionDiagram', 'touchStart', 'touchMove', 'touchEnd', 'mainDimensionsSVG', 'previewConnection', 'confirmConnection', 'propertiesOverview', 'buildShell', 'updateInspectorVisibility', 'setInspectorOpen', 'updatePanelVisibility', 'toggleViewPanel', 'selectElement', 'selectTarget', 'repairSelection', 'memberSelected', 'selectedNodeReferences', 'defaultTraceReference', 'closeContextMenu', 'jointPoints', 'canvasHit', 'contextItems', 'openContextMenu', 'onContextMenu', 'pushHistory', 'undo', 'editCanvas', 'deleteSelected', 'fixSelected', 'onPointerDown', 'onPointerMove', 'onPointerUp', 'onCanvasSubmit', 'animate', 'templateCards', 'projectsModal', 'canSelectText', 'onKeyboard', 'wireEvents', 'manipulationSVG', 'transformModal', 'submitTransform', 'renderDiagnostics', 'toggleSmartSnap', 'findDragSnap', 'smartSnapSVG', 'offerSnapConnection', 'submitSnapConnection', 'readCollection', 'writeCollection', 'collectionRecord', 'recordSaveModal', 'draftRecord', 'submitWorkbenchSave', 'exportCollection', 'importCollection', 'collectionErrorModal', 'assembliesModal', 'insertLibraryModal', 'submitLibraryInsert', 'revisionsModal', 'restoreRevisionModal', 'confirmRevisionRestore', 'comparisonModal', 'submitRevisionComparison', 'deleteRecordModal', 'confirmRecordDelete', 'loadProject', 'replaceProject', 'exportModal', 'fusionModal', 'onChange', 'magicBounds', 'magicImageSVG', 'renderMagicReference', 'magicDrawingSVG', 'magicWorking', 'magicActionAllowed', 'startMagicImport', 'renderMagicImport', 'setMagicStep', 'nextMagicStep', 'pickMagicImage', 'onSubmit', 'onMagicImage', 'submitMagicScale', 'selectMagicTool', 'clearMagicDrawing', 'commitMagicDrawing', 'magicPointer', 'onMagicSetting', 'persistMagicProjects', 'magicOriginalPreserved', 'submitMagicFinish', 'cancelMagicImport', 'addElement', 'duplicateElement', 'setTool', 'connectPoint', 'onContextAction', 'sceneMarkup', 'drawElement', 'drawMotorHousing', 'drawDoubleDrawer', 'drawElastic', 'panelPolygon', 'node', 'dimHorizontal', 'groundGlyph', 'traceLabel', 'gifOptions', 'gifModal', 'updateGIFEstimate', 'gifProgress', 'cancelGIF', 'checkGIF', 'gifSource', 'gifFrameCanvas', 'exportGIF', 'gifError']) {
+  for (const name of ['assemblyTabs', 'projectDatabase', 'projectDatabaseValue', 'projectStore', 'projectDatabaseCommit', 'finishProjectStorage', 'projectRecordsText', 'storeProjectRecords', 'restoreProjectsFromDatabase', 'gravityDriven', 'followOptions', 'canvasScale', 'viewPoint', 'commitSceneView', 'scheduleScene', 'previewView', 'ghostSamples', 'setMarkup', 'fusionFeedback', 'checkFusionConnection', 'onLostPointerCapture', 'connectionDiagram', 'touchStart', 'touchMove', 'touchEnd', 'mainDimensionsSVG', 'previewConnection', 'confirmConnection', 'propertiesOverview', 'buildShell', 'updateInspectorVisibility', 'setInspectorOpen', 'updatePanelVisibility', 'toggleViewPanel', 'selectElement', 'selectTarget', 'repairSelection', 'memberSelected', 'selectedNodeReferences', 'defaultTraceReference', 'closeContextMenu', 'jointPoints', 'canvasHit', 'contextItems', 'openContextMenu', 'onContextMenu', 'pushHistory', 'undo', 'editCanvas', 'deleteSelected', 'fixSelected', 'onPointerDown', 'onPointerMove', 'onPointerUp', 'onCanvasSubmit', 'animate', 'templateCards', 'projectsModal', 'canSelectText', 'onKeyboard', 'wireEvents', 'manipulationSVG', 'transformModal', 'submitTransform', 'renderDiagnostics', 'toggleSmartSnap', 'findDragSnap', 'smartSnapSVG', 'offerSnapConnection', 'submitSnapConnection', 'readCollection', 'writeCollection', 'collectionRecord', 'recordSaveModal', 'draftRecord', 'submitWorkbenchSave', 'exportCollection', 'importCollection', 'collectionErrorModal', 'assembliesModal', 'insertLibraryModal', 'submitLibraryInsert', 'revisionsModal', 'restoreRevisionModal', 'confirmRevisionRestore', 'comparisonModal', 'submitRevisionComparison', 'deleteRecordModal', 'confirmRecordDelete', 'loadProject', 'replaceProject', 'exportModal', 'fusionModal', 'onChange', 'magicBounds', 'magicImageSVG', 'renderMagicReference', 'magicDrawingSVG', 'magicWorking', 'magicActionAllowed', 'startMagicImport', 'renderMagicImport', 'setMagicStep', 'nextMagicStep', 'pickMagicImage', 'onSubmit', 'onMagicImage', 'submitMagicScale', 'selectMagicTool', 'clearMagicDrawing', 'commitMagicDrawing', 'magicPointer', 'onMagicSetting', 'persistMagicProjects', 'magicOriginalPreserved', 'submitMagicFinish', 'cancelMagicImport', 'addElement', 'duplicateElement', 'setTool', 'connectPoint', 'onContextAction', 'sceneMarkup', 'drawElement', 'drawMotorHousing', 'drawDoubleDrawer', 'drawElastic', 'panelPolygon', 'node', 'dimHorizontal', 'groundGlyph', 'traceLabel', 'gifOptions', 'gifModal', 'updateGIFEstimate', 'gifProgress', 'cancelGIF', 'checkGIF', 'gifSource', 'gifFrameCanvas', 'exportGIF', 'gifError']) {
     const definition = source.match(new RegExp(`  (?:async )?function ${name}\\([^\\n]*\\) \\{[\\s\\S]*?\\n  \\}`))?.[0];
     assert(definition, `Missing UI function ${name}`);
     vm.runInContext(definition, context);
@@ -2546,4 +2547,30 @@ test('Display cover appears next to the independent drawer and its settings are 
 });
 test('Display cover settings preserve the model on invalid dimensions or stale confirmation',()=>{
  const {context:c,state:s}=controller();s.project=c.K.validateProject(c.PC.create());s.result=c.K.solve(s.project,0);c.panelCoverSettings();const before=JSON.stringify(s.project),values=new Map(Object.entries(s.project.parameters).map(([k,v])=>[k,String(v)]));values.set('slotWidth','2');assert.throws(()=>c.submitPanelCover(values));assert.equal(JSON.stringify(s.project),before);assert.equal(s.history.length,0);s.project.name='Nový názov';assert.throws(()=>c.submitPanelCover(values),/Projekt sa zmenil/);
+});
+
+function delayedStorage(ui=controller()){
+  const {context,state}=ui;let resolve,reject;const pending=new Promise((a,b)=>{resolve=a;reject=b;});
+  context.indexedDB={};context.projectDatabaseCommit=()=>pending;
+  context.localStorage.setItem=()=>{throw Error('quota');};
+  vm.runInContext(source.match(/  function saveProject\([^\n]*\) \{[\s\S]*?\n  \}/)[0],context);
+  return {...ui,resolve,reject,pending};
+}
+test('UI keeps dirty and pending states until IndexedDB confirms the save',async()=>{
+ const {context:c,state:s,resolve}=delayedStorage();s.dirty=true;s.saved=false;const pending=c.saveProject();assert(pending?.then);assert(s.dirty&&!s.saved&&s.saveJob.pending);assert.equal(c.lastToast,undefined);resolve();assert.equal(await pending,true);assert(!s.dirty&&s.saved&&!s.saveJob.pending&&!s.storagePending);assert.match(c.lastToast,/uložený/);
+});
+test('A delayed save cannot mark newer editor changes as saved',async()=>{
+ const {context:c,state:s,resolve}=delayedStorage();s.dirty=true;s.saved=false;const pending=c.saveProject();s.project.elements[0].length+=10;resolve();await pending;assert(s.dirty&&!s.saved);assert(!s.saveJob.pending);
+});
+test('A failed async save retains the dirty project and export fallback',async()=>{
+ const {context:c,state:s,reject}=delayedStorage();s.dirty=true;s.saved=false;const before=JSON.stringify(s.project),pending=c.saveProject();reject(Error('transaction aborted'));assert.equal(await pending,false);assert(s.dirty&&!s.saved&&s.storageFailed&&!s.storagePending);assert.equal(JSON.stringify(s.project),before);assert.match(c.lastToast,/transaction aborted/);
+});
+for(const changed of [false,true])test(`Project switch waits for persistence and checks the editor revision (changed=${changed})`,async()=>{
+ const {context:c,state:s,resolve}=delayedStorage();s.dirty=true;const original=s.project,next=c.K.preset('fourbar');c.loadProject=project=>{s.project=project;};const pending=c.replaceProject(next);assert.equal(s.project,original);if(changed)s.project.name='Edited while waiting';resolve();assert.equal(await pending,!changed);assert.equal(s.project.id,changed?original.id:next.id);
+});
+test('Magic Finish retains the source image and original project until async persistence completes',async()=>{
+ const ui=delayedStorage(tracingWizard()),{context:c,state:s,resolve}=ui;c.selectMagicTool('fixed-point');c.magicPointer({x:0,y:0});c.setMagicStep(5);const original=s.magic.original.project.id,magic=s.magic,pending=c.submitMagicFinish(new Map([['name','Confirmed import']]));assert(magic.persisting&&magic.busy);assert.equal(c.revokedURLs,undefined);c.cancelMagicImport(true);assert.equal(s.magic,magic);resolve();assert.equal(await pending,true);assert.equal(s.magic,null);assert(s.saved&&!s.dirty);assert.notEqual(s.project.id,original);assert.equal(s.project.name,'Confirmed import');
+});
+test('Empty editor exposes keyboard buttons without injecting controls into vector exports',()=>{
+ const {context:c,state:s,element}=controller();c.buildShell();const html=element('#app').innerHTML;for(const action of ['start-templates','start-magic','start-link'])assert.match(html,new RegExp(`<button[^>]+data-action="${action}"`));s.project=c.K.preset('custom');s.result=c.E.design(s.project,0);s.view={x:0,y:0,width:500,height:300};assert.doesNotMatch(c.sceneMarkup(s.result,{exporting:true}),/editor-start|start-templates|Vytvorte svoj prvý/);
 });

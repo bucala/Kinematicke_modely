@@ -15,6 +15,10 @@ Slovenské webové štúdio na tvorbu, analýzu a simuláciu rovinných mechaniz
 
 > Kinematika a odhadová dynamika jedného pohonu, nie pevnostný výpočet ani výrobný výkres. Pred použitím návrhu si prečítajte [hranice simulácie](#limits).
 
+## 2.8.0: mechanická kontrola, uloženie a začiatok práce
+
+Spoločná [mechanická kontrola](docs/mechanical-graph.md) overuje šablóny aj vlastné projekty a prenáša výsledky do HTML/PDF. [Potvrdené ukladanie](docs/project-storage.md) čaká na dokončenie databázovej transakcie a chráni rozpracovaný projekt pri prepínaní. Prázdny editor ponúka šablóny, Magic import a vloženie prvého ramena priamo na plátne.
+
 ## 2.7.1: funkčný kryt a generátor promptov
 
 [Stiahnuť aplikáciu 2.7.1 (ZIP)](https://kinematicke-modely.marcel-bucala.workers.dev/downloads/Kinematika-Studio-2.7.1.zip) · [Stiahnuť opravený model krytu (ZIP)](https://kinematicke-modely.marcel-bucala.workers.dev/downloads/Zakrytovanie-displeja-2.7.1.zip)

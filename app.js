@@ -119,7 +119,7 @@
   const initialProject = loaded || K.preset('custom');
   const initialSelection = projectSelection(initialProject);
   const state = {
-    project: initialProject, selected: initialSelection,
+    project: initialProject, selected: initialSelection, storageLoading:true,saveJob:null,
     selectedElementIds: initialSelection ? [I.elementKey(initialSelection)] : [], hoveredTargetId: null,
     press: null, lastClick: null, spacePan: null, trackpad: false, suppressContextMenuUntil: 0, commandPalette: null,
     contextMenuState: { isOpen: false, x: 0, y: 0, targetId: null, targetType: 'canvas' },
@@ -161,27 +161,19 @@
   }
 
   function saveProject(silent = false) {
-    if (state.magic) {
-      if (!silent) toast('Rozpracovanú schému dokončite tlačidlom Finish alebo exportujte jej geometriu.', true);
-      return false;
-    }
-    try {
-      let projects = readProjects();
-      projects = projects.filter((p) => p.id !== state.project.id);
-      projects.unshift(K.validateProject(state.project));
-      if (projects.length > 20) throw new Error('Úložisko obsahuje 20 projektov. Vymažte nepotrebný projekt alebo exportujte nový do .kinmo; žiadny starší projekt sa nevymazal.');
-      storeProjectRecords(projects);
-      localStorage.setItem(lastKey, state.project.id);
-      state.dirty = false; state.saved = true; state.storageFailed = false;
-      updateHeader();
-      if (!silent) toast('Projekt bol uložený v tomto prehliadači.');
-      return true;
-    } catch (error) {
-      state.storageFailed = true;
-      updateHeader();
-      if (!silent) toast(error.message || 'Lokálne úložisko nie je dostupné. Uložte projekt do súboru .kinmo.', true);
-      return false;
-    }
+    if(state.magic){if(!silent)toast('Rozpracovanú schému dokončite tlačidlom Finish alebo exportujte jej geometriu.',true);return false;}
+    if(state.storageLoading)return globalThis.kinmoStorageReady.then(()=>saveProject(silent));
+    const id=state.project.id,snapshot=JSON.stringify(state.project);
+    if(state.saveJob?.pending&&state.saveJob.id===id&&state.saveJob.snapshot===snapshot)return state.saveJob.completion;
+    try{
+      const projects=[K.validateProject(state.project),...readProjects().filter(p=>p.id!==id)];
+      if(projects.length>20)throw new Error('Úložisko obsahuje 20 projektov. Vymažte nepotrebný projekt alebo exportujte nový do .kinmo; žiadny starší projekt sa nevymazal.');
+      const receipt=storeProjectRecords(projects,id),job={id,snapshot,pending:receipt.pending};state.saveJob=job;state.storageFailed=false;updateHeader();
+      const current=()=>state.project.id===id&&JSON.stringify(state.project)===snapshot;
+      const finish=()=>{job.pending=false;if(state.saveJob===job&&current()){state.dirty=false;state.saved=true;state.storageFailed=false;try{localStorage.setItem(lastKey,id);}catch{/* The confirmed journal remembers selection when the pointer cannot be cached. */}updateHeader();if(!silent)toast('Projekt bol uložený v tomto prehliadači.');}else if(state.saveJob===job)updateHeader();return true;};
+      const failed=error=>{job.pending=false;if(state.saveJob===job&&current()){state.dirty=true;state.saved=false;state.storageFailed=true;updateHeader();toast(error.message||'Projekt sa nepodarilo uložiť. Exportujte ho do .kinmo.',true);}return false;};
+      job.completion=finishProjectStorage(receipt,finish,failed);return job.completion;
+    }catch(error){state.storageFailed=true;updateHeader();if(!silent||globalThis.kinmoRecoveryText)toast(error.message||'Lokálne úložisko nie je dostupné. Uložte projekt do súboru .kinmo.',true);return false;}
   }
 
   function pushHistory() {
@@ -489,6 +481,12 @@
     'magic-export-draft': () => exportFile('kinmo'),
     'magic-export-original': () => { if (state.magic) download('povodny-projekt.kinmo', X.serializeNative(state.magic.original.project, { workspace: state.magic.original, motion: state.magic.original.motion }), 'application/json'); },
     'save': () => saveProject(),
+    'start-templates':()=>projectsModal(),
+    'start-magic':()=>startMagicImport(),
+    'start-link':()=>{const v=state.view;addElement('link',{x:v?v.x+v.width/2-60:0,y:v?v.y+v.height/2:0});$('#mechanism-canvas').focus({preventScroll:true});},
+    'project-recovery':projectRecoveryModal,
+    'recovery-export':exportRecoveryProject,
+    'recovery-acknowledge':acknowledgeRecovery,
     'export': exportModal,
     'export-json': () => exportFile('json'),
     'export-kinmo': () => exportFile('kinmo'),
@@ -770,6 +768,6 @@
   recalculate(true);
   renderTree(); renderInspector(); updateHeader(); updateToolbar();
   globalThis.KinmoDebug?.attach(debugSnapshot);
-  wireEvents();updateFpsMeter();restoreProjectsFromDatabase();globalThis.KinmoI18n?.attach(state.language,()=>[state.project.name,...state.project.elements.map(e=>e.name)]);
+  wireEvents();updateFpsMeter();globalThis.kinmoStorageReady=restoreProjectsFromDatabase();globalThis.KinmoI18n?.attach(state.language,()=>[state.project.name,...state.project.elements.map(e=>e.name)]);
   globalThis.KinmoHelp.attach({elementType:id=>state.project.elements.find(e=>e.id===id)?.type, blocked:()=>!!(state.playing || state.drag || state.contextMenuState.isOpen || state.magic), open:helpModal});
   requestAnimationFrame(animate);

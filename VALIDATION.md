@@ -1,5 +1,14 @@
 # Stav overenia
 
+## 2.8.0 · 12. 12. 2026: ďalšie tri priority
+
+- **936 JavaScriptových testov**, **30 Python/Fusion testov**, kontrola syntaxe 84 súborov a statický build. Päť šablón sa v 31 polohách porovnáva s fyzickým grafom voľnej kópie. Nezávislé regresie odhalia natiahnutý diel aj pri zhodných kĺboch, posunutý pevný plech, uvoľnený čap a chýbajúcu polohu. Graf spracuje aj plný 120-prvkový projekt. HTML/PDF zachová jednu neurčenú súradnicu zadnej opory zásuvky.
+- Úložisko: potvrdenie po transakcii, poradie viacerých zápisov, zastarané dokončenie, zlyhanie fallbacku, obnova bez malej lokálnej značky a konflikt so starším obsahom. UI regresie zachovajú nové úpravy aj rozpracovaný Magic import až do potvrdenia.
+- Chromium HTTP: **417 spoločných modelových testov**, existujúce Magic/AI/kryt/ponuky/myš/dotyky/paleta a výkon. Pri 4× pomalšom CPU boli p95 pre zoom 33 ms, prehrávanie 50 ms a ťahanie 50 ms (limit 100 ms). Skutočná IndexedDB transakcia prerušená po úspechu požiadavky nepotvrdila uloženie a zachovala predchádzajúci databázový obsah.
+- Samostatná úplná prehliadka EN/DE prešla bez chýbajúcich textov.
+- Nový vstup na 1440 × 900 aj 390 × 844: viditeľné tlačidlá s výškou najmenej 44 px, otvorenie šablón klávesnicou Enter, priamy Magic import a vloženie prvého ramena. Aktuálne snímky a namerané kontrasty sú v [audite](docs/audit-2026-12-11/README.md).
+- Mechanická kontrola je numerická a vzorkovaná. Kryt zostáva ručne riadený dvoma súradnicami a uvoľnenie opory zásuvky potrebuje reálnu západku alebo doraz. Priestorové vôle sa nevyhodnocujú. Miestne file:// blokuje politika Chromium; kontrola zostáva v pôvodnom GitHub CI.
+
 ## 2.7.1 · 11. 12. 2026: dokončenie AI cyklu
 
 - Prešlo **907 JavaScriptových testov** a celý GitHub CI vrátane prehliadača a 30 izolovaných Python/Fusion testov. Verejné balíky sa po publikovaní overujú spätne stiahnutím a kontrolou obsahu.

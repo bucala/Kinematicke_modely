@@ -1,5 +1,11 @@
 # História zmien
 
+## 2.8.0 · 2026-12-12: spoločná mechanická kontrola a potvrdené ukladanie
+
+- Jednotný geometrický graf pre šablóny a vlastné projekty. Nezávislá kontrola tuhosti, pevných montáží a spojov v celom cykle; numerické voľnosti z fyzických väzieb aj v HTML/PDF reporte. Kľukový model dopĺňa explicitnú dráhu vedenia. Šuflík priznáva jednu neurčenú súradnicu opory, kryt dva ručné vstupy.
+- Ukladanie cez IndexedDB sa potvrdzuje až po transakcii. Poradie zápisov, kontrola revízie pri prepnutí projektu, bezpečný Magic Finish, obnova denníka aj bez lokálnej značky a export konfliktnej zálohy.
+- Prázdny editor má viditeľné klávesnicové vstupy pre šablóny, Magic import a prvé rameno. Hlavička označuje Projekty a stav uloženia oznamuje cez živý prístupný text. Nové ovládanie je preložené do EN/DE.
+
 ## 2.7.1 · 2026-12-11: zachovanie AI pôvodu po dokončení
 
 - Dokončenie Magic importu zachová AI pôvod a všetky nejasnosti návrhu. Prenášajú sa cez uloženie/načítanie `.kinmo` a zobrazujú sa v Analýze.

@@ -317,6 +317,7 @@
   }
 
   function onKeyboard(event) {
+    if(state.storageLoading)return;
     const snapTarget=event.target?.closest?.('[data-action="snap-target"]');if(snapTarget&&['Enter',' '].includes(event.key)){event.preventDefault();actions['snap-target'](snapTarget);return;}
     const measurementTarget=event.target?.closest?.('[data-action="measurement-seek"]');if(!state.gifExport&&measurementTarget&&['Enter',' '].includes(event.key)){event.preventDefault();actions['measurement-seek'](measurementTarget);return;}
     if(!canSelectText(event.target)&&typeDimension(event))return;
@@ -474,6 +475,7 @@
         document.querySelectorAll('#workflow-tools details[open], #model-checks details[open]').forEach((el) => { el.open = false; });
         if (button.closest('.binding-dialog, .mobile-tools-dialog')) $('#modal').close();
         globalThis.KinmoDebug?.record('action',{action:button.dataset.action,id:button.dataset.id,kind:button.dataset.kind,type:button.dataset.type});
+        if(state.storageLoading){const token=state.startupAction=(state.startupAction||0)+1;globalThis.kinmoStorageReady.then(()=>{if(state.startupAction===token)actions[button.dataset.action]?.(button,event);});return;}
         actions[button.dataset.action]?.(button, event); return;
       }
       const component = event.target.closest('[data-component]');
@@ -521,7 +523,7 @@
     const area = $('#canvas-area');
     area.addEventListener('contextmenu', onContextMenu);
     area.addEventListener('dragover', (event) => {
-      if (state.gifExport) return;
+      if (state.gifExport||state.storageLoading) return;
       if (state.magic?.step === 1 && event.dataTransfer.types.includes('Files')) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; return; }
       if (state.magic && state.magic.step !== 4) return;
       if (!event.dataTransfer.types.includes('application/x-kinematika-element')) return;
@@ -553,7 +555,7 @@
         if (file.size > 2 * 1024 * 1024) throw new Error('Projekt je príliš veľký. Limit je 2 MB.');
         const text=await file.text(), raw=JSON.parse(text), issue=raw.format==='kinematika-issue'?raw:null;
         const restored=issue ? globalThis.KinmoUsability.restoreIssue(issue) : null, imported=restored ? restored.native : X.parseNative(text);
-        replaceProject(imported.project, imported);
+        const opened=await replaceProject(imported.project, imported);if(!opened)return;
         if(issue){state.mode=['edit','simulate'].includes(issue.reproduction?.mode)?issue.reproduction.mode:'edit';state.collisions=issue.reproduction?.collisions!==false;state.selectedElementIds=Array.isArray(issue.reproduction?.selected)?issue.reproduction.selected.filter(key=>I.target(state.project,key)):[];setMotion(K.clamp(Number(issue.reproduction?.motion)||0,K.driveRange(state.project).min,K.driveRange(state.project).max));state.result=restored.result;renderScene();updateToolbar();toast('Zobrazená je zaznamenaná poloha. Pri pohybe sa model znovu vypočíta.');}
       } catch (error) { toast(error.message || 'Projekt sa nepodarilo importovať.', true); }
       event.target.value = '';
@@ -620,6 +622,7 @@
         return;
       }
       if (state.dirty) saveProject(true);
+      if(state.dirty||state.saveJob?.pending||state.storagePending){event.preventDefault();event.returnValue='';}
     });
     let resizeTimer;
     // The canvas size gives the drawing scale without forcing a layout during rendering.

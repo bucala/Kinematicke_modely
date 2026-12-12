@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import '../engine.js';import '../editor.js';import '../interaction.js';import '../magic-import.js';import '../magic-ai.js';import '../workbench.js';import '../slot-outline.js';import '../exports.js';
+import '../engine.js';import '../editor.js';import '../mechanics.js';import '../interaction.js';import '../magic-import.js';import '../magic-ai.js';import '../workbench.js';import '../slot-outline.js';import '../exports.js';
 const A=KinmoMagicAI,K=Kinematics,E=KinmoEditor,M=KinmoMagicImport,image={width:1000,height:600,name:'source.png'};
 const data=()=>A.example(),parse=raw=>A.parse(typeof raw==='string'?raw:JSON.stringify(raw),image);
 test('AI prompt contains original pixel dimensions, calibration, ownership rules and bounded user context without sending data',()=>{

@@ -939,7 +939,7 @@
       poses['frame-1'] = { a, b: a, angle: 0, length: 0 };
       poses['input-1'] = { a, b, angle: s, length: p.crankLength };
       poses['coupler-1'] = { a: b, b: c, angle, length: p.rodLength };
-      poses['rail-1'] = { a: { x: 85, y: p.sliderY }, b: { x: 335, y: p.sliderY }, c, angle: 0, length: 250 };
+      poses['rail-1'] = { a: { x: 85, y: p.sliderY }, b: { x: 335, y: p.sliderY }, c, angle: 0, length: 250, path:[{x:85,y:p.sliderY},{x:335,y:p.sliderY}] };
       poses['piston-1'] = { a: c, b: c, angle: 0, length: 0 };
     }
     const required = projects.has(project.kind) ? Object.keys(projects.get(project.kind).types)

@@ -111,7 +111,7 @@
     const photoOptions = step >= 2.5 ? `<div class="magic-photo-options"><label class="check-row"><input type="checkbox" data-magic-setting="show-image"${magic.showImage ? ' checked' : ''}/><span>Podklad</span></label><label class="magic-opacity">Priehľadnosť <input type="range" min="10" max="100" step="5" value="${Math.round(magic.opacity * 100)}" data-magic-setting="opacity" aria-label="Viditeľnosť obrázka"/></label></div>` : '';
     const steps = M.steps.map((title, index) => ({ title, number: index + 1 }));
     if (magic.detectEnabled) steps.splice(2, 0, { title: 'Autodetekcia', number: 2.5 });
-    root.innerHTML = `<div class="magic-heading"><div><h2 id="magic-title" tabindex="-1">Magic import <span>Krok ${String(step).replace('.', ',')} / 5</span></h2><p>${description}</p></div><div class="magic-navigation"><button class="button button-secondary" data-action="magic-back"${step === 1 || magic.busy ? ' disabled' : ''}>Späť</button><button class="button button-dark" data-action="magic-next"${magic.busy || step === 1 && !magic.image || step >= 4 && !state.project.elements.length ? ' disabled' : ''}>${step === 5 ? 'Finish' : 'Ďalej'}${icon('arrow', 14)}</button><button class="button button-secondary" data-action="magic-cancel">Zrušiť</button></div></div><ol class="magic-steps" aria-label="Kroky sprievodcu">${steps.map(({ title, number }) => `<li><button data-action="magic-step" data-step="${number}"${number > step || magic.busy ? ' disabled' : ''}${number === step ? ' aria-current="step"' : ''}><span>${String(number).replace('.', ',')}</span>${title}</button></li>`).join('')}</ol><div id="magic-import-panel" class="magic-controls">${controls}${photoOptions}${magic.error ? `<p class="magic-error" role="alert">${escape(magic.error)}</p>` : ''}</div>`;
+    root.innerHTML = `<div class="magic-heading"><div><h2 id="magic-title" tabindex="-1">Magic import <span>Krok ${String(step).replace('.', ',')} / 5</span></h2><p>${description}</p></div><div class="magic-navigation"><button class="button button-secondary" data-action="magic-back"${step === 1 || magic.busy ? ' disabled' : ''}>Späť</button><button class="button button-dark" data-action="magic-next"${magic.busy || step === 1 && !magic.image || step >= 4 && !state.project.elements.length ? ' disabled' : ''}>${step === 5 ? 'Finish' : 'Ďalej'}${icon('arrow', 14)}</button><button class="button button-secondary" data-action="magic-cancel"${magic.persisting?' disabled':''}>Zrušiť</button></div></div><ol class="magic-steps" aria-label="Kroky sprievodcu">${steps.map(({ title, number }) => `<li><button data-action="magic-step" data-step="${number}"${number > step || magic.busy ? ' disabled' : ''}${number === step ? ' aria-current="step"' : ''}><span>${String(number).replace('.', ',')}</span>${title}</button></li>`).join('')}</ol><div id="magic-import-panel" class="magic-controls">${controls}${photoOptions}${magic.persisting?'<p role="status">Ukladá sa projekt. Počkajte na dokončenie zápisu.</p>':''}${magic.error ? `<p class="magic-error" role="alert">${escape(magic.error)}</p>` : ''}</div>`;
     const reviewer = root.querySelector?.('.magic-detection-review'); if (reviewer) reviewer.scrollTop = reviewScroll;
   }
 
@@ -442,8 +442,8 @@
     const keepOriginal = original.dirty || original.saved || original.project.elements.length > 0;
     const next = [project, ...(keepOriginal ? [K.copy(original.project)] : []), ...records.filter((p) => p.id !== project.id && p.id !== original.project.id)];
     if (next.length > 20) throw new Error('Úložisko už obsahuje 20 projektov. Magic import nevymaže staršie projekty; nový projekt exportujte.');
-    storeProjectRecords(next);
-    try { localStorage.setItem(lastKey, project.id); return true; } catch { return false; }
+    const receipt=storeProjectRecords(next,project.id);
+    return finishProjectStorage(receipt,()=>{try{localStorage.setItem(lastKey,project.id);return true;}catch{return false;}},error=>{throw error;});
   }
 
   function magicOriginalPreserved(original) {
@@ -459,16 +459,9 @@
     if (!magic || magic.step !== 5 || magic.busy) return;
     const project = M.finish(state.project, magic.image, magic.scale, String(data.get('name') || ''));
     X.serializeNative(project, { workspace: magic.original, motion: K.driveRange(project).min });
-    let stored = false, remembered = false;
-    try { remembered = persistMagicProjects(project, magic.original); stored = true; }
-    catch (error) {
-      magic.storageError = error.message || 'Nový projekt sa nedal uložiť do prehliadača.';
-      if (!magicOriginalPreserved(magic.original) && !data.has('original-backup')) {
-        magic.name = project.name; renderMagicImport();
-        toast('Najskôr zachovajte pôvodný projekt: exportujte ho a potvrďte uloženú zálohu. Rozpracovaná schéma zostáva nedotknutá.', true);
-        return;
-      }
-    }
+    const complete=(stored,remembered,error)=>{
+      if(state.magic!==magic)return false;magic.busy=false;magic.persisting=false;
+      if(error){magic.storageError=error.message||'Nový projekt sa nedal uložiť do prehliadača.';if(!magicOriginalPreserved(magic.original)&&!data.has('original-backup')){magic.name=project.name;renderMagicImport();toast('Najskôr zachovajte pôvodný projekt: exportujte ho a potvrďte uloženú zálohu. Rozpracovaná schéma zostáva nedotknutá.',true);return false;}}
     const preferences = { ...X.preferences(magic.original), mode: 'edit' };
     if (magic.image) URL.revokeObjectURL(magic.image.url);
     for (const pose of magic.poses || []) URL.revokeObjectURL(pose.image.url);
@@ -477,9 +470,14 @@
     state.saved = stored; state.dirty = !stored; state.storageFailed = !stored;
     updateHeader(); renderMagicImport();
     toast(stored ? remembered ? 'Magic import je dokončený. Nový aj pôvodný projekt sú uložené samostatne.' : 'Schéma je uložená; posledný výber projektu sa neuložil.' : 'Schéma je dokončená iba v pamäti. Exportujte ju do .kinmo.', !stored);
+      return stored;
+    };
+    try{const saved=persistMagicProjects(project,magic.original);if(saved?.then){magic.busy=true;magic.persisting=true;renderMagicImport();return saved.then(remembered=>complete(true,remembered),error=>complete(false,false,error));}return complete(true,saved);}
+    catch(error){return complete(false,false,error);}
   }
 
   function cancelMagicImport(confirmed = false) {
+    if(state.magic?.persisting){toast('Ukladá sa projekt. Počkajte na dokončenie zápisu.',true);return;}
     const magic = state.magic;
     if (!magic) return;
     if (!confirmed && (magic.geometryStarted || magic.drawing.length)) {

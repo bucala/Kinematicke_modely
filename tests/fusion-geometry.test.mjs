@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import '../engine.js';import '../double-drawer.js';import '../editor.js';import '../slot-outline.js';import '../exports.js';
+import '../engine.js';import '../double-drawer.js';import '../editor.js';import '../mechanics.js';import '../slot-outline.js';import '../exports.js';
 const K=globalThis.Kinematics,E=globalThis.KinmoEditor,X=globalThis.KinmoExport;
 const bodies=(snapshot,id)=>snapshot.entities.filter(e=>e.elementId===id&&e.kind==='polyline'&&e.layer!=='DIMENSIONS');
 const bounds=points=>({minX:Math.min(...points.map(p=>p.x)),maxX:Math.max(...points.map(p=>p.x)),minY:Math.min(...points.map(p=>p.y)),maxY:Math.max(...points.map(p=>p.y))});

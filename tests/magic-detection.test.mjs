@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import '../engine.js';
-import '../editor.js';
+import '../editor.js';import '../mechanics.js';
 import '../interaction.js';
 import '../magic-import.js';
 import '../exports.js';

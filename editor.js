@@ -77,7 +77,7 @@
             length: second.w, width: second.h,
             outline: [{ x: 0, y: 0 }, { x: second.w, y: 0 }, { x: second.w, y: second.h }, { x: 0, y: second.h }],
           };
-          project.elements.push(extra);
+          if(!options.mechanicalGraph)project.elements.push(extra);
         }
       }
       if (!wasPrimary) {
@@ -154,7 +154,7 @@
   // Rank of the local constraint Jacobian, after fixing the single input.
   // A free extra coordinate means the dynamics cannot be reduced to that input.
   function freedom(project, result, options = {}) {
-    if (project.kind !== 'custom') return { free: 0, driven: true, rank: 0, variables: 0 };
+    if (project.kind !== 'custom') return global.KinmoMechanics ? global.KinmoMechanics.mobility(project,result,options) : { free: null, driven: false, rank: null, variables: null };
     const driven = project.elements.filter((e) => e.drive).length >= 1;
     const bodies = project.elements.filter((e) => !e.parentId && !e.locked && !e.drive && ['link', 'panel', 'cam', 'motor', 'bearing', 'node'].includes(e.type));
     const variables = bodies.flatMap((e) => ['x', 'y', ...(['bearing', 'node'].includes(e.type) ? [] : ['angle'])].map((key) => ({ id: e.id, key })));
