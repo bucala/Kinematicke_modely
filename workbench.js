@@ -79,7 +79,8 @@
   };
   function pivot(project, keys, result = design(project)) {
     const target = I.target(project, keys.at(-1)), reference = I.reference(target);
-    const point = reference ? K.point(result, reference) : result.poses[target?.elementId]?.a;
+    const owner=target?.element?.rigidAssemblyId?I.root(project,target.element)?.id:target?.elementId;
+    const point = reference ? K.point(result, reference) : result.poses[owner]?.a;
     return point ? { x: point.x, y: point.y } : { x: 0, y: 0 };
   }
   function updateAnchors(project, affected) {
@@ -147,7 +148,7 @@
   }
   // Clearance is measured in screen pixels, independent of model units and zoom.
   // Move along the handle's action axis so dragging keeps its original meaning.
-  function clearHandle(at, direction, occupied, scale = 1, clearance = 30) {
+  function clearHandle(at, direction, occupied, scale = 1, clearance = 30, bounds = null) {
     if (!(scale > 0) || !Number.isFinite(scale)) throw new Error('Neplatná mierka úchytov.');
     const length = Math.hypot(direction.x, direction.y);
     if (!length) throw new Error('Úchyt potrebuje smer.');
@@ -167,7 +168,12 @@
       if (next === travel) break;
       travel = next;
     }
-    return { x: at.x + travel * axis.x, y: at.y + travel * axis.y };
+    const point={x:at.x+travel*axis.x,y:at.y+travel*axis.y};if(!bounds)return point;
+    const pad=16/scale,inside=p=>p.x>=bounds.x+pad&&p.y>=bounds.y+pad&&p.x<=bounds.x+bounds.width-pad&&p.y<=bounds.y+bounds.height-pad;
+    if(inside(point))return point;
+    const clamped={x:K.clamp(point.x,bounds.x+pad,bounds.x+bounds.width-pad),y:K.clamp(point.y,bounds.y+pad,bounds.y+bounds.height-pad)};
+    const candidates=[clamped];for(const d of [24,48,72,100])for(let i=0;i<16;i++)candidates.push({x:clamped.x+Math.cos(i*Math.PI/8)*d/scale,y:clamped.y+Math.sin(i*Math.PI/8)*d/scale});
+    return candidates.filter(inside).find(p=>occupied.every(q=>K.distance(p,q)*scale>=20))||clamped;
   }
   function thickness(element) {
     if (!element || element.primary) return null;

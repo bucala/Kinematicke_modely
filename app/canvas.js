@@ -11,7 +11,7 @@
     for (const e of state.project.elements.filter((e) => e.visible&&viewElementVisible(e.id))) {
       if (state.tool === 'connect' && state.pendingJoint?.elementId === e.id) continue;
       const pose = state.result.poses[e.id];
-      if (state.mode === 'edit' && state.tool === 'select' && e.id === state.selected && pose) {
+      if (state.mode === 'edit' && state.tool === 'select' && e.id === state.selected && pose && showGeometryHandles(e)) {
         if (e.type === 'slot' && (!e.primary || state.project.kind === 'drawer' && ['bezier', 'spline'].includes(state.project.parameters.curveKind))) {
           const points = I.controlPoints(state.project, e), stride = Math.ceil(points.length / 64);
           points.forEach((point, i) => {
@@ -22,7 +22,7 @@
         }
         if (!e.primary && e.outline?.length && e.role !== 'motor-housing') pose.outline.forEach((point, i) => candidates.push({ type: 'outline', key: I.outlineKey(e.id, i), at: screen(point) }));
       }
-      for (const key of I.pointKeys(e)) if (pose?.[key] && portVisible(e,key)) {
+      for (const key of I.pointKeys(e)) if (pose?.[key] && (event.ctrlKey || portVisible(e,key))) {
         const identity = I.nodeKey({ elementId: e.id, point: key });
         candidates.push({ type: 'node', key: identity, at: screen(pose[key]), selected: state.tool === 'select' && state.mode === 'edit' && state.selectedElementIds.includes(identity), priority: e.type === 'bearing' ? 2 : e.type === 'node' ? 1 : 0 });
       }
@@ -47,7 +47,7 @@
     }
     // In simulation a fixed guide or frame body cannot be dragged, so a moving part under the pointer wins (a wide slot hides its pin).
     if (state.mode === 'simulate') {
-      const still = (key) => { const t = I.target(state.project, key), e = t?.element; return !['node', 'joint'].includes(t?.type) && !!e && (e.type === 'ground' || e.locked || ['slot', 'rail'].includes(e.type) && !e.parentId); };
+      const still = (key) => { const t = I.target(state.project, key), e = t?.element; return !['node', 'joint'].includes(t?.type) && !!e && (e.type === 'ground' || e.locked || (e.type === 'rail' || e.type === 'slot' && !e.movableGuide) && !e.parentId); };
       hits.sort((a, b) => still(a) - still(b));
     }
     const part = state.tool === 'select' && event.target?.closest?.('[data-context-key]'), partTarget = part && I.target(state.project, part.dataset.contextKey);
@@ -181,7 +181,7 @@
       fields = `<label class="property-field"><span>Tvar vačky</span><select class="property-select" name="camShape"><option value="harmonic"${e.camShape !== 'pear' ? ' selected' : ''}>Harmonický profil</option><option value="pear"${e.camShape === 'pear' ? ' selected' : ''}>Pretiahnutá vačka</option></select></label>${number('camNoseRatio', 'Polomer špičky / základne', e.camNoseRatio, .1, 1)}${number('radius', 'Polomer základného kruhu R (mm)', e.radius, .1, 5000)}${number('camLift', 'Zdvih profilu h (mm)', e.camLift, 0, 5000)}${number('camPhase', 'Fáza výstupku (°)', e.camPhase, -360, 360)}<p class="section-description">Harmonický profil alebo dva kruhové oblúky spojené dotyčnicami. Valček sa vedie po vonkajšom odsadení podľa svojho polomeru. Predpoklad trvalého dotyku neoveruje kontaktné sily ani odtrhnutie.</p>`;
     } else if (kind === 'motor') {
       title = 'Pohon uzla';
-      const rotary = ['link', 'panel', 'cam', 'motor'].includes(e.type), linear = !rotary || e.driveMode === 'linear';
+      const rotary = ['link', 'panel', 'cam', 'motor'].includes(e.type)||e.type==='slot'&&e.movableGuide, linear = !rotary || e.driveMode === 'linear';
       fields = `${['cam','motor'].includes(e.type)?`<label class="check-row"><input type="checkbox" name="continuous"${e.continuous?' checked':''}/><span>Súvislé otáčanie (celý cyklus)</span></label>`:''}<label class="check-row"><input type="checkbox" name="enabled" checked/><span>Zapnúť pohon (nahradí doterajší nezávislý pohon)</span></label><label class="property-field"><span>Typ pohonu</span><select name="mode" class="property-select">${!['cam','motor'].includes(e.type) ? `<option value="linear"${linear ? ' selected' : ''}>Lineárny, v (mm/s)</option>` : ''}${rotary ? `<option value="rotary"${!linear ? ' selected' : ''}>Otočný okolo uzla ${r.point.toUpperCase()}, ω (°/s)</option>` : ''}</select></label>${number('speed', 'v (mm/s) alebo ω (°/s), znamienko určuje počiatočný smer', e.driveSpeed ?? 30, -10000, 10000)}${number('angle', 'Smer lineárneho pohonu (°)', e.driveAngle || 0, -360, 360)}${number('min', 'Začiatok zdvihu (mm) / uhla (°)', e.drive ? range.min : 0)}${number('max', 'Koniec zdvihu (mm) / uhla (°)', e.drive ? range.max : e.type === 'cam' ? 360 : linear ? 100 : 180)}<p class="section-description">Jeden predpísaný pohon. Nulová rýchlosť drží polohu. Súvislé otáčanie pokračuje bez obracania; pri obmedzenom zdvihu sa smer na doraze obráti. Použije sa násobič rýchlosti; odhadová dynamika zostáva riadená silami.</p>`;
     } else if (kind === 'limits') {
       title = 'Pohybové limity uzla';
@@ -241,8 +241,12 @@
     const t = I.target(state.project, state.contextMenuState.targetId), r = I.reference(t);
     const at = state.contextWorldPoint, p = state.project;
     try {
+      if(action==='begin-mount'){state.multiSelect=true;selectTarget(I.elementKey(t.elementId));toast('Vyberte druhý diel cez Shift alebo režim Vybrať viac.');return;}
+      if(action==='mount-help'){mountSelectedGuide();return;}
       if(action==='mount-guide'){mountSelectedGuide();return;}
       if(action==='unmount-guide'){unmountSelectedGuide(t.elementId);return;}
+      if(action==='edit-geometry'){editGeometry(t.elementId);return;}
+      if(action==='mobility'){mobilityModal(t.elementId);return;}
       if(action==='edit-outline'){selectElement(t.elementId);geometryModal(true);return;}
       if(action==='transform-move'||action==='transform-rotate'){transformModal(action==='transform-move'?'move':'rotate');return;}
       if(['shape-finish','shape-back','shape-cancel'].includes(action)){actions[action]();return;}
@@ -572,6 +576,7 @@
     if (touchStart(event)) return;
     if(event.pointerType==='touch'&&!event.deferredTouch&&(state.shapeDraft||state.tool==='connect'||state.insertingType||state.magic?.placementType)){state.touchGesture.deferred={pointerId:event.pointerId,clientX:event.clientX,clientY:event.clientY,button:event.button,target:event.target,pointerType:'touch',deferredTouch:true,preventDefault(){}};if(state.shapeDraft||state.insertingType||state.magic?.placementType)clearTimeout(state.touchGesture.timer);return;}
     if (state.drag) return;
+    if(!event.ctrlKey&&state.overlapPicker){state.overlapPicker=null;renderOverlapPicker();}
     // Right button drag pans; a right click without movement still opens the menu (see onContextMenu).
     if (event.button === 2 && event.pointerType !== 'touch') { event.preventDefault(); startPan(event, { button: 2 }); return; }
     // Holding Space turns a left drag into panning anywhere on the canvas, also over entities.
@@ -614,7 +619,7 @@
       };
       document.body.classList.add('canvas-dragging'); return;
     }
-    const control = event.target.closest('[data-control]'), elementControl = event.target.closest('[data-element-control]');
+    let control = event.target.closest('[data-control]'), elementControl = event.target.closest('[data-element-control]');
     // A repeated plain click on the same spot keeps the current entity for dragging and cycles on release.
     const hits = canvasHit(event, true), repeat = repeatedClick(event, hits);
     const hit = repeat || hits[0] || null, selectedTarget = I.target(state.project, hit);
@@ -630,7 +635,8 @@
     const e = jointEnd ? state.project.elements.find((v) => v.id === jointEnd.elementId) : selectedTarget?.element || state.project.elements.find((e) => e.id === event.target.closest('[data-element]')?.dataset.element);
     const nodeReference = jointEnd || I.reference(selectedTarget);
     const nodeTarget = nodeReference ? { dataset: { element: nodeReference.elementId, point: nodeReference.point } } : null;
-    const outlineControl = event.target.closest('[data-outline-control]');
+    if(selectedTarget?.type==='control'&&!control&&!elementControl){if(selectedTarget.element.primary)control={dataset:{control:String(selectedTarget.index)}};else elementControl={dataset:{elementControl:String(selectedTarget.index)}};}
+    const outlineControl = event.target.closest('[data-outline-control]')||(selectedTarget?.type==='outline'?{dataset:{outlineControl:String(selectedTarget.index)}}:null);
     if (state.dimensionPick && state.tool === 'measure' && event.button === 0) { event.preventDefault(); pickDimensionPoint(event); return; }
     const dimension = event.target.closest('[data-dimension]');
     if (dimension && event.button === 0 && state.tool !== 'pan') { dimensionModal(dimension.dataset.dimension); return; }
@@ -644,7 +650,7 @@
       // On macOS Ctrl+click is the system right click; the contextmenu event opens the menu instead.
       if (isMacPlatform()) return;
       const current = state.selectedElementIds.at(-1), index = hits.indexOf(current);
-      selectTarget(hits.length ? hits[(index + 1) % hits.length] : null); return;
+      selectTarget(hits.length ? hits[(index + 1) % hits.length] : null);state.overlapPicker=hits.length>1?{keys:hits,x:event.clientX+14,y:event.clientY+14}:null;renderOverlapPicker();return;
     }
     if (state.tool === 'select' && event.button === 0 && (event.shiftKey || event.metaKey || state.multiSelect) && (hit || event.pointerType === 'touch')) { selectTarget(hit, true); return; }
     svg.setPointerCapture(event.pointerId);
@@ -677,7 +683,7 @@
         } else {
           if (!nodeReference || !I.fixed(state.project, nodeReference)) state.drag = {
             kind: 'selection', pointerId: event.pointerId, start: point, clientStart: { x: event.clientX, y: event.clientY },
-            keys: nodeReference && (K.isElastic(e) || e.type === 'rail' && K.carriagePoints.includes(nodeReference.point)) ? [I.nodeKey(nodeReference)] : nodeReference && !['node', 'bearing'].includes(e.type) && !preserveGroup ? [I.elementKey(e.id)] : [...state.selectedElementIds], mount: nodeReference && !K.isElastic(e) && !(e.type === 'rail' && K.carriagePoints.includes(nodeReference.point)) && !['node', 'bearing'].includes(e.type) && !preserveGroup ? nodeReference : null, projectBefore: K.copy(state.project), resultBefore: K.copy(state.result),
+            keys: e.rigidAssemblyId&&state.handleMode==='body'?[I.elementKey(I.root(state.project,e).id)]:nodeReference && (K.isElastic(e) || e.type === 'rail' && K.carriagePoints.includes(nodeReference.point)) ? [I.nodeKey(nodeReference)] : nodeReference && !['node', 'bearing'].includes(e.type) && !preserveGroup ? [I.elementKey(e.id)] : [...state.selectedElementIds], mount: !e.rigidAssemblyId&&nodeReference && !K.isElastic(e) && !(e.type === 'rail' && K.carriagePoints.includes(nodeReference.point)) && !['node', 'bearing'].includes(e.type) && !preserveGroup ? nodeReference : null, projectBefore: K.copy(state.project), resultBefore: K.copy(state.result),
             historyBefore: [...state.history], historySelectionsBefore: [...state.historySelections],
             futureBefore: state.future, futureSelectionsBefore: state.futureSelections, moved: false, clickSingle: preserveGroup ? hit : null,
             anchor: nodeReference ? K.point(state.result, nodeReference) : pose.a, nodeConnection: !preserveGroup ? nodeReference : null,
@@ -701,10 +707,10 @@
         // The construction stays intact; only runtime positions change while held.
       } else if (!e.primary && e.drive && e.type === 'rail') {
         state.drag = { kind: 'custom-rail', start: point, angle: e.angle, startMotion: state.motion, stroke: e.stroke, reversed: !!e.movingRail, pointerId: event.pointerId };
-      } else if (!e.primary && e.drive && ['link', 'panel', 'cam', 'motor', 'node'].includes(e.type)) {
+      } else if (!e.primary && e.drive && (['link', 'panel', 'cam', 'motor', 'node'].includes(e.type)||e.type==='slot'&&e.movableGuide)) {
         state.drag = e.driveMode === 'linear'
           ? { kind: 'custom-rail', start: point, angle: e.driveAngle, startMotion: state.motion, stroke: e.stroke, pointerId: event.pointerId }
-          : { kind: 'custom-crank', center: pose[e.drivePivot || 'a'], offset: e.angle + (e.drivePivot === 'b' ? 180 : e.drivePivot === 'c' && e.localC ? -Math.atan2(e.localC.y, e.localC.x) / K.DEG : 0), pointerId: event.pointerId };
+          : { kind: 'custom-crank', center: pose[e.drivePivot || 'a'], offset: e.type === 'slot' ? K.angleOf(pose[e.drivePivot], point) - state.motion : e.angle + (e.drivePivot === 'b' ? 180 : e.drivePivot === 'c' && e.localC ? -Math.atan2(e.localC.y, e.localC.x) / K.DEG : 0), pointerId: event.pointerId };
       } else if (!e.primary && !e.locked && beginBodyDrag(nodeReference || {elementId:e.id,point:'a'},point,event.pointerId)) {
         // Hold the constrained body at a runtime pose; release restores force motion.
       } else if (beginGuideDrag(e, event.pointerId)) {
@@ -914,7 +920,7 @@
     }
     if(!context.bodyDynamics.bodies.some((b)=>b.id===id))return false;
     state.dynamic ||= P.initialState(context,state.motion);
-    state.drag={kind:'force-body',id,local:K.localPoint(state.result.poses[id],point),pointerId,before:K.copy(state.dynamic)};return true;
+    state.drag={kind:'force-body',id,local:K.localPoint({ ...state.result.poses[id], a: state.result.poses[id].controlOrigin || state.result.poses[id].a }, point),pointerId,before:K.copy(state.dynamic)};return true;
   }
 
   function resumeElasticMotion() {

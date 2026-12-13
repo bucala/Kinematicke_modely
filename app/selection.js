@@ -19,6 +19,7 @@
   }
 
   function selectTarget(key, additive = false, preserve = false) {
+    if(state.handleMode==='geometry'&&I.target(state.project,key)?.elementId!==state.geometryEditId){state.handleMode='body';state.geometryEditId=null;}
     const restoreFocus = $('#mechanism-canvas').contains(document.activeElement);
     const previous = state.selectedElementIds.join('|');
     if (!preserve || !state.selectedElementIds.includes(key)) state.selectedElementIds = I.select(state.selectedElementIds, key, additive);
@@ -29,7 +30,7 @@
   }
 
   function memberSelected(id) {
-    return state.selectedElementIds.some((key) => { const target = I.target(state.project, key); return target?.elementId === id || target?.type === 'joint' && [target.joint.a, target.joint.b].some((r) => I.root(state.project, state.project.elements.find((e) => e.id === r.elementId))?.id === I.root(state.project, state.project.elements.find((e) => e.id === id))?.id); });
+    return state.selectedElementIds.some((key) => { const target = I.target(state.project, key); return target?.elementId === id || target?.element?.rigidAssemblyId&&target.element.rigidAssemblyId===state.project.elements.find(e=>e.id===id)?.rigidAssemblyId || target?.type === 'joint' && [target.joint.a, target.joint.b].some((r) => I.root(state.project, state.project.elements.find((e) => e.id === r.elementId))?.id === I.root(state.project, state.project.elements.find((e) => e.id === id))?.id); });
   }
 
   function selectedNodeReferences(fallback = null) {
@@ -51,7 +52,7 @@
     el.hidden = !!state.shapeDraft||!state.selectedElementIds.length;
     const target = I.target(state.project, state.selectedElementIds.at(-1)), editable = target?.element && !target.element.primary && state.mode === 'edit';
     const group=target?.element?.rigidAssemblyId,canBind=state.mode==='edit'&&I.rigidMembers(state.project,state.selectedElementIds).length>=2;
-    setMarkup(el, `<button data-action="multi-select" aria-pressed="${!!state.multiSelect}">${state.multiSelect?'Ukončiť výber':'Vybrať viac'}</button>${globalThis.KinmoShapeBody.guidePair(state.project,state.selectedElementIds)?'<button data-action="mount-guide">Pripojiť dráhu k telesu</button>':''}${target?.element?.type==='slot'&&target.element.parentId&&!target.element.rigidAssemblyId?'<button data-action="unmount-guide">Odpojiť dráhu</button>':''}${canBind?'<button data-action="bind-rigid">Spojiť napevno</button>':''}${group?'<button data-action="unbind-rigid">Rozpojiť zostavu</button>':''}<button data-action="isolate-selection" aria-pressed="${!!state.isolatedIds}">${state.isolatedIds?'Zobraziť všetko':'Izolovať výber'}</button><span>${state.selectedElementIds.length} ${state.selectedElementIds.length === 1 ? 'vybraná položka' : 'vybraných položiek'}</span><button data-action="selection-settings"${editable ? '' : ' disabled'}>Spojenia / uloženie…</button><button data-action="properties-overview">Vlastnosti…</button><button class="mobile-selection-button" data-action="mobile-selection" aria-haspopup="dialog">${escape(target?.element?.name || 'Upraviť výber')}</button>`);
+    setMarkup(el, `${editable&&!K.isElastic(target.element)&&target.element.type!=='rail'?'<button data-action="mobility">Pohyblivosť…</button>':''}${editable&&(target.element.type==='slot'||target.element.outline?.length)?`<button data-action="${state.handleMode==='geometry'?'finish-geometry':'edit-geometry'}">${state.handleMode==='geometry'?'Hotovo · presúvať teleso':'Upraviť tvar'}</button>`:''}<button data-action="multi-select" aria-pressed="${!!state.multiSelect}">${state.multiSelect?'Ukončiť výber':'Vybrať viac'}</button>${globalThis.KinmoShapeBody.guidePair(state.project,state.selectedElementIds)?'<button data-action="mount-guide">Pripojiť dráhu k telesu</button>':''}${target?.element?.type==='slot'&&target.element.parentId&&!target.element.rigidAssemblyId?'<button data-action="unmount-guide">Odpojiť dráhu</button>':''}${canBind?'<button data-action="bind-rigid">Spojiť napevno</button>':''}${group?'<button data-action="unbind-rigid">Rozpojiť zostavu</button>':''}<button data-action="isolate-selection" aria-pressed="${!!state.isolatedIds}">${state.isolatedIds?'Zobraziť všetko':'Izolovať výber'}</button><span>${state.selectedElementIds.length} ${state.selectedElementIds.length === 1 ? 'vybraná položka' : 'vybraných položiek'}</span><button data-action="selection-settings"${editable ? '' : ' disabled'}>Spojenia / uloženie…</button><button data-action="properties-overview">Vlastnosti…</button><button class="mobile-selection-button" data-action="mobile-selection" aria-haspopup="dialog">${escape(target?.element?.name || 'Upraviť výber')}</button>`);
   }
 
   function jointPoints(joint, result = state.result) {
@@ -65,13 +66,14 @@
   }
 
   function manipulationSVG(scale) {
-    const toolbar = $('#manipulation-tools'), ids = W.bodies(state.project, state.selectedElementIds), selected = ids.map((id) => state.project.elements.find((e) => e.id === id));
+    const toolbar = $('#manipulation-tools'), raw=W.bodies(state.project,state.selectedElementIds),ids=[...new Set(raw.map(id=>{const e=state.project.elements.find(e=>e.id===id);return e?.rigidAssemblyId?I.root(state.project,e).id:id;}))],selected=ids.map(id=>state.project.elements.find(e=>e.id===id));
+    if(state.handleMode==='geometry'){toolbar.hidden=true;toolbar.innerHTML='';return '';}
     const canTransform = selected.length && selected.every((e) => e.visible && !e.primary && !e.locked && !K.isElastic(e));
-    const canThickness = selected.length === 1 && selected[0].visible && W.thickness(selected[0]);
+    const canThickness = selected.length === 1 && raw.length===1&&raw[0]===ids[0] && selected[0].visible && W.thickness(selected[0]);
     const enabled = state.mode === 'edit' && state.tool === 'select' && (canTransform || canThickness);
     toolbar.hidden = !enabled;
     if (!enabled) { toolbar.innerHTML = ''; return ''; }
-    const single = selected.length === 1 ? selected[0] : null, canLength = single && ['link', 'panel', 'ground', 'rail'].includes(single.type) && !single.outline.length;
+    const single = selected.length === 1 ? selected[0] : null, canLength = single && raw.length===1&&raw[0]===ids[0] && ['link', 'panel', 'ground', 'rail'].includes(single.type) && !single.outline.length;
     toolbar.innerHTML = `${canThickness ? '<button data-action="edit-thickness">Hrúbka / priemer</button>' : ''}${canTransform ? `<button data-action="edit-numbers">${icon('ruler', 13)}X / Y</button><button data-action="edit-rotation">${icon('reset', 13)}Uhol</button><button data-action="edit-pivot">${icon('target', 13)}Bod otáčania</button>${canLength ? '<button data-action="edit-length">Dĺžka</button>' : ''}` : ''}`;
     if (window.innerWidth <= 640 && !state.mobileHandles) return '';
     if (single && (single.type === 'motor' || single.role === 'motor-housing')) {
@@ -86,15 +88,18 @@
       const controls = e.type === 'slot' && e.id === state.selected && !e.primary ? I.controlPoints(state.project, e).map(p => K.worldPoint({a:pose.controlOrigin || pose.a,angle:pose.angle},p)) : [];
       return [...I.pointKeys(e).map(key => pose[key]), ...controls, ...(pose.path || []), ...(pose.outline || [])].filter(Boolean);
     });
-    const reserve = (at, direction) => { const point = W.clearHandle(at, direction, occupied, scale); occupied.push(point); return point; };
-    const handle = (kind, at, label, shape = 'circle', extra = '') => `<g data-edit-handle="${kind}" ${extra} class="edit-handle ${kind}" role="button" tabindex="0" aria-label="${escape(label)}. ${kind === 'pivot' ? 'Kliknite na výber uzla alebo zadanie X / Y.' : 'Potiahnite alebo kliknite na presné číselné zadanie.'}"><title>${escape(label)}</title>${shape === 'circle' ? `<circle cx="${at.x}" cy="${at.y}" r="${knob}"/>` : `<rect x="${at.x - knob}" y="${at.y - knob}" width="${2 * knob}" height="${2 * knob}" rx="${2 / scale}"/>`}</g>`;
+    const v=state.view,w=v?.width*scale,h=v?.height*scale,left=Math.min(74,w*.12)/scale,top=Math.min(100,h*.22)/scale,bottom=Math.min(150,h*.24)/scale,available=v?{x:v.x+left,y:v.y+top,width:v.width-left-20/scale,height:v.height-top-bottom}:null;
+    const reserve = (at, direction) => { const point = W.clearHandle(at, direction, occupied, scale,30,available); occupied.push(point); return point; };
+    const handle = (kind, at, label, shape = 'circle', extra = '') => `<g data-edit-handle="${kind}" ${extra} class="edit-handle ${kind}" role="button" tabindex="0" aria-label="${escape(label)}. ${kind === 'pivot' ? 'Kliknite na výber uzla alebo zadanie X / Y.' : 'Potiahnite alebo kliknite na presné číselné zadanie.'}"><title>${escape(label)}</title><rect class="handle-hit" x="${at.x-12/scale}" y="${at.y-12/scale}" width="${24/scale}" height="${24/scale}" fill="transparent" stroke="none"/>${shape === 'circle' ? `<circle cx="${at.x}" cy="${at.y}" r="${knob}"/>` : `<rect x="${at.x - knob}" y="${at.y - knob}" width="${2 * knob}" height="${2 * knob}" rx="${2 / scale}"/>`}${['move-x','move-y'].includes(kind)?`<text x="${at.x}" y="${at.y+3/scale}" text-anchor="middle" font-size="${8/scale}" fill="var(--accent-ink)" pointer-events="none">${kind==='move-x'?'X':'Y'}</text>`:''}</g>`;
     let content = `<g data-editor-overlay="manipulation"><g class="edit-axes" pointer-events="none">${line(origin, { x: origin.x + size, y: origin.y }, 'class="edit-axis-x" vector-effect="non-scaling-stroke"')}${line(origin, { x: origin.x, y: origin.y + size }, 'class="edit-axis-y" vector-effect="non-scaling-stroke"')}<circle cx="${origin.x}" cy="${origin.y}" r="${radius}" class="edit-rotation-ring" vector-effect="non-scaling-stroke"/><text x="${origin.x + size + 10 / scale}" y="${origin.y + 4 / scale}" font-size="${11 / scale}">X</text><text x="${origin.x + 10 / scale}" y="${origin.y + size}" font-size="${11 / scale}">Y</text></g>`;
     if (!canTransform) content = '<g data-editor-overlay="manipulation">';
     if (canTransform) {
     const moveX = reserve({ x: origin.x + size, y: origin.y }, {x:1,y:0}), moveY = reserve({ x: origin.x, y: origin.y + size }, {x:0,y:1});
+    content += line(origin,moveX,'class="edit-axis-x" vector-effect="non-scaling-stroke" pointer-events="none"');
     content += handle('move-x', moveX, 'Posun vybraných členov v osi X');
+    content += line(origin,moveY,'class="edit-axis-y" vector-effect="non-scaling-stroke" pointer-events="none"');
     content += handle('move-y', moveY, 'Posun vybraných členov v osi Y');
-    const rotateAt = reserve({ x: origin.x + radius, y: origin.y }, {x:1,y:0});
+    const rotateAt = reserve({x:origin.x+radius*.707,y:origin.y-radius*.707},{x:1,y:-1});
     content += line(origin, rotateAt, 'class="edit-rotation-ring" vector-effect="non-scaling-stroke" pointer-events="none"');
     content += handle('rotate', rotateAt, 'Otočenie vybraných členov okolo zvoleného bodu');
     const pivotKnob = reserve({ x: origin.x - 18 / scale, y: origin.y - 18 / scale }, {x:-1,y:-1});

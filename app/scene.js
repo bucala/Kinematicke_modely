@@ -124,7 +124,7 @@
       <circle cx="${point.x}" cy="${point.y}" r="${1.7 / scale}" fill="var(--node-${kind})" stroke="none"/>
       ${kind === 'fixed' ? `<path d="M${point.x - r * 1.6} ${point.y + r * 1.8}h${r * 3.2}m${-r * 2.5} 0-${r} ${r}m${r * 2.6}-${r}-${r} ${r}" fill="none" stroke="var(--node-fixed)" stroke-width="1.2" vector-effect="non-scaling-stroke"/>` : ''}
       ${kind === 'driven' ? `<circle cx="${point.x}" cy="${point.y}" r="${r * 1.55}" fill="none" stroke="var(--node-driven)" stroke-width="1.2" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>` : ''}
-      ${label ? `<text x="${point.x + 11}" y="${point.y - 9}" class="node-label">${escape(label)}</text>` : ''}
+      ${label ? `<text x="${point.x + 11/scale}" y="${point.y - 9/scale}" class="node-label" style="font-size:${10/scale}px">${escape(label)}</text>` : ''}
     </g>`;
   }
   function dimHorizontal(x1, x2, y, from, label, color = '#9ba7b1') {
@@ -337,10 +337,10 @@
       const controls = state.project.controls || K.defaultControls(p);
       const positioned = controls.map((v) => ({ x: v.x + p.slotOffsetX, y: v.y + p.slotOffsetY }));
       content += `<path data-editor-overlay="path-controls" d="${pathD(positioned)}" fill="none" stroke="#94aaa3" stroke-width="0.9" stroke-dasharray="4 4"/>`;
-      for (const [i, point] of positioned.entries()) content += `<g data-control="${i}" data-context-key="${I.controlKey('slot-1', i)}" data-selection-key="${I.controlKey('slot-1', i)}" tabindex="0" role="button" aria-label="Kulisa · riadiaci bod P${i}" class="control-handle"><rect x="${point.x - 5}" y="${point.y - 5}" width="10" height="10" rx="2" fill="#fff" stroke="#639082" stroke-width="1.5"/><text x="${point.x + 9}" y="${point.y - 9}" class="node-label">P${i}</text></g>`;
+      for (const [i, point] of positioned.entries()) content += `<g data-control="${i}" data-context-key="${I.controlKey('slot-1', i)}" data-selection-key="${I.controlKey('slot-1', i)}" tabindex="0" role="button" aria-label="Kulisa · riadiaci bod P${i}" class="control-handle"><rect x="${point.x - 5/scale}" y="${point.y - 5/scale}" width="${10/scale}" height="${10/scale}" rx="2" fill="#fff" stroke="#639082" stroke-width="1.5"/><text x="${point.x + 9/scale}" y="${point.y - 9/scale}" class="node-label" style="font-size:${11/scale}px">P${i}</text></g>`;
     }
     const selected = currentElement();
-    if (!options.exporting && state.mode === 'edit' && state.tool === 'select' && selected?.type === 'slot' && !selected.primary) {
+    if (!options.exporting && state.mode === 'edit' && state.tool === 'select' && selected?.type === 'slot' && !selected.primary && showGeometryHandles(selected)) {
       const pose = result.poses[selected.id];
       const controls = selected.controls.map((v) => K.worldPoint({ ...pose, a: pose.controlOrigin || pose.a }, v));
       content += `<path data-editor-overlay="path-controls" d="${pathD(controls)}" fill="none" stroke="#a0b4a9" stroke-width="0.8" stroke-dasharray="4 4" pointer-events="none"/>`;
@@ -348,13 +348,13 @@
         if (i % Math.ceil(controls.length / 64) && i !== controls.length - 1) return;
         if (selected.curveKind === 'arc' && i !== 0 && i !== controls.length - 1) return;
         const key = I.controlKey(selected.id, i), active = state.selectedElementIds.includes(key) || state.contextMenuState.isOpen && state.contextMenuState.targetId === key;
-        content += `<g data-element-control="${i}" data-context-key="${key}" data-selection-key="${key}" tabindex="0" role="button" aria-label="${escape(selected.name)} · riadiaci bod P${i}" class="control-handle"><rect x="${point.x - 5}" y="${point.y - 5}" width="10" height="10" rx="2" fill="${active ? 'var(--accent-soft)' : '#fff'}" stroke="${active ? 'var(--accent)' : '#719a86'}" stroke-width="1.5"/><text x="${point.x + 8}" y="${point.y - 8}" class="node-label">P${i}</text></g>`;
+        content += `<g data-element-control="${i}" data-context-key="${key}" data-selection-key="${key}" tabindex="0" role="button" aria-label="${escape(selected.name)} · riadiaci bod P${i}" class="control-handle"><rect x="${point.x - 5/scale}" y="${point.y - 5/scale}" width="${10/scale}" height="${10/scale}" rx="2" fill="${active ? 'var(--accent-soft)' : '#fff'}" stroke="${active ? 'var(--accent)' : '#719a86'}" stroke-width="1.5"/><text x="${point.x + 8/scale}" y="${point.y - 8/scale}" class="node-label" style="font-size:${11/scale}px">P${i}</text></g>`;
       });
     }
-    if (!options.exporting && state.mode === 'edit' && selected?.outline?.length && !selected.primary && selected.role !== 'motor-housing') {
+    if (!options.exporting && state.mode === 'edit' && selected?.outline?.length && !selected.primary && selected.role !== 'motor-housing' && showGeometryHandles(selected)) {
       result.poses[selected.id].outline.forEach((point, i) => {
         const key = I.outlineKey(selected.id, i), active = state.selectedElementIds.includes(key) || state.contextMenuState.isOpen && state.contextMenuState.targetId === key;
-        content += `<g data-outline-control="${i}" data-context-key="${key}" data-selection-key="${key}" tabindex="0" role="button" aria-label="${escape(selected.name)} · vrchol V${i}" class="control-handle"><rect x="${point.x - 5}" y="${point.y - 5}" width="10" height="10" fill="${active ? 'var(--accent-soft)' : '#fff'}" stroke="${active ? 'var(--accent)' : '#d39a41'}" stroke-width="1.5"/></g>`;
+        content += `<g data-outline-control="${i}" data-context-key="${key}" data-selection-key="${key}" tabindex="0" role="button" aria-label="${escape(selected.name)} · vrchol V${i}" class="control-handle"><rect x="${point.x - 5/scale}" y="${point.y - 5/scale}" width="${10/scale}" height="${10/scale}" fill="${active ? 'var(--accent-soft)' : '#fff'}" stroke="${active ? 'var(--accent)' : '#d39a41'}" stroke-width="1.5"/></g>`;
       });
     }
     if (!options.exporting && state.pendingJoint) {
@@ -381,6 +381,7 @@
 
   function renderScene() {
     const svg = $('#mechanism-canvas');
+    $('#canvas-area')?.classList.toggle('geometry-editing',state.handleMode==='geometry');
     const start=$('#editor-start');if(start)start.hidden=!!state.shapeDraft||!!state.magic||state.project.elements.length>0||!!state.analysis;
     if (!svg || !state.view || !state.result) return;
     if (state.magic && state.magic.step <= 2) { renderMagicReference(); return; }
@@ -393,7 +394,7 @@
     svg.classList.toggle('magic-point-mode', state.tool === 'magic-draw');
     const chunks = sceneMarkup(result, { diagnostics: state.diagnosticRows, chunks: true }), content = chunks.join('');
     patchScene(svg, chunks);
-    renderShapeTools();renderWorkflowTools();
+    renderShapeTools();renderOverlapPicker();renderWorkflowTools();
     renderDiagnostics(); renderSnapChoices(); renderPlacementTools(); renderBindingTools(); renderModelChecks();
     updateSelectionSummary();
     latestSVG = content;

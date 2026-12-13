@@ -79,7 +79,7 @@
       ? { guide, body }
       : null;
   }
-  function mountGuide(project, guideId, bodyId, result) {
+  function mountGuide(project, guideId, bodyId, result, options = {}) {
     const next = K.copy(project),
       guide = next.elements.find((e) => e.id === guideId),
       body = next.elements.find((e) => e.id === bodyId);
@@ -95,6 +95,7 @@
       throw Error(
         "Vyberte samostatnú dráhu a nosné teleso vo vlastnom modeli.",
       );
+    if(body.parentId)throw Error('Najskôr uvoľnite nosné teleso z pôvodnej montáže cez Pohyblivosť.');
     const p = result.poses[guideId],
       at = p.controlOrigin || p.a;
     Object.assign(guide, {
@@ -104,8 +105,21 @@
       y: at.y,
       angle: p.angle,
       locked: false,
+      movableGuide: true,
       drive: false,
     });
+    let shown = result;
+    if (options.align || options.dx || options.dy || options.angle != null) {
+      const host = result.poses[bodyId];
+      const angle = options.angle == null ? p.angle : host.angle + options.angle;
+      const anchor = ['a', 'b', 'c'].includes(options.align) ? host[options.align] : p.a;
+      if (!anchor) throw Error('Vyberte existujúci bod nosného telesa.');
+      const shift = K.rotate({ x: options.dx || 0, y: options.dy || 0 }, host.angle);
+      const local = K.localPoint({ a: at, angle: p.angle }, p.a);
+      const offset = K.rotate(local, angle);
+      Object.assign(guide, { x: anchor.x + shift.x - offset.x, y: anchor.y + shift.y - offset.y, angle });
+      shown = { ...result, poses: { ...result.poses, [guideId]: K.bodyPose(guide, result.motion, next) } };
+    }
     return global.KinmoInteraction.bindRigid(
       K.validateProject(next),
       [
@@ -113,7 +127,8 @@
         global.KinmoInteraction.pathKey(guideId),
       ],
       "Teleso s dráhou",
-      result,
+      shown,
+      {free:true},
     );
   }
   function unmountGuide(project, id, result) {
@@ -137,6 +152,7 @@
       y: at.y,
       angle: p.angle,
       locked: false,
+      movableGuide: true,
     });
     return K.validateProject(next);
   }

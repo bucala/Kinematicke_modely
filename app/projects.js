@@ -3,7 +3,7 @@
    a definuje stav a konštanty. Súbor obsahuje iba deklarácie funkcií, pri načítaní nič nespúšťa. */
 'use strict';
   function loadProject(project, imported = null, magicDraft = false) {
-    state.shapeDraft=null;renderShapeTools();state.coverPose=null;state.saveJob=null;
+    state.handleMode='body';state.geometryEditId=null;state.overlapPicker=null;state.shapeDraft=null;renderShapeTools();state.coverPose=null;state.saveJob=null;
     if (state.magic && !magicDraft) { toast('Najskôr dokončite alebo zrušte Magic import.', true); return; }
     closeContextMenu();
     if(!magicDraft)automaticVersion();

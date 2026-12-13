@@ -128,7 +128,7 @@
       if (body.movingRail ? carriage : !carriage) return true;
       // A locked guide does not lock its passive carriage (and vice versa).
     } else if (body.type === 'rail' && !railDriven(project, body, rootPoint)) return true;
-    if (body.type === 'ground' || (!body.primary && body.locked && !body.drive && body.type !== 'rail') || body.type === 'slot') return true;
+    if (body.type === 'ground' || (!body.primary && body.locked && !body.drive && body.type !== 'rail') || body.type === 'slot'&&!body.movableGuide) return true;
     if (e === body && body.drive && body.driveMode === 'rotary' && r.point === body.drivePivot) return true;
     return project.connections.some((j) => ['revolute', 'fixed'].includes(j.type || 'revolute') && [j.a, j.b].some((a, i) => {
       if (!same(a, r)) return false;
@@ -224,14 +224,49 @@
     cleanAnchors(p);
     return validateEdit(p);
   }
+  function setBodyMobility(project, id, free, result = poseOf(project), disconnect = false) {
+    const p = K.copy(project), selected = mutable(p.elements.find(e => e.id === id));
+    const body = selected.rigidAssemblyId ? root(p, selected) : selected;
+    if (K.isElastic(body) || body.type === 'rail') {
+      throw new Error('Tento prvok má vnútorný pohyb. Upravte jeho montážne body alebo vozík.');
+    }
+    detach(p, body, result.poses);
+    storePose(body, result);
+    body.drive = false;
+    body.locked = !free;
+    if (body.type === 'slot') {
+      body.movableGuide = free;
+      if (free && body.mass <= 0) body.mass = .1;
+    }
+    if (free && body.type === 'ground') body.type = 'link';
+    if (free) {
+      const family = new Set([body.id]);
+      for (let pass = 0; pass < p.elements.length; pass++) {
+        const size = family.size;
+        for (const e of p.elements) if (family.has(e.parentId)) family.add(e.id);
+        if (size === family.size) break;
+      }
+      const outside = p.connections.filter(j => {
+        const a = family.has(j.a.elementId), b = family.has(j.b.elementId);
+        if (a === b) return false;
+        const other = p.elements.find(e => e.id === (a ? j.b.elementId : j.a.elementId));
+        return disconnect || other?.role === 'canvas-anchor';
+      });
+      removeConnections(p, outside.map(j => j.id));
+      if (disconnect) {
+        for (const e of p.elements) {
+          if (e.slotId && family.has(e.id) !== family.has(e.slotId)) e.slotId = '';
+        }
+      }
+    }
+    cleanAnchors(p);
+    return validateEdit(p);
+  }
   function toggleBodyFixed(project, id, result = poseOf(project)) {
-    const p = K.copy(project), e = mutable(p.elements.find((v) => v.id === id));
-    if (K.isElastic(e) || ['rail', 'slot'].includes(e.type)) throw new Error('Uloženie vedenia alebo pružného prvku upravte cez jeho uzly a montážne väzby.');
-    const shouldFix = !(e.locked || e.type === 'ground');
-    detach(p, e, result.poses); storePose(e, result); e.drive = false; e.locked = shouldFix;
-    if (!shouldFix && e.type === 'ground') e.type = 'link';
-    if (!shouldFix) removeConnections(p, p.connections.filter((j) => [j.a, j.b].some((r) => r.elementId === id) && [j.a, j.b].some((r) => p.elements.find((v) => v.id === r.elementId)?.role === 'canvas-anchor')).map((j) => j.id));
-    cleanAnchors(p); return validateEdit(p);
+    const e = project.elements.find(e => e.id === id);
+    const body = e?.rigidAssemblyId ? root(project, e) : e;
+    const fixed = body?.locked || body?.type === 'ground' || body?.type === 'slot' && !body.movableGuide;
+    return setBodyMobility(project, id, !!fixed, result);
   }
   function setJoint(project, r, options) {
     if (options.type === 'free') return disconnect(project, r);
@@ -284,8 +319,9 @@
         anchor(p, r, K.point(result, r));
       } else {
         if (e.drive && e.driveMode === 'rotary' && e.drivePivot === r.point) e.drive = false;
-        if (e.locked || e.type === 'ground') {
-          if (['rail', 'slot'].includes(e.type)) throw new Error('Vedenie je pevné teleso. Uvoľnite pripojený posúvač, nie samotné vedenie.');
+        if (e.locked || e.type === 'ground'||e.type==='slot'&&!e.movableGuide) {
+          if (e.type==='rail') throw new Error('Vedenie je pevné teleso. Uvoľnite pripojený posúvač, nie samotné vedenie.');
+          if(e.type==='slot')e.movableGuide=true;
           e.locked = false;
           if (e.type === 'ground') e.type = 'link';
           for (const key of pointKeys(e).filter((key) => key !== r.point)) anchor(p, { elementId: e.id, point: key }, result.poses[e.id][key]);
@@ -470,12 +506,12 @@
     if (project.kind !== 'custom') throw new Error('Zmenu pohonu vykonajte vo voľnej kópii šablóny.');
     const p = K.copy(project), e = mutable(p.elements.find((v) => v.id === r.elementId));
     const housing = e.type === 'motor' && p.elements.find(v => v.id === e.parentId && v.role === 'motor-housing');
-    if (e.parentId && !housing || K.isElastic(e) || ['ground', 'slot'].includes(e.type)) throw new Error('Vyberte samostatný pohyblivý uzol alebo rameno.');
-    if (!options.enabled) { if (e.type === 'rail' || housing) storePose(e, result); e.drive = false; return validateEdit(p); }
+    if (e.parentId && !housing || K.isElastic(e) || (e.type==='ground'||e.type==='slot'&&!e.movableGuide)) throw new Error('Vyberte samostatný pohyblivý uzol alebo rameno.');
+    if (!options.enabled) { if (['rail', 'slot'].includes(e.type) || housing) storePose(e, result); e.drive = false; return validateEdit(p); }
     if(['cam','motor'].includes(e.type)){r={elementId:e.id,point:'a'};for(const j of p.connections){if(j.type!=='fixed')continue;const other=same(j.a,r)?j.b:same(j.b,r)?j.a:null;const body=other&&p.elements.find(v=>v.id===other.elementId);if(body&&(body.type==='ground'||body.locked)){j.type='revolute';j.value=0;}}}
     const linear = options.mode === 'linear', min = options.min, max = options.max;
     if (!Number.isFinite(options.speed) || !(max > min)) throw new Error('Pohon vyžaduje konečnú rýchlosť a zoradené limity.');
-    if (!linear && !['link', 'panel', 'cam', 'motor'].includes(e.type)) throw new Error('Otočný pohon vyžaduje rameno, panel alebo vačku.');
+    if (!linear && !(['link', 'panel', 'cam', 'motor'].includes(e.type)||e.type==='slot'&&e.movableGuide)) throw new Error('Otočný pohon vyžaduje rameno, panel alebo vačku.');
     if (linear && ['cam','motor'].includes(e.type)) throw new Error('Vačka používa otočný pohon.');
     if (linear && min < 0) throw new Error('Začiatok lineárneho zdvihu nesmie byť záporný.');
     delete p.driveProgram;
@@ -483,12 +519,16 @@
     Object.assign(e, { drive: true, locked: false, driveMode: linear ? 'linear' : 'rotary', drivePivot: linear ? 'a' : r.point, driveSpeed: options.speed, continuous: ['cam','motor'].includes(e.type)&&(options.continuous==null?e.continuous===true:options.continuous===true), driveAngle: options.angle || 0 });
     if (linear) {
       p.parameters.travelMin = min; p.parameters.travelMax = max; e.stroke = max - min;
-      e.x = result.poses[e.id].a.x; e.y = result.poses[e.id].a.y;
+      const at = result.poses[e.id].controlOrigin || result.poses[e.id].a;
+      e.x = at.x; e.y = at.y;
       if (e.type === 'rail') e.carriageOffset = K.localPoint({ a: result.poses[e.id].a, angle: result.poses[e.id].angle }, result.poses[e.id].c).x;
     } else {
       p.parameters.rotationMin = min; p.parameters.rotationMax = max;
       const support=['cam','motor'].includes(e.type)&&p.connections.find(j=>['revolute','fixed'].includes(j.type)&&[j.a,j.b].some(ref=>same(ref,r))&&(()=>{const other=same(j.a,r)?j.b:j.a,body=root(p,p.elements.find(v=>v.id===other.elementId));return body&&(body.locked||body.type==='ground');})());
-      const pivot = support?K.point(result,same(support.a,r)?support.b:support.a):K.point(result, r), local = r.point === 'c' ? e.localC || { x: e.bearingOffset, y: 0 } : { x: r.point === 'b' ? e.length : 0, y: 0 };
+      const pivot = support ? K.point(result, same(support.a, r) ? support.b : support.a) : K.point(result, r);
+      const local = e.type === 'slot'
+        ? e.controls[r.point === 'b' ? e.controls.length - 1 : 0]
+        : r.point === 'c' ? e.localC || { x: e.bearingOffset, y: 0 } : { x: r.point === 'b' ? e.length : 0, y: 0 };
       e.angle = result.poses[e.id].angle - min;
       const v = K.rotate(local, e.angle); e.x = pivot.x - v.x; e.y = pivot.y - v.y;
       if (housing) {
@@ -542,15 +582,14 @@
     if (project.driveProgram && members.some(e=>e.drive)) throw new Error('Pred pevným spojením vypnite časový program vybraných pohonov.');
     if (typeof name !== 'string' || !name.trim() || name.trim().length > 60) throw new Error('Názov zostavy musí mať 1 až 60 znakov.');
     if(options.free&&members.some(e=>e.type==='ground'))throw new Error('Pevný rám nemôže byť súčasťou voľnej zostavy. Vyberte pohyblivé telesá.');
-    if(options.free&&!members.some(e=>e.type!=='slot'))throw new Error('Voľná zostava potrebuje nosné teleso, napríklad Tvarové teleso.');
     members.sort((a,b)=>Number(!options.free&&(b.locked||b.type==='ground'))-Number(!options.free&&(a.locked||a.type==='ground'))||Number(b.drive)-Number(a.drive)||Number(a.type==='slot')-Number(b.type==='slot'));
     const host = members[0], pose = result.poses[host.id], group = K.uid(), family = new Set(ids);
     for(let pass=0;pass<p.elements.length;pass++) for(const e of p.elements) if(family.has(e.parentId))family.add(e.id);
     for (const e of members) {
       e.rigidAssemblyId = group; e.rigidAssemblyName = name.trim();
-      if (e === host){if(options.free){e.rigidRootOriginal={locked:e.locked};e.locked=false;}continue;}
+      if (e === host){if(options.free){e.rigidRootOriginal={locked:e.locked,...(e.movableGuide?{movableGuide:true}:{})};e.locked=false;if(e.type==='slot')e.movableGuide=true;}continue;}
       const shown = result.poses[e.id], local = K.localPoint(pose,shown.controlOrigin||shown.a);
-      e.rigidOriginal = {locked:e.locked,drive:e.drive};
+      e.rigidOriginal = {locked:e.locked,drive:e.drive,...(e.movableGuide?{movableGuide:true}:{})};
       Object.assign(e,{parentId:host.id,parentPoint:'a',x:local.x,y:local.y,angle:shown.angle-pose.angle,locked:false,drive:false});
     }
     for (const j of p.connections) if (family.has(j.a.elementId) && family.has(j.b.elementId)) j.rigidAssemblyId = group;
@@ -563,10 +602,10 @@
     for (const e of restored) {
       if (e.rigidOriginal) {
         const previous = e.rigidOriginal, shown = result.poses[e.id];
-        Object.assign(e,{parentId:'',parentPoint:'a',x:(shown.controlOrigin||shown.a).x,y:(shown.controlOrigin||shown.a).y,angle:shown.angle,locked:previous.locked,drive:previous.drive&&!busy});
+        Object.assign(e,{parentId:'',parentPoint:'a',x:(shown.controlOrigin||shown.a).x,y:(shown.controlOrigin||shown.a).y,angle:shown.angle,locked:previous.locked,...(e.type==='slot'?{movableGuide:!!previous.movableGuide}:{}),drive:previous.drive&&!busy});
         if (e.drive && e.driveMode!=='linear') e.angle -= result.motion || 0;
       }
-      if(e.rigidRootOriginal){e.locked=e.rigidRootOriginal.locked;delete e.rigidRootOriginal;}
+      if(e.rigidRootOriginal){e.locked=e.rigidRootOriginal.locked;if(e.type==='slot')e.movableGuide=!!e.rigidRootOriginal.movableGuide;delete e.rigidRootOriginal;}
       delete e.rigidAssemblyId; delete e.rigidAssemblyName; delete e.rigidOriginal;
     }
     for (const j of p.connections) if (j.rigidAssemblyId === group) delete j.rigidAssemblyId;
@@ -708,6 +747,6 @@
   global.KinmoInteraction = Object.freeze({
     nodeKey, elementKey, jointKey, dimensionKey, controlKey, outlineKey, pathKey, controlPoints, pointKeys, target, reference, validSelection, select, fixed, status, root, suggestJoint, hitTest, hitTargets, boxSelect, mountRank, setMotorOutput, drawOrder, restack, setRailMotion,
     addNode, disconnect, disconnectBody, toggleBodyFixed, setJoint, toggleFixed, deleteSelection, setCoordinates, transformPoints, translate,
-    rigidMembers, bindRigid, unbindRigid, separateMotor, resizeMotorHousing, setDriver, setLimits, setJointLimits, setProperties, addPOI, addCamFollower, split, insertAssembly, removeControl, insertControl, setControlPoint, semicircle,
+    setBodyMobility, rigidMembers, bindRigid, unbindRigid, separateMotor, resizeMotorHousing, setDriver, setLimits, setJointLimits, setProperties, addPOI, addCamFollower, split, insertAssembly, removeControl, insertControl, setControlPoint, semicircle,
   });
 })(globalThis);

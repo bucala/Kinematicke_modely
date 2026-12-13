@@ -20,13 +20,16 @@ Slovenské webové štúdio na tvorbu, analýzu a simuláciu rovinných mechaniz
 ![Tvarové teleso s pevne pripojenou dráhou v skutočnej aplikácii](docs/shape-body.png)
 
 - **Tvarové teleso** v knižnici: kliknite na 3–64 vrcholov ľubovoľného jednoduchého obrysu vrátane konkávnych tvarov. Prvý bod alebo Enter uzavrie obrys; Backspace/Ctrl+Z vráti vrchol, Escape zruší rozpracované kreslenie. Shift kreslí v krokoch 45°. Pravé tlačidlo ponúka dokončenie a zrušenie. Celé vytvorenie má jeden krok Späť. Uzavretý obrys sa dá meniť vrcholmi aj číselne; jeho montážne body A/B/C zostávajú samostatné.
-- **Teleso + dráha:** vyberte ich cez Shift+klik a použite **Pripojiť dráhu k telesu**. Dráha zachová svetovú polohu, dostane nové nosné teleso a stane sa členom pevnej zostavy; pôvodný stojan zostane na mieste. Ťahanie samotnej dráhy posunie celý celok. **Rozpojiť zostavu** zachová zobrazenú polohu a obnoví samostatné diely.
+- **Teleso + dráha:** vyberte nosné teleso, podržte Shift a kliknite na kulisu. V dolnej lište zvoľte **Pripojiť dráhu k telesu**. Vyberte zachovanie polohy alebo zarovnanie **A kulisy na A/B/C telesa**; v jemnom nastavení zadajte lokálny posun X/Y a relatívny uhol. **Spojiť a uvoľniť zostavu** vytvorí pohyblivý celok. Pôvodný stojan zostane na mieste. Ťahanie kulisy posunie celú zostavu; **Rozpojiť zostavu** zachová zobrazenú polohu.
+- **Úplné odkotvenie:** vyberte diel a otvorte **Pohyblivosť… → Voľné v priestore**. Kulisa má potom tri skutočné voľné súradnice rovnako ako tuhé teleso. Ak ju ešte držia kĺby alebo vedené čapy, zaškrtnite **Odpojiť aj vonkajšie kinematické väzby**. V pevnej zostave sa uvoľňuje spoločný nosič; samostatný namontovaný diel sa oddelí bez zmeny svetovej polohy. Každá zmena má jeden krok Späť.
+- **Uchopovače:** bežné ťahanie presúva teleso alebo celú pevnú zostavu. **Upraviť tvar** sprístupní vrcholy obrysu alebo riadiace body kulisy; **Hotovo · presúvať teleso** ich skryje. Úchyty majú stálu veľkosť na obrazovke, väčšiu zásahovú plochu a osové/rotačné úchyty sa vyhýbajú okrajom a lištám plátna.
+- **Prekryté vrstvy a body:** Ctrl+klik prepína a zároveň otvorí zoznam entít pod myšou, rozdelený na telesá/dráhy a body/väzby. Kliknutím na názov vyberiete aj spodnú vrstvu; Shift ju pridá do výberu. Escape zoznam zatvorí.
 - **Dve a viac telies:** **Spojiť napevno** podporuje pohyblivú zostavu s výslovným uvoľnením zámkov. Vonkajšie kĺby a ukotvené body sa nevymažú. Rozpojenie obnoví pôvodné zámky aj vnútorné väzby. Kulisa sa pri voľných dieloch už nevolí prednostne ako statický nosič.
 - **Pravé tlačidlo:** obrysy a vrcholy, transformácie, pevné zostavy, hlavička, knižnica, uložené projekty, vlastnosti, prehrávanie, profil a analýza. Textové polia si ponechávajú bežnú ponuku pre kopírovanie/vloženie. Ponuky panelov sú dostupné aj cez Shift+F10.
 
 | Kombinácia | Akcia |
 |---|---|
-| Ctrl + klik | Prepínanie prekrytých entít |
+| Ctrl + klik | Prepínanie prekrytých entít a priamy výber podľa názvu |
 | Shift + klik | Pridanie/odobratie z výberu |
 | Ctrl + Shift + ľavé ťahanie | Otočenie telesa alebo celej pevnej zostavy okolo montážneho bodu A alebo zvoleného pivotu |
 | Shift + pravý klik na plátne | Ponuka pracovnej plochy aj nad telesom |
@@ -34,7 +37,7 @@ Slovenské webové štúdio na tvorbu, analýzu a simuláciu rovinných mechaniz
 | Ctrl + koliesko / Shift + koliesko | Zoom / vodorovný posun |
 | Pravé ťahanie / Space + ľavé ťahanie | Posun plátna |
 
-Tvarové teleso používa existujúcu mechaniku tuhého panela s príznakom `shapeBody` a lokálnym obrysom, takže zostáva kompatibilné s natívnym formátom KINMO 2, montážami, pohonmi a CAD exportom. Neuzavretý návrh sa neukladá ako hotová geometria. Tvar s dierami a samopriečniky nie sú podporované. Vydanie 2.9.0 sa týmto PR ešte nenasadzuje do produkcie.
+Tvarové teleso používa existujúcu mechaniku tuhého panela s príznakom `shapeBody` a lokálnym obrysom, takže zostáva kompatibilné s natívnym formátom KINMO 2, montážami, pohonmi a CAD exportom. Neuzavretý návrh sa neukladá ako hotová geometria. Tvar s dierami a samopriečniky nie sú podporované. Pohyblivá samostatná kulisa používa nový príznak `movableGuide`; vyžaduje verziu 2.9.0 alebo novšiu. Staršie projekty zachovávajú pôvodné pevné vedenia, kým ich výslovne neuvoľníte. Vydanie 2.9.0 sa týmto PR ešte nenasadzuje do produkcie.
 
 ## 2.8.0: mechanická kontrola, uloženie a začiatok práce
 
