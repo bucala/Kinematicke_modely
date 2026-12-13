@@ -66,7 +66,13 @@
   function connectionPreview(project, a, b, type, motion, options = {}) {
     const before = options.design ? E.design(project, motion) : K.solve(project, motion, { collisions: false });
     const relative = ((before.poses[b.elementId].angle - before.poses[a.elementId].angle + 540) % 360) - 180;
-    const next = options.snap ? W.connectSnap(project, options.snap, type) : I.setJoint(project, a, { other: b, type, value: ['fixed','prismatic'].includes(type) ? relative : 0 }), result = K.solve(next, motion, { collisions: false });
+    const guide = a.point === 'curve' ? a : b.point === 'curve' ? b : null;
+    const pin = guide === a ? b : a;
+    const pinSlot = type === 'point-path' && guide && project.elements.some(e => e.id === guide.elementId && e.type === 'slot') && project.elements.some(e => e.id === pin.elementId && e.type === 'bearing');
+    const next = options.snap ? W.connectSnap(project, options.snap, type) : pinSlot
+      ? I.setPinSlot(project, pin, guide.elementId)
+      : I.setJoint(project, a, { other: b, type, value: ['fixed','prismatic'].includes(type) ? relative : 0 });
+    const result = K.solve(next, motion, { collisions: false });
     const errors = W.constraints(next, result).filter(r => ['error', 'missing'].includes(r.status));
     return { joint: next.connections.find(j=>!project.connections.some(old=>old.id===j.id)), project: next, result, errors, issues: result.issues, before: E.freedom(project, before).free, after: E.freedom(next, result).free,
       motion: ({ revolute: 'Body zostanú spojené, vzájomné otáčanie ostane možné.', fixed: 'Telesá si zachovajú vzájomnú polohu aj natočenie.', prismatic: 'Ostane posuv pozdĺž vedenia; orientácia je viazaná.', 'point-path': 'Bod sa bude pohybovať po dráhe.', 'cam-contact': 'Valček bude sledovať profil vačky.' })[type] || E.constraintNames[type] };

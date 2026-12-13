@@ -1,5 +1,11 @@
 # História zmien
 
+## 2.9.2 · posuv a otáčanie na čape
+
+- Výber čapu, kontextová ponuka a vlastnosti ponúknu **Čap do kulisy…** pre priamu aj zakrivenú dráhu. Otočný spoj na koniec tej istej kulisy sa nahradí jednou väzbou na celú dráhu. Zmena už priradenej dráhy upraví existujúcu väzbu. Ostatné uloženia zostávajú aktívne a zmenu možno vrátiť krokom Späť.
+- Pri spojení sa voľný čap alebo voľná zostava usadí na najbližší bod dráhy bez zmeny natočenia. Pri pohyblivej kulise na pevnom čape ponúka Simulácia samostatný posuv a otáčanie bez motora. Pri blokovaní zobrazuje príčinu a zachová poslednú platnú polohu.
+- Pridaná regresia v Chromium, ktorá vloží čap, konvertuje otočnú väzbu a ťahaním overí obidva pohyby.
+
 ## 2.9.1 · priama kulisa a ručné otáčanie na čape
 
 - Krajné polohy tvarového telesa zobrazujú skutočný obrys a vynechajú zhodnú polohu. Odstránená čiara medzi bodmi A a B pripomínala drážku.

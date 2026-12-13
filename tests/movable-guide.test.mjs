@@ -73,3 +73,55 @@ test('Straight slot rejects a fillet longer than either side and supports a sing
   slot.straightGuide.second = 0;
   assert.deepEqual(custom(slot).elements[0].controls, [{ x: 0, y: 0 }, { x: 100, y: 0 }]);
 });
+
+test('Pin in a carried slot replaces only endpoint joints and leaves independent slide and rotation', () => {
+  const shape = S.create([{ x: 0, y: 0 }, { x: 240, y: 0 }, { x: 240, y: 150 }, { x: 0, y: 150 }]);
+  const slot = K.makeElement('straight-slot', 30, 60);
+  Object.assign(slot.straightGuide, { first: 150, second: 50, turn: 90, radius: 15 });
+  const pin = { ...K.makeElement('bearing', 100, 40), locked: true, slotId: slot.id };
+  const frame = K.makeElement('ground', 100, 40);
+  const a = { elementId: pin.id, point: 'a' };
+  const start = custom(shape, slot, pin, frame);
+  const mounted = S.mountGuide(start, slot.id, shape.id, E.design(start, 0));
+  mounted.connections = [
+    { id: 'old-hinge', type: 'revolute', a, b: { elementId: slot.id, point: 'a' }, value: 0 },
+    { id: 'fixed-support', type: 'revolute', a, b: { elementId: frame.id, point: 'a' }, value: 0 },
+  ];
+  const original = JSON.stringify(mounted);
+  const project = I.setPinSlot(K.validateProject(mounted), a, slot.id);
+  assert.equal(JSON.stringify(mounted), original);
+  assert.deepEqual(project.connections.map(j => j.type), ['revolute', 'point-path']);
+  assert.equal(project.connections[0].id, 'fixed-support');
+  assert.equal(project.elements.find(e => e.id === pin.id).slotId, '');
+  assert.equal(project.elements.find(e => e.id === slot.id).parentId, shape.id);
+
+  const design = E.design(project, 0), support = I.slotSupport(project, project.elements[0], design);
+  assert.equal(E.freedom(project, design).free, 2);
+  assert.equal(K.nearestOnPath(design.poses[pin.id].a, design.poses[slot.id].path).distance, 0);
+  const from = { x: 190, y: 110 }, to = { x: 155, y: 143 };
+  const slide = I.slotDragPosition(support, 0, from, to, false);
+  const moved = K.solve(project, 0, { bodyPositions: { [shape.id]: slide } });
+  assert.equal(moved.poses[shape.id].angle, 0);
+  near(moved.poses[shape.id].a, { x: design.poses[shape.id].a.x - 35, y: design.poses[shape.id].a.y });
+  const shifted = I.slotSupport(project, project.elements[0], moved);
+  const turn = I.slotDragPosition(shifted, 0, { x: pin.x + 120, y: pin.y }, { x: pin.x, y: pin.y - 120 }, true);
+  const rotated = K.solve(project, 0, { bodyPositions: { [shape.id]: turn } });
+  assert.equal(rotated.poses[shape.id].angle, 90);
+  near(rotated.poses[pin.id].a, design.poses[pin.id].a);
+  near(I.slotSupport(project, project.elements[0], rotated).contact, shifted.contact);
+  assert(!moved.blocked && !rotated.blocked);
+  const analysis = W.diagnose(project, rotated);
+  assert(analysis.hints.some(text => text.includes('Posúvať po kulise')));
+  assert(!analysis.checks.some(check => check.action === 'motor'));
+  assert.equal(I.setPinSlot(project, a, slot.id).connections.length, 2);
+});
+
+test('Adding an unrestrained bearing seats it in a fixed curved slot without moving the slot', () => {
+  const slot = K.makeElement('slot', 40, 60);
+  const pin = K.makeElement('bearing', -10, -20);
+  const original = custom(slot, pin);
+  const next = I.setPinSlot(original, { elementId: pin.id, point: 'a' }, slot.id);
+  const at = E.design(next, 0).poses;
+  near(at[pin.id].a, K.nearestOnPath({x: pin.x, y: pin.y}, at[slot.id].path));
+  assert.deepEqual(at[slot.id], E.design(original, 0).poses[slot.id]);
+});

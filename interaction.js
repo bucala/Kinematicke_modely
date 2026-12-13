@@ -152,6 +152,42 @@
     }
     return points.length === 1 ? points[0] : null;
   }
+  function slotJoint(project, body) {
+    if (!body || body.primary || body.locked || body.drive || body.type === 'slot' && !body.movableGuide) return null;
+    const supports = [];
+    for (const joint of project.connections) {
+      if (joint.rigidAssemblyId || joint.type !== 'point-path') continue;
+      const guide = joint.a.point === 'curve' ? joint.a : joint.b;
+      const follower = guide === joint.a ? joint.b : joint.a;
+      const slot = project.elements.find(e => e.id === guide.elementId);
+      if (slot?.type !== 'slot' || root(project, slot) !== body) continue;
+      if (root(project, project.elements.find(e => e.id === follower.elementId)) === body || !fixed(project, follower)) continue;
+      supports.push({ guide, follower });
+    }
+    return supports.length === 1 ? supports[0] : null;
+  }
+  // One fixed pin on a moving slot leaves two independent coordinates: track position and rotation.
+  function slotSupport(project, body, result) {
+    const support = slotJoint(project, body);
+    if (!support) return null;
+    const pose = result.poses[body.id], path = result.poses[support.guide.elementId]?.path, pin = K.point(result, support.follower);
+    if (!pose || !pin || !path?.length) return null;
+    const frame = { a: pose.controlOrigin || pose.a, angle: pose.angle };
+    const local = path.map(point => K.localPoint(frame, point));
+    return { pin, path: local, contact: K.nearestOnPath(K.localPoint(frame, pin), local) };
+  }
+  function slotDragPosition(support, angle, start, pointer, rotate) {
+    const { pin, path, contact } = support;
+    let local = contact;
+    if (rotate) {
+      angle += K.angleOf(pin, pointer) - K.angleOf(pin, start);
+    } else {
+      const delta = K.rotate({ x: pointer.x - start.x, y: pointer.y - start.y }, -angle);
+      local = K.nearestOnPath({ x: contact.x - delta.x, y: contact.y - delta.y }, path);
+    }
+    const offset = K.rotate(local, angle);
+    return { x: pin.x - offset.x, y: pin.y - offset.y, angle };
+  }
   function status(project, r, samples = []) {
     let member = project.elements.find(v => v.id === r.elementId), port = r.point;
     while (member) {
@@ -301,6 +337,40 @@
     cleanAnchors(p);
     K.fitElasticRanges(p, [r.elementId, other.elementId]);
     return validateEdit(p);
+  }
+  // Replace only the endpoint joint between this bearing and slot. Other supports remain active.
+  function setPinSlot(project, pin, slotId, jointId = '') {
+    const bearing = project.elements.find(e => e.id === pin.elementId);
+    const guide = project.elements.find(e => e.id === slotId);
+    if (bearing?.type !== 'bearing' || pin.point !== 'a' || guide?.type !== 'slot' || root(project, bearing) === root(project, guide)) {
+      throw new Error('Vyberte čap a kulisu na rôznych telesách.');
+    }
+    const samePair = j => [j.a, j.b].some(r => same(r, pin)) && [j.a, j.b].some(r => r.elementId === slotId);
+    const previous = project.connections.find(j => j.id === jointId) || project.connections.find(j => samePair(j) && j.type === 'point-path');
+    if (previous?.rigidAssemblyId) throw new Error('Najskôr rozpojte tuhú zostavu.');
+    const next = K.copy(project);
+    removeConnections(next, next.connections.filter(j => samePair(j) && j.id !== previous?.id && ['revolute', 'fixed', 'point-path'].includes(j.type)).map(j => j.id));
+    const editedPin = next.elements.find(e => e.id === bearing.id);
+    if (editedPin.slotId === slotId) editedPin.slotId = '';
+    const pinRoot = root(next, editedPin), guideRoot = root(next, next.elements.find(e => e.id === slotId));
+    const canAlign = body => {
+      if (body.primary || body.locked || body.drive || ['ground', 'rail'].includes(body.type) || body.type === 'slot' && !body.movableGuide) return false;
+      const family = new Set(next.elements.filter(e => root(next, e) === body).map(e => e.id));
+      if (next.elements.some(e => e.slotId && family.has(e.id) !== family.has(e.slotId) || [e.mountA, e.mountB].some(r => family.has(r?.elementId)))) return false;
+      return !next.connections.some(j => !j.rigidAssemblyId && j.id !== previous?.id && family.has(j.a.elementId) !== family.has(j.b.elementId));
+    };
+    const design = poseOf(next), at = K.point(design, pin);
+    const nearest = K.nearestOnPath(at, design.poses[slotId].path);
+    // Seat a loose pin or guide without changing its angle. The solver handles already constrained assemblies.
+    if (nearest.distance > K.toleranceOf(next)) {
+      const moving = canAlign(pinRoot) ? pinRoot : canAlign(guideRoot) ? guideRoot : null;
+      if (moving) {
+        const sign = moving === pinRoot ? 1 : -1;
+        moving.x += sign * (nearest.x - at.x);
+        moving.y += sign * (nearest.y - at.y);
+      }
+    }
+    return setJoint(next, pin, { other: { elementId: slotId, point: 'curve' }, type: 'point-path', id: previous?.id });
   }
   function toggleFixed(project, references, result = poseOf(project)) {
     const rail = references.length === 1 && project.elements.find((e) => e.id === references[0].elementId);
@@ -762,6 +832,6 @@
   global.KinmoInteraction = Object.freeze({
     nodeKey, elementKey, jointKey, dimensionKey, controlKey, outlineKey, pathKey, controlPoints, pointKeys, target, reference, validSelection, select, fixed, status, root, suggestJoint, hitTest, hitTargets, boxSelect, mountRank, setMotorOutput, drawOrder, restack, setRailMotion,
     addNode, disconnect, disconnectBody, toggleBodyFixed, setJoint, toggleFixed, deleteSelection, setCoordinates, transformPoints, translate,
-    setBodyMobility, supportPivot, rigidMembers, bindRigid, unbindRigid, separateMotor, resizeMotorHousing, setDriver, setLimits, setJointLimits, setProperties, addPOI, addCamFollower, split, insertAssembly, removeControl, insertControl, setControlPoint, semicircle,
+    setBodyMobility, supportPivot, slotJoint, slotSupport, slotDragPosition, setPinSlot, rigidMembers, bindRigid, unbindRigid, separateMotor, resizeMotorHousing, setDriver, setLimits, setJointLimits, setProperties, addPOI, addCamFollower, split, insertAssembly, removeControl, insertControl, setControlPoint, semicircle,
   });
 })(globalThis);

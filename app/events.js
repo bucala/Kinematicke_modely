@@ -82,8 +82,12 @@
       if (kind === 'joint' && ['type', 'jointId'].includes(input.name)) {
         const j = state.project.connections.find((j) => j.id === form.elements.jointId.value);
         const other = j ? sameReference(j.a, r) ? j.b : j.a : null;
-        if (input.name === 'jointId' && j) form.elements.type.value = j.type === 'prismatic' ? 'prismatic' : 'revolute';
-        form.elements.other.innerHTML = canvasOtherOptions(r, form.elements.type.value, other);
+        if (input.name === 'jointId' && j) form.elements.type.value = ['prismatic', 'point-path'].includes(j.type) ? j.type : 'revolute';
+        const prismatic = form.elements.type.value === 'prismatic';
+        const details = form.querySelector?.('[data-prismatic-fields]');
+        if (details) details.hidden = !prismatic;
+        const selection = form.elements.type.value === 'point-path' && other ? { ...other, point: 'curve' } : other;
+        form.elements.other.innerHTML = canvasOtherOptions(r, form.elements.type.value, selection);
         form.elements.value.value = form.elements.type.value === 'prismatic' && j?.type === 'prismatic' ? j.value * (sameReference(j.a, r) ? 1 : -1) : 0;
       }
       if (kind === 'limits' && input.name === 'scope') {
@@ -128,9 +132,6 @@
     if (input.id === 'curve-kind') {
       pushHistory(); state.project.parameters.curveKind = input.value;
       state.project.controls = null; changed(false);
-    }
-    if (input.id === 'bearing-slot') {
-      pushHistory(); currentElement().slotId = input.value; changed(false);
     }
     if (input.id === 'element-curve-kind') {
       const next = K.copy(state.project), e = next.elements.find((v) => v.id === state.selected);
@@ -277,7 +278,15 @@
           const type = String(data.get('type')), a = parseReference(String(data.get('a'))), b = parseReference(String(data.get('b')));
           const record = { ...(form.dataset.id&&data.get('type')==='cam-contact'&&next.connections.find(j=>j.id===form.dataset.id)?.surface?{surface:K.copy(next.connections.find(j=>j.id===form.dataset.id).surface)}:{}), ...(form.dataset.id&&next.connections.find(j=>j.id===form.dataset.id)?.contact?{contact:next.connections.find(j=>j.id===form.dataset.id).contact}:{}),id: form.dataset.id || K.uid(), name: String(data.get('name')).trim(), type, a, b, value: ['parallel', 'revolute', 'point-path', 'cam-contact'].includes(type) ? 0 : Number(data.get('value')), builtin: false };
           if (next.kind !== 'custom' && [a, b].every((r) => next.elements.find((e) => e.id === r?.elementId)?.primary)) throw new Error('Na úpravu dvoch parametrických prvkov vytvorte voľnú kópiu.');
-          if (form.dataset.id) next.connections = next.connections.map((j) => j.id === form.dataset.id ? record : j);
+          const guide = a?.point === 'curve' ? a : b?.point === 'curve' ? b : null;
+          const pin = guide === a ? b : a;
+          if (type === 'point-path' && guide && next.elements.some(e => e.id === guide.elementId && e.type === 'slot') && next.elements.some(e => e.id === pin?.elementId && e.type === 'bearing')) {
+            const joined = I.setPinSlot(next, pin, guide.elementId, form.dataset.id);
+            next.elements = joined.elements;
+            next.connections = joined.connections;
+            next.dimensions = joined.dimensions;
+            next.connections.find(j => j.type === 'point-path' && [j.a, j.b].some(r => sameReference(r, pin)) && [j.a, j.b].some(r => sameReference(r, guide))).name = record.name;
+          } else if (form.dataset.id) next.connections = next.connections.map((j) => j.id === form.dataset.id ? record : j);
           else next.connections.push(record);
         }
         if (form.id === 'geometry-form') {

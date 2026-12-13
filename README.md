@@ -15,6 +15,13 @@ Slovenské webové štúdio na tvorbu, analýzu a simuláciu rovinných mechaniz
 
 > Kinematika a odhadová dynamika jedného pohonu, nie pevnostný výpočet ani výrobný výkres. Pred použitím návrhu si prečítajte [hranice simulácie](#limits).
 
+## 2.9.2 · čap v kulise
+
+1. **Návrh.** Pripojte kulisu ku krytu cez **Pripojiť dráhu k telesu**. Pre pohyblivý kryt na pevnom čape nastavte čapu **Pohyblivosť → Pevné k zemi**.
+2. Vyberte čap a kliknite na **Čap do kulisy…**. Vyberte dráhu a potvrďte. Táto väzba dovoľuje posuv po drážke aj vzájomné otáčanie. Ak už čap drží koniec tej istej kulisy, aplikácia nahradí pôvodnú väzbu. Voľný čap alebo voľná zostava sa pri spojení zarovná na najbližší bod dráhy.
+3. **Simulácia.** Pri pohyblivej kulise na pevnom čape vyberte **Posúvať po kulise** alebo **Otáčať okolo čapu** a potiahnite zostavu. Pri pevnej kulise potiahnite voľný čap. Na ručnú skúšku pohon netreba.
+4. Ak sa pohyb zastaví, upozornenie pomenuje kolidujúce diely alebo nesplnenú väzbu. Pri dieloch, ktoré sú fyzicky vedľa seba a prekrývajú sa iba v bočnom pohľade, použite **Pokročilé ovládanie → Viac → Skupiny / roviny**.
+
 ## 2.9.1 · priama kulisa a ručné otáčanie na čape
 
 - **Tvarové teleso** obsahuje iba obrys a montážne body. Náhľad krajných polôh kreslí obrys, keď teleso mení polohu.

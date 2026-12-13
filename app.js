@@ -135,7 +135,7 @@
     mode: initialProject.kind === 'custom' ? 'edit' : 'simulate',
     forceContext: null, forceCurve: [], forceError: '', dynamic: null, dynamicHistory: [], graphMode: 'angle', forceArrows: true,
     history: [], future: [], historySelections: [], futureSelections: [], dirty: false, saved: !!loaded, storageFailed: false, view: null, baseView: null,
-    pendingJoint: null, dimensionPick: null, measure: null, drag: null, pointer: { x: 0, y: 0 }, samples: [], result: null, profile: null,
+    slotGesture: 'slide', pendingJoint: null, dimensionPick: null, measure: null, drag: null, pointer: { x: 0, y: 0 }, samples: [], result: null, profile: null,
     editPivot: null, diagnosticRows: [], diagnosticsOpen: false, diagnosticAnalysis: null,
     smartSnap: false, snapPreview: null, pendingSnap: null, draggedPaletteType: null, insertingType: null, placementMount: null, placementPreview: null, snapSuppressed: false, snapTransaction: null,
     pendingCollectionDelete: null, pendingRevisionId: null, revisionScope: 'current', assemblyInsertPoint: null,
@@ -592,6 +592,18 @@
     'edit-length': () => transformModal('length'),
     'smart-snap': toggleSmartSnap,
     'selection-settings': () => { renderBindingTools(); const content = $('#binding-tools').innerHTML; if (content) modal('Spojenia a uloženie', `<div class="binding-dialog">${content}</div>`); },
+    'pin-in-slot': () => {
+      const pin = currentElement();
+      if (pin?.type === 'bearing' && !pin.primary) canvasDialog('joint', { elementId: pin.id, point: 'a' }, 'point-path');
+    },
+    'remove-legacy-guide': () => {
+      const pin = currentElement();
+      if (pin?.type !== 'bearing' || pin.primary || !pin.slotId) return;
+      const next = K.copy(state.project);
+      next.elements.find(e => e.id === pin.id).slotId = '';
+      editCanvas(next, 'Pôvodné vedenie bolo odpojené.');
+    },
+    'slot-gesture': el => { state.slotGesture = el.dataset.mode === 'rotate' ? 'rotate' : 'slide'; renderWorkflowTools(); },
     'selection-connect': beginSelectedConnection,
     'selection-support': () => { const target = I.target(state.project, state.selectedElementIds.at(-1)); if (!target?.element) return; try { const next = target.type === 'node' ? I.toggleFixed(state.project, [I.reference(target)], state.result) : I.toggleBodyFixed(state.project, target.elementId, state.result); reviewImpact(next, 'Uloženie bolo zmenené.'); } catch (error) { toast(error.message, true); } },
     'selection-rail': (el) => { const r = selectionReference(); if (r) try { editCanvas(I.setRailMotion(state.project, r.elementId, el.dataset.moving === 'true', state.result), 'Uloženie vedenia bolo zmenené. Lineárny pohon riadi zvolenú časť.'); } catch (error) { toast(error.message, true); } },

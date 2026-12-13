@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { root } from './manifest.mjs';
 import { checkShapeTools, checkShapeTouch } from '../tests/shape-browser.mjs';
-import { checkSelectionTools, checkGuideHinge } from '../tests/selection-browser.mjs';
+import { checkSelectionTools, checkGuideHinge, checkPinSlot } from '../tests/selection-browser.mjs';
 
 // Runs tests/browser.html and a boot smoke test of the application in headless Chromium.
 // Playwright is not a project dependency: npm i --no-save playwright && npx playwright install chromium
@@ -60,6 +60,12 @@ try {
   await checkGuideHinge(hinge.view, check);
   check('Pevný čap a priama kulisa bez chýb stránky', !hinge.errors.length, hinge.errors.join(' | '));
   await hinge.view.close();
+
+  const pinSlot = await page(`${origin}/`);
+  await pinSlot.view.waitForSelector('#workspace');
+  await checkPinSlot(pinSlot.view, check);
+  check('Čap v kulise bez chýb stránky', !pinSlot.errors.length, pinSlot.errors.join(' | '));
+  await pinSlot.view.close();
 
   // Real raster upload and pointer events: calibration must use image pixels after viewport gestures.
   for (const [label, viewport, raster, touch] of [

@@ -76,13 +76,19 @@
     ];
   }
   function jointMenu(t) {
-    const j = t.joint, ends = { label: 'Vybrať pripojený bod', items: [j.a, j.b].map((r) => ({ id: `pick:${I.nodeKey(r)}`, label: `${state.project.elements.find((e) => e.id === r.elementId)?.name} · ${K.pointName(r.point)}` })) };
+    const j = t.joint, ends = { label: 'Vybrať pripojený bod', items: [j.a, j.b].map(r => {
+      const e = state.project.elements.find(v => v.id === r.elementId);
+      const key = r.point !== 'curve' ? I.nodeKey(r) : e?.type === 'slot' ? I.pathKey(e.id) : I.elementKey(r.elementId);
+      return { id: `pick:${key}`, label: `${e?.name} · ${K.pointName(r.point)}` };
+    }) };
     if (j.builtin) return [{ id: 'copy-editable', label: 'Vytvoriť voľnú kópiu na úpravy' }, { separator: true }, ends];
     const type = j.type || 'revolute', mark = (value) => (type === value ? ' ✓' : '');
+    const pair = [j.a, j.b].map(r => state.project.elements.find(e => e.id === r.elementId)?.type);
     return [
       { label: 'Typ väzby', items: [
         { id: 'joint-revolute', label: `Otočný kĺb (Revolute)${mark('revolute')}` },
         { id: 'joint-prismatic', label: `Posuvný kĺb (Prismatic)${mark('prismatic')}` },
+        ...(pair.includes('bearing') && pair.includes('slot') ? [{ id: 'joint-point-path', label: `Čap v kulise${mark('point-path')}` }] : []),
       ] },
       ['revolute', 'prismatic'].includes(type) ? { id: 'limits', label: 'Pohybové limity…' } : null,
       { id: 'edit-joint', label: 'Upraviť väzbu · typ, body a hodnota…' },
@@ -126,7 +132,9 @@
     const pointOnly = ['bearing', 'node'].includes(e.type);
     return [
       { id: 'selection-connect', label: 'Spojiť s iným bodom…', shortcut: 'J' },
-      K.isElastic(e) ? null : { id: 'joint-new-prismatic', label: 'Posuvný kĺb po vedení…' },
+      e.type === 'bearing' && state.project.elements.some(v => v.type === 'slot')
+        ? { id: 'joint-point-path', label: 'Čap do kulisy…' }
+        : K.isElastic(e) ? null : { id: 'joint-new-prismatic', label: 'Posuvný kĺb po vedení…' },
       joints.length ? { label: `Väzby uzla (${joints.length})`, items: joints.map((j) => ({ id: `pick:${I.jointKey(j.id)}`, label: `${j.name} · ${E.constraintNames[j.type] || j.type}` })) } : null,
       { id: 'fix', label: `${refs.every((v) => I.fixed(state.project, v)) ? 'Uvoľniť' : 'Ukotviť'}${refs.length > 1 ? ` vybrané uzly (${refs.length})` : ' uzol'}`, shortcut: 'F' },
       drivable ? { id: 'motor', label: 'Priradiť / upraviť pohon…' } : null,

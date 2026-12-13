@@ -16,7 +16,7 @@
     state.selectedElementIds = state.selected ? [I.elementKey(state.selected)] : []; state.hoveredTargetId = null;
     state.traceRef = isDoubleDrawer() ? { elementId: 'bearing-1', point: 'a' } : defaultTraceReference();
     state.traceMode = isDoubleDrawer() ? 'bearings' : 'single'; state.traceSpace = 'world';
-    state.pendingJoint = null; state.dimensionPick = null; state.measure = null; state.tool = 'select'; state.analysis = false; state.inspectorTab = 'geometry'; state.view = null;
+    state.slotGesture = 'slide'; state.pendingJoint = null; state.dimensionPick = null; state.measure = null; state.tool = 'select'; state.analysis = false; state.inspectorTab = 'geometry'; state.view = null;
     state.inspectorOpen = false; updateInspectorVisibility();
     state.editPivot = null; state.diagnosticAnalysis = null;
     state.multiSelect=false;state.isolatedIds=null;state.motorCapacityCache=null;state.expandedAssemblies={};state.motorGuardStarted=false;state.motorGuardLastMotion=null;
