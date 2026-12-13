@@ -3,7 +3,9 @@
 ## 2.9.0 · pripravené v PR: tvarové telesá a pevné dráhy
 
 - Nová položka Tvarové teleso: bodové kreslenie uzavretého obrysu s náhľadom, krokom 45°, dokončením cez Enter/prvý bod, lokálnym vrátením bodu a zrušením bez zásahu do projektu. Validácia 3–64 vrcholov, editácia obrysu a vloženie vrcholu cez pravé tlačidlo; natívny/CAD prenos využíva existujúce tuhé panely.
-- Priame pevné pripojenie dráhy k telesu v aktuálnej polohe bez prevzatia pôvodného stojana. Opravený výber nosiča pri zoskupení voľného telesa s kulisou; voliteľné uvoľnenie zámkov a ich obnova po rozpojení. Vonkajšie väzby zostávajú aktívne.
+- Sprievodca pripojením dráhy k telesu: zachovanie polohy alebo A kulisy na A/B/C telesa, lokálny posun X/Y a relatívny uhol, bez prevzatia pôvodného stojana. Opravený výber nosiča pri zoskupení voľného telesa s kulisou; voliteľné uvoľnenie zámkov a ich obnova po rozpojení. Vonkajšie väzby zostávajú aktívne.
+- Pohyblivosť tuhej časti alebo zostavy na jednom mieste: skutočne voľná kulisa v riešiči, analýze voľnosti aj dynamike; voliteľné odpojenie vonkajších väzieb, zachovanie vnútorných spojov a jeden krok Späť. Podporované sú aj voľné zostavy viacerých kulís. Staršie projekty zachovávajú implicitne pevné vedenia.
+- Oddelené presúvanie telesa a úprava jeho tvaru. Konštantná obrazovková veľkosť uchopovačov, väčšie zásahové plochy, presun celého nosiča pri výbere člena a umiestnenie mimo okrajov a prekryvných líšt. Ctrl+klik otvára pomenovaný výber prekrytých telies/dráh a bodov/väzieb.
 - Ctrl+Shift+ťahanie otáča celú zostavu; Ctrl+klik a Shift+klik zachovávajú prepínanie a viacnásobný výber. Shift/Ctrl+pravý klik sprístupňuje pracovnú plochu alebo nosič. Kontextové ponuky pribudli do hlavičky, knižnice, uložených projektov, inšpektora, prehrávania, profilu a analýzy; natívna práca s textom zostáva dostupná.
 - Rozšírený prehľad skratiek, lokalizácia EN/DE a regresie skutočným ukazovateľom pre kreslenie, pohyb, otočenie a rozpojenie.
 

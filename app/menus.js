@@ -55,6 +55,7 @@
   }
   function canvasMenu() {
     return [
+      {id:'mount-help',label:'Ako spojiť teleso s kulisou'},
       { id: 'add-shape', label: 'Nakresliť tvarové teleso…' },
       { id: 'add-node', label: 'Pridať voľný uzol' }, { id: 'add-ground', label: 'Pridať pevný bod (Ground)' },
       { id: 'add-guide', label: 'Pridať lineárne vedenie' }, { separator: true },
@@ -109,6 +110,7 @@
       e.parentId&&!e.rigidAssemblyId?{id:'unmount-guide',label:'Odpojiť dráhu od nosného telesa'}:null,
       e.rigidAssemblyId?{id:'select-assembly',label:'Vybrať celú pevnú zostavu'}:null,
       e.rigidAssemblyId?{id:'unbind-rigid',label:'Rozpojiť zostavu'}:null,
+      {label:'Teleso a tvar',items:[{id:'mobility',label:'Uvoľniť / ukotviť teleso…'},{id:'edit-geometry',label:'Upraviť tvar na plátne'}]},
       slot && e.curveKind !== 'arc' && e.controls.length < (e.curveKind === 'polyline' ? 1001 : 32) ? { id: 'curve-add-control', label: 'Pridať riadiaci bod tu' } : null,
       slot ? { id: 'curve-semicircle', label: e.curveSemicircle ? 'Polkruh · upraviť R a stranu…' : 'Previesť dráhu na polkruh s R…' } : null,
       slot ? { id: 'edit-path', label: 'Upraviť body vodiacej dráhy…' } : null,
@@ -118,7 +120,7 @@
   function nodeMenu(t) {
     const r = I.reference(t), e = t.element, root = I.root(state.project, e), refs = contextNodeReferences(r);
     const joints = state.project.connections.filter((j) => sameReference(j.a, r) || sameReference(j.b, r));
-    const drivable = !K.isElastic(e) && !(e.parentId && e.type !== 'motor') && !['ground', 'slot'].includes(e.type) && !['ct', 'cb'].includes(r.point);
+    const drivable = !K.isElastic(e) && !(e.parentId && e.type !== 'motor') && !(e.type==='ground'||e.type==='slot'&&!e.movableGuide) && !['ct', 'cb'].includes(r.point);
     const limited = root?.drive || joints.some((j) => !j.builtin && ['revolute', 'prismatic'].includes(j.type));
     const pointOnly = ['bearing', 'node'].includes(e.type);
     return [
@@ -153,19 +155,19 @@
     return [];
   }
   function bodyMenu(t) {
-    const e = t.element, family = W.descendants(state.project, [t.elementId]);
+    const e = t.element, family = W.descendants(state.project, [t.elementId]),support=e.rigidAssemblyId?I.root(state.project,e):e;
     const joints = state.project.connections.filter((j) => [j.a, j.b].some((r) => family.has(r.elementId)));
-    const drivable = e.role !== 'motor-housing' && !K.isElastic(e) && !(e.parentId && e.type !== 'motor') && !['ground', 'slot'].includes(e.type);
+    const drivable = e.role !== 'motor-housing' && !K.isElastic(e) && !(e.parentId && e.type !== 'motor') && !(e.type==='ground'||e.type==='slot'&&!e.movableGuide);
     const driveKeys = drivable ? I.pointKeys(e).filter((key) => ['cam', 'motor'].includes(e.type) ? key === 'a' : ['a', 'b'].includes(key) || key === 'c' && e.type === 'panel') : [];
-    const fixable = !K.isElastic(e) && !['slot', 'rail'].includes(e.type);
+    const fixable = !K.isElastic(e) && e.type!=='rail';
     return [
       ...bodyTypeItems(e),
       driveKeys.length ? { label: 'Priradiť / upraviť pohon na uzle', items: driveKeys.map((key) => ({ id: `motor-${key}`, label: `Uzol ${K.pointName(key, e)}` })) } : null,
       { separator: true },
       { id: 'inspect', label: K.isElastic(e) ? 'Rozmery, sila a tlmenie…' : 'Vlastnosti prvku…' },
       W.thickness(e) ? { id: 'thickness', label: 'Hrúbka / priemer…' } : null,
-      fixable ? { id: 'fix-body', label: e.locked || e.type === 'ground' ? 'Uvoľniť celé teleso' : 'Ukotviť celé teleso' } : null,
-      { label: 'Poloha a poradie zobrazenia', items: [{id:'transform-move',label:'Presunúť výber číselne…'},{id:'transform-rotate',label:'Otočiť výber…',shortcut:'Ctrl+Shift+ťahanie'},{ id: 'coordinates', label: 'Súradnice začiatku A…' }, { id: 'stack-front', label: 'Navrch', shortcut: 'Ctrl+Shift+]' }, { id: 'stack-forward', label: 'O úroveň dopredu', shortcut: 'Ctrl+]' }, { id: 'stack-backward', label: 'O úroveň dozadu', shortcut: 'Ctrl+[' }, { id: 'stack-back', label: 'Naspodok', shortcut: 'Ctrl+Shift+[' }] },
+      fixable ? { id: 'fix-body', label: support.locked || support.type === 'ground'||support.type==='slot'&&!support.movableGuide ? 'Uvoľniť celé teleso' : 'Ukotviť celé teleso' } : null,
+      { label: 'Poloha, uloženie a poradie', items: [...(!K.isElastic(e)&&e.type!=='rail'?[{id:'mobility',label:'Uvoľniť / ukotviť teleso…'},{id:'begin-mount',label:'Spojiť s ďalším telesom…'},...(e.type==='slot'||e.outline.length?[{id:'edit-geometry',label:'Upraviť tvar na plátne'}]:[])]:[]),{id:'transform-move',label:'Presunúť výber číselne…'},{id:'transform-rotate',label:'Otočiť výber…',shortcut:'Ctrl+Shift+ťahanie'},{ id: 'coordinates', label: 'Súradnice začiatku A…' }, { id: 'stack-front', label: 'Navrch', shortcut: 'Ctrl+Shift+]' }, { id: 'stack-forward', label: 'O úroveň dopredu', shortcut: 'Ctrl+]' }, { id: 'stack-backward', label: 'O úroveň dozadu', shortcut: 'Ctrl+[' }, { id: 'stack-back', label: 'Naspodok', shortcut: 'Ctrl+Shift+[' }] },
       e.rigidAssemblyId ? { id: 'select-assembly', label: 'Vybrať celú pevnú zostavu' } : null,
       e.rigidAssemblyId ? { id: 'unbind-rigid', label: 'Rozpojiť zostavu' } : null,
       joints.length ? { label: `Väzby člena a jeho bodov (${joints.length})`, items: joints.map((j) => ({ id: `pick:${I.jointKey(j.id)}`, label: `${j.name} · ${E.constraintNames[j.type] || j.type}` })) } : null,

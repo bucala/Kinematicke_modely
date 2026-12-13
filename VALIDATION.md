@@ -7,6 +7,9 @@
 - Skutočné Chromium udalosti overujú body → uzavretie → Späť/Znova → pevná dráha → ťahanie samotnej dráhy → Ctrl+Shift otočenie → rozpojenie. Dotykový telefón 390 × 844 vytvorí teleso troma ťuknutiami a potvrdením; panel prvkov neprekáža a nevzniká vodorovný presah. Prešlo 30 izolovaných Python/Fusion testov, syntax 89 súborov a build.
 - Snímka v README je zo skutočnej aplikácie. Produkčná vetva zostáva nezmenená do zlúčenia PR. Dokončenie CI vrátane file:// štartu sa kontroluje na PR; lokálny Chromium má file:// administrátorsky blokované.
 
+- Samostatná uvoľnená kulisa má tri voľné súradnice. Modelové regresie kontrolujú pohyb proti pevnému čapu, spojenie dvoch kulís, voľnú kópiu a `.kinmo`, uchovanie alebo odpojenie vonkajších väzieb aj nepriamych vedených čapov. Posunuté riadiace body nemenia počiatočnú polohu pri pohone, vzorkovaní ani rozbehu dynamiky. Pri otočnom pohone zostáva zvolený bod kulisy na mieste.
+- Regresia s myšou kontroluje zarovnanie A kulisy na C telesa, presun celej zostavy úchytom X a dočasný presun myšou v Simulácii, ťahanie riadiaceho bodu pri zachovaní polohy nosiča a výber prekrytej vrstvy či montážneho bodu podľa názvu. Mobilná kontrola zahŕňa úpravu tvaru a uvoľnenie kulisy z ponuky výberu.
+
 ## 2.8.0 · 12. 12. 2026: ďalšie tri priority
 
 - **936 JavaScriptových testov**, **30 Python/Fusion testov**, kontrola syntaxe 84 súborov a statický build. Päť šablón sa v 31 polohách porovnáva s fyzickým grafom voľnej kópie. Nezávislé regresie odhalia natiahnutý diel aj pri zhodných kĺboch, posunutý pevný plech, uvoľnený čap a chýbajúcu polohu. Graf spracuje aj plný 120-prvkový projekt. HTML/PDF zachová jednu neurčenú súradnicu zadnej opory zásuvky.

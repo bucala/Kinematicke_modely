@@ -102,7 +102,7 @@
     const connected = new Set([...project.elements.filter(K.isElastic).map((e) => e.id),...project.connections.filter(j=>!j.rigidAssemblyId&&j.contact?.enabled).flatMap(j=>[j.a.elementId,j.b.elementId])]), edges = project.connections.map((j) => [j.a.elementId, j.b.elementId]);
     for (const e of project.elements) { if (e.parentId) edges.push([e.id, e.parentId]); if (e.slotId) edges.push([e.id, e.slotId]); for (const r of [e.mountA, e.mountB]) if (r) edges.push([e.id, r.elementId]); }
     for (let pass = 0; pass < project.elements.length; pass++) { let changed = false; for (const [a,b] of edges) if (connected.has(a) !== connected.has(b)) { connected.add(a); connected.add(b); changed = true; } if (!changed) break; }
-    const roots = project.elements.filter((e) => !e.primary && !e.locked && !e.parentId && !e.drive && ['link','panel','cam','motor','node','bearing'].includes(e.type));
+    const roots = project.elements.filter((e) => !e.primary && !e.locked && !e.parentId && !e.drive && (['link','panel','cam','motor','node','bearing'].includes(e.type)||e.type==='slot'&&e.movableGuide));
     // Under gravity alone a body must hang on something (joint, guide, carrier or mount); a loose part would only fall.
     const attached = new Set(edges.flat());
     if (!roots.length || roots.length > 32 || roots.some((e) => !connected.has(e.id) && !(gravity && attached.has(e.id)))) return null;
@@ -112,7 +112,7 @@
       if (!(mass > 0)) throw new Error(`Pohyblivý člen „${root.name}“ potrebuje kladnú hmotnosť vo Vlastnostiach.`);
       const center = members.reduce((sum,e) => { const p = centerOfMass(e, initial.poses[e.id]); return { x: sum.x + e.mass*p.x/mass, y: sum.y + e.mass*p.y/mass }; }, { x:0, y:0 });
       const moment = members.reduce((sum,e) => sum + inertia(e, initial.poses[e.id]) + e.mass * (K.distance(center, centerOfMass(e, initial.poses[e.id]))/1000)**2, 0);
-      return { id: root.id, mass, inertia: Math.max(1e-8,moment), localCenter: K.localPoint(initial.poses[root.id], center), oriented: !['node','bearing'].includes(root.type), gravityOnly: !connected.has(root.id) };
+      return { id: root.id, mass, inertia: Math.max(1e-8,moment), localCenter: K.localPoint({ a: initial.poses[root.id].controlOrigin || initial.poses[root.id].a, angle: initial.poses[root.id].angle }, center), oriented: !['node','bearing'].includes(root.type), gravityOnly: !connected.has(root.id) };
     });
     // Bodies moved by gravity alone are projected by mass and inertia (see projectBodies); a shorter step keeps the
     // projection's numerical damping of a swing small.
@@ -132,7 +132,7 @@
     for (const g of graph.groups) for (const r of g.anchors.slice(1)) project.connections.push({ id: K.uid(), type:'revolute', a:g.anchors[0], b:r, name:'Spoločný pružný čap', value:0 });
     return { project, config, profile, freedom, range:K.driveRange(project), scale:.001, elastic:project.elements.filter(K.isElastic), graph, particles, network:particles.length?{graph,particles,members:project.elements.filter(K.isElastic).filter((e)=>['a','b'].some((key)=>particles.some((g)=>g.id===graph.ports[`${e.id}:${key}`])))}:null, bodyDynamics:{ bodies, owners }, programStart:project.driveProgram?(initial.motion-K.driveRange(project).min)/(K.driveRange(project).max-K.driveRange(project).min)*project.driveProgram.duration:0, maxStep, collisions, initial, rows:[], estimated:true };
   }
-  function bodyCenter(body, pose) { return K.worldPoint(pose, body.localCenter); }
+  function bodyCenter(body, pose) { return K.worldPoint({ a: pose.controlOrigin || pose.a, angle: pose.angle }, body.localCenter); }
   // reuse: the pose the previous substep's projection already solved for exactly this state (no drive motion between).
   function bodyLoads(context, state, reuse = null) {
     const result = reuse || K.solve(context.project,state.motion,{ profile:context.profile,softContact:true,strokeTolerance:context.config.softStops?2:0,collisions:false,forces:false,bodyPositions:bodyPositions(state),elasticPositions:elasticPositions(state) });
@@ -169,7 +169,7 @@
     const result=K.solve(context.project,state.motion,{ massWeights:context.massWeights,profile:context.profile,softContact:true,strokeTolerance:context.config.softStops?2:0,collisions:context.collisions,forces:false,bodyPositions:bodyPositions(state),elasticPositions:elasticPositions(state) });
     for(const b of context.bodyDynamics.bodies) {
       const pose=result.poses[b.id],s=state.bodies[b.id], oldPose=previous.poses[b.id], center=bodyCenter(b,pose),before=bodyCenter(b,oldPose);
-      Object.assign(s,{x:pose.a.x,y:pose.a.y,angle:pose.angle,vx:(center.x-before.x)/1000/dt,vy:(center.y-before.y)/1000/dt,omega:b.oriented?deltaAngle(oldPose.angle,pose.angle)/dt:0});
+      Object.assign(s,{x:(pose.controlOrigin||pose.a).x,y:(pose.controlOrigin||pose.a).y,angle:pose.angle,vx:(center.x-before.x)/1000/dt,vy:(center.y-before.y)/1000/dt,omega:b.oriented?deltaAngle(oldPose.angle,pose.angle)/dt:0});
     }
     return result;
   }
@@ -207,7 +207,7 @@
           const tested=K.solve(context.project,state.motion,{profile:context.profile,softContact:true,strokeTolerance:context.config.softStops?2:0,collisions:context.collisions,forces:false,bodyPositions:bodyPositions(state),elasticPositions:elasticPositions(state)});
           if(tested.blocked || outsideStroke(tested))high=t;else{low=t;safe=tested;}
         }
-        for(const b of context.bodyDynamics.bodies){const p=safe.poses[b.id];Object.assign(state.bodies[b.id],{x:p.a.x,y:p.a.y,angle:p.angle,vx:0,vy:0,omega:0});}
+        for(const b of context.bodyDynamics.bodies){const p=safe.poses[b.id];Object.assign(state.bodies[b.id],{x:(p.controlOrigin||p.a).x,y:(p.controlOrigin||p.a).y,angle:p.angle,vx:0,vy:0,omega:0});}
         for(const g of context.particles){const a=before.particles[g.id],z=candidate.particles[g.id];Object.assign(state.particles[g.id],{x:K.lerp(a.x,z.x,low),y:K.lerp(a.y,z.y,low),vx:0,vy:0});}
         projected=null;state.time=before.time+h*low;state.stopped=true;state.reason=result.issues[0] || 'Pracovný doraz pružného prvku.';
       }
@@ -226,7 +226,7 @@
       const turned=K.rotate(pivotLocal,s.angle);s.x=pivot.x-turned.x;s.y=pivot.y-turned.y;
     } else {const offset=K.rotate(local,s.angle);s.x=point.x-offset.x;s.y=point.y-offset.y;}
     const result=K.solve(context.project,state.motion,{profile:context.profile,softContact:true,strokeTolerance:context.config.softStops?2:0,collisions:false,forces:false,bodyPositions:bodyPositions(state),elasticPositions:elasticPositions(state)});
-    for(const b of context.bodyDynamics.bodies){const p=result.poses[b.id];Object.assign(state.bodies[b.id],{x:p.a.x,y:p.a.y,angle:p.angle,vx:0,vy:0,omega:0});}
+    for(const b of context.bodyDynamics.bodies){const p=result.poses[b.id];Object.assign(state.bodies[b.id],{x:(p.controlOrigin||p.a).x,y:(p.controlOrigin||p.a).y,angle:p.angle,vx:0,vy:0,omega:0});}
     state.time=0;state.stopped=false;state.reason='';return state;
   }
 
@@ -349,7 +349,7 @@
   }
 
   function initialState(context, motion = context.range.min) {
-    if(context.bodyDynamics)return {motion,time:0,velocity:0,stopped:false,reason:'',bodies:Object.fromEntries(context.bodyDynamics.bodies.map((b)=>[b.id,{x:context.initial.poses[b.id].a.x,y:context.initial.poses[b.id].a.y,angle:context.initial.poses[b.id].angle,vx:0,vy:0,omega:0}])),particles:Object.fromEntries(context.particles.map((g)=>[g.id,{x:g.at.x,y:g.at.y,vx:0,vy:0}]))};
+    if(context.bodyDynamics)return {motion,time:0,velocity:0,stopped:false,reason:'',bodies:Object.fromEntries(context.bodyDynamics.bodies.map((b)=>[b.id,{...(context.initial.poses[b.id].controlOrigin||context.initial.poses[b.id].a),angle:context.initial.poses[b.id].angle,vx:0,vy:0,omega:0}])),particles:Object.fromEntries(context.particles.map((g)=>[g.id,{x:g.at.x,y:g.at.y,vx:0,vy:0}]))};
     return {
       motion: K.clamp(motion, context.range.min, context.range.max),
       velocity: context.freedom.driven ? context.config.initialVelocity * context.scale : 0, time: 0, stopped: false, reason: '',

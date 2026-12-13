@@ -133,17 +133,12 @@
         state.project,
         state.selectedElementIds,
       );
-      if (!pair) throw Error("Vyberte jednu dráhu a jedno nosné teleso.");
-      editCanvas(
-        globalThis.KinmoShapeBody.mountGuide(
-          state.project,
-          pair.guide.id,
-          pair.body.id,
-          state.result,
-        ),
-        "Dráha je pevne pripojená k telesu.",
-        [I.elementKey(pair.body.id), I.pathKey(pair.guide.id)],
-      );
+      if (!pair){modal('Ako spojiť teleso s kulisou',`<ol><li>Vyberte nosné teleso.</li><li>Podržte Shift a kliknite na kulisu.</li><li>Zvoľte Pripojiť dráhu k telesu a nastavte vzájomnú polohu.</li></ol><p>Pri bežnom presúvaní zostáva aktívny výber celých telies. Vrcholy upravujete až cez Upraviť tvar.</p><button class="button button-dark" data-action="mount-select">Zapnúť výber viacerých dielov</button>`);return;}
+      state.playing=false;updateMotion();
+      const angle=((state.result.poses[pair.guide.id].angle-state.result.poses[pair.body.id].angle+180)%360+360)%360-180;
+      state.guideMountDraft={revision:JSON.stringify(state.project),body:pair.body.id,guide:pair.guide.id,result:K.copy(state.result)};
+      modal('Spojiť teleso s kulisou',`<form id="guide-mount-form"><p><strong data-i18n-user>${escape(pair.body.name)}</strong> ← <span data-i18n-user>${escape(pair.guide.name)}</span></p><label class="property-field"><span>Vzájomná poloha</span><select name="align"><option value="keep">Zachovať aktuálnu polohu</option><option value="a">A kulisy na A telesa</option>${state.result.poses[pair.body.id].b?'<option value="b">A kulisy na B telesa</option>':''}${state.result.poses[pair.body.id].c?'<option value="c">A kulisy na C telesa</option>':''}</select></label><details><summary>Jemné nastavenie polohy</summary>${quantityInput('dx','Lokálny posun X',0,'mm',-5000,5000)}${quantityInput('dy','Lokálny posun Y',0,'mm',-5000,5000)}${quantityInput('angle','Relatívny uhol',angle,'°',-360,360)}</details><label class="check-row"><input type="checkbox" name="disconnect"/><span>Odpojiť aj vonkajšie kinematické väzby</span></label><p>Zámky sa uvoľnia. Ak ponecháte vonkajšie väzby, môžu obmedzovať pohyb zostavy.</p><div class="modal-actions"><button class="button button-secondary" type="button" data-action="close-modal">Zrušiť</button><button class="button button-dark">Spojiť a uvoľniť zostavu</button></div></form>`);
+
     } catch (error) {
       toast(error.message, true);
     }

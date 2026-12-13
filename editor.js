@@ -33,7 +33,7 @@
       const source = original.elements.find((v) => v.id === e.id);
       const wasPrimary = e.primary;
       e.primary = false; e.drive = false; e.role = '';
-      e.locked = ['ground', 'slot', 'rail'].includes(e.type);
+      e.locked = ['ground', 'slot', 'rail'].includes(e.type)&&!(e.type==='slot'&&source.movableGuide);
       e.x = pose.a.x; e.y = pose.a.y;
       e.angle = e.type === 'bearing' ? 0 : K.angleOf(pose.a, pose.b);
       e.length = Math.max(1, K.distance(pose.a, pose.b));
@@ -156,7 +156,7 @@
   function freedom(project, result, options = {}) {
     if (project.kind !== 'custom') return global.KinmoMechanics ? global.KinmoMechanics.mobility(project,result,options) : { free: null, driven: false, rank: null, variables: null };
     const driven = project.elements.filter((e) => e.drive).length >= 1;
-    const bodies = project.elements.filter((e) => !e.parentId && !e.locked && !e.drive && ['link', 'panel', 'cam', 'motor', 'bearing', 'node'].includes(e.type));
+    const bodies = project.elements.filter((e) => !e.parentId && !e.locked && !e.drive && (['link', 'panel', 'cam', 'motor', 'bearing', 'node'].includes(e.type)||e.type==='slot'&&e.movableGuide));
     const variables = bodies.flatMap((e) => ['x', 'y', ...(['bearing', 'node'].includes(e.type) ? [] : ['angle'])].map((key) => ({ id: e.id, key })));
     for(const rail of project.elements.filter(e=>e.type==='rail'&&!e.primary&&!e.drive&&!e.movingRail&&project.connections.some(j=>[j.a,j.b].some(r=>K.carriageReference(project,e,r)))))variables.push({id:rail.id,key:'carriage'});
     const base = K.copy(result.poses);
@@ -199,7 +199,8 @@
     const columns = variables.map(({ id, key }) => {
       const poses = K.copy(base), e = project.elements.find((v) => v.id === id), pose = poses[id];
       const delta = key === 'angle' ? 0.0001 / K.DEG : 0.01;
-      if (key === 'angle') {
+      if(e.type==='slot'){const origin=base[id].controlOrigin||base[id].a;poses[id]=K.bodyPose({...e,x:origin.x+(key==='x'?delta:0),y:origin.y+(key==='y'?delta:0),angle:base[id].angle+(key==='angle'?delta:0)},result.motion,project);}
+      else if (key === 'angle') {
         pose.angle += delta;
         for (const point of ['b', 'c']) if (pose[point]) pose[point] = K.worldPoint(pose, K.localPoint(base[id], base[id][point]));
       } else if(key==='carriage'){const axis=K.rotate({x:delta,y:0},pose.angle);for(const key of K.carriagePoints)if(pose[key]){pose[key].x+=axis.x;pose[key].y+=axis.y;}if(pose.carriageOutline)pose.carriageOutline=pose.carriageOutline.map(p=>({x:p.x+axis.x,y:p.y+axis.y}));}

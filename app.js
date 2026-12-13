@@ -128,6 +128,7 @@
     mainDimensions: false, grid: true, dimensions: true, ghosts: true, trace: true, labels: true, profileVisible: false, timelineVisible: false, collisions: true, snap: true, angleSnap: false,
     traceRef: initialProject.kind === DD.KIND ? { elementId: 'bearing-1', point: 'a' } : { elementId: initialSelection || '', point: K.defaultTracePoint(initialProject.elements.find((e) => e.id === initialSelection)) },
     traceMode: initialProject.kind === DD.KIND ? 'bearings' : 'single', traceSpace: 'world',
+    handleMode:'body',geometryEditId:null,overlapPicker:null,
     tool: 'select', sidebarTab: 'elements', inspectorTab: 'geometry', inspectorOpen: false, analysis: false,
     mode: initialProject.kind === 'custom' ? 'edit' : 'simulate',
     forceContext: null, forceCurve: [], forceError: '', dynamic: null, dynamicHistory: [], graphMode: 'angle', forceArrows: true,
@@ -484,7 +485,13 @@
     'magic-export-original': () => { if (state.magic) download('povodny-projekt.kinmo', X.serializeNative(state.magic.original.project, { workspace: state.magic.original, motion: state.magic.original.motion }), 'application/json'); },
     'save': () => saveProject(),
     'draw-shape':startShapeDrawing,
+    'edit-geometry':()=>editGeometry(),
+    'finish-geometry':finishGeometry,
+    'mobility':()=>mobilityModal(),
+    'pick-overlap':(el,event)=>chooseOverlap(el.dataset.key,!!event?.shiftKey),
+    'close-overlap':()=>{state.overlapPicker=null;renderOverlapPicker();},
     'mount-guide':mountSelectedGuide,
+    'mount-select':()=>{state.multiSelect=true;$('#modal').close();renderScene();updateToolbar();},
     'unmount-guide':()=>unmountSelectedGuide(),
     'context-add-element':el=>addElement(el.dataset.component),
     'shape-finish':finishShapeDrawing,
@@ -743,7 +750,7 @@
         next.elements.push(guide); editCanvas(next, 'Lineárne vedenie bolo pridané.'); canvasDialog('joint', r, 'prismatic');
       } catch (error) { toast(error.message, true); }
     },
-    'lock-selected': () => { const e = currentElement(); if (e && !e.primary) { pushHistory(); e.locked = !e.locked; if (e.locked) e.drive = false; changed(false); } },
+    'lock-selected': () => { const e=currentElement();if(!e||e.primary)return;try{if(K.isElastic(e)||e.type==='rail'){pushHistory();e.locked=!e.locked;changed(false);}else editCanvas(I.toggleBodyFixed(state.project,e.id,state.result),'Uloženie celého telesa bolo zmenené.');}catch(error){toast(error.message,true);} },
     'drive-selected': () => {
       const e = currentElement();
       if (!e || e.primary) return;

@@ -153,7 +153,7 @@
         const parent = state.result.poses[input.value], local = K.localPoint(parent, origin);
         e.x = local.x; e.y = local.y; e.angle = pose.angle - parent.angle;
         e.parentId = input.value; e.parentPoint = 'a'; e.drive = false;
-      } else { e.parentId = ''; e.x = origin.x; e.y = origin.y; e.angle = pose.angle; }
+      } else { e.parentId = ''; e.x = origin.x; e.y = origin.y; e.angle = pose.angle;if(e.type==='slot'){e.movableGuide=true;e.locked=false;if(e.mass<=0)e.mass=.1;} }
       try { applyProject(next); } catch (error) { toast(error.message, true); renderInspector(); }
     }
     if (input.id === 'trace-selected') {
@@ -201,7 +201,8 @@
       } catch (error) { toast(error.message, true); }
       return;
     }
-    if (state.magic && (!magicWorking() || !['element-name-form', 'joint-form', 'dimension-form', 'geometry-form', 'com-form', 'canvas-edit-form', 'transform-form', 'snap-joint-form', 'part-point-form', 'slot-semicircle-form'].includes(form.id))) { event.preventDefault(); return; }
+    if (state.magic && (!magicWorking() || !['mobility-form','guide-mount-form','element-name-form', 'joint-form', 'dimension-form', 'geometry-form', 'com-form', 'canvas-edit-form', 'transform-form', 'snap-joint-form', 'part-point-form', 'slot-semicircle-form'].includes(form.id))) { event.preventDefault(); return; }
+    if(['mobility-form','guide-mount-form'].includes(form.id)){event.preventDefault();try{const data=new FormData(form);if(form.id==='mobility-form')submitMobility(data);else submitGuideMount(data);}catch(error){toast(error.message,true);}return;}
     if (!['rename-form', 'settings-form', 'trace-form', 'element-name-form', 'joint-form', 'dimension-form', 'geometry-form', 'saved-trace-form', 'com-form', 'fusion-form', 'canvas-edit-form', 'transform-form', 'snap-joint-form', 'workbench-save-form', 'library-insert-form', 'revision-compare-form', 'part-point-form', 'slot-semicircle-form'].includes(form.id)) return;
     event.preventDefault();
     const data = new FormData(form);
@@ -319,6 +320,7 @@
   function onKeyboard(event) {
     if(state.storageLoading)return;
     if(shapeDrawingKey(event))return;
+    if(event.key==='Escape'&&state.overlapPicker){state.overlapPicker=null;renderOverlapPicker();event.preventDefault();return;}
     const snapTarget=event.target?.closest?.('[data-action="snap-target"]');if(snapTarget&&['Enter',' '].includes(event.key)){event.preventDefault();actions['snap-target'](snapTarget);return;}
     const measurementTarget=event.target?.closest?.('[data-action="measurement-seek"]');if(!state.gifExport&&measurementTarget&&['Enter',' '].includes(event.key)){event.preventDefault();actions['measurement-seek'](measurementTarget);return;}
     if(!canSelectText(event.target)&&typeDimension(event))return;

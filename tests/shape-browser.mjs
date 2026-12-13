@@ -77,6 +77,7 @@ export async function checkShapeTools(view, check) {
     return { body: body.id, guide: guide.id };
   });
   await view.locator('#selection-summary [data-action="mount-guide"]').click();
+  await view.locator('#guide-mount-form button:not([type]),#guide-mount-form button[type="submit"]').last().click();
   const before = await view.evaluate(
     ({ body, guide }) => ({
       body: state.result.poses[body],
@@ -220,4 +221,11 @@ export async function checkShapeTouch(view,check){
  const count=await view.evaluate(()=>state.shapeDraft?.points.length);
  await view.locator('#shape-tools [data-action="shape-finish"]').click();
  check('Dotyk nakreslí teleso bez zakrývajúceho panela prvkov',count===3&&await view.evaluate(()=>state.project.elements.length===1&&state.project.elements[0].shapeBody&&!document.querySelector('.sidebar').classList.contains('mobile-open')&&document.documentElement.scrollWidth<=innerWidth));
+ await view.locator('#selection-summary [data-action="mobile-selection"]').click();await view.locator('#modal [data-action="edit-geometry"]').click();
+ check('Mobil sprístupní vrcholy cez Upraviť tvar',await view.locator('#mechanism-canvas [data-outline-control]').count()===3);
+ await view.locator('#selection-summary [data-action="mobile-selection"]').click();await view.locator('#modal [data-action="finish-geometry"]').click();
+ await view.evaluate(()=>{const e=Kinematics.makeElement('slot',100,100);state.project=Kinematics.validateProject({...state.project,elements:[...state.project.elements,e]});changed(false);selectTarget(KinmoInteraction.pathKey(e.id));});
+ await view.locator('#selection-summary [data-action="mobile-selection"]').click();await view.locator('#modal [data-action="mobility"]').click();await view.locator('#mobility-form button:not([type])').click();
+ check('Mobil uvoľní kulisu cez nastavenie pohyblivosti',await view.evaluate(()=>state.project.elements.find(e=>e.type==='slot').movableGuide&&document.documentElement.scrollWidth<=innerWidth));
+
 }

@@ -1532,3 +1532,8 @@ body.space-pan.canvas-dragging #mechanism-canvas { cursor: grabbing; }
 .shape-tools span { flex-basis:100%; color:var(--secondary); }
 .shape-tools button { min-height:40px; }
 @media(max-width:640px){.shape-tools{left:8px;right:8px;bottom:104px;font-size:12px}.shape-tools button{min-height:44px}.shape-tools span{line-height:1.4}}
+.overlap-picker {position:fixed;z-index:60;width:280px;max-height:300px;overflow:auto;background:var(--paper);border:1px solid var(--border);border-radius:12px;padding:12px;box-shadow:0 12px 40px #0f172a22}
+.overlap-picker>div{display:flex;align-items:center;justify-content:space-between}.overlap-picker p{font-size:11px;color:var(--secondary);line-height:1.4}.overlap-picker h4{font-size:10px;color:var(--secondary);margin:12px 0 4px}.overlap-picker>button{display:block;width:100%;text-align:left;padding:9px;border-radius:6px;min-height:36px}.overlap-picker>button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent-ink)}
+.edit-handle .handle-hit {fill:transparent!important;stroke:none!important}
+.control-handle rect {vector-effect:non-scaling-stroke}
+.geometry-editing #workflow-tools,.geometry-editing .scene-heading,.geometry-editing #scene-status{display:none}

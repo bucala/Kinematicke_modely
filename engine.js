@@ -224,7 +224,7 @@
 
   function configuredDriveRange(project) {
     const range=projects.get(project.kind)?.range; if(range)return range(project);
-    const rotary = ['fourbar', 'crank'].includes(project.kind) || (project.kind === 'custom' && project.elements.some((e) => e.drive && ['link', 'panel', 'cam', 'motor'].includes(e.type) && e.driveMode !== 'linear'));
+    const rotary = ['fourbar', 'crank'].includes(project.kind) || (project.kind === 'custom' && project.elements.some((e) => e.drive && (['link', 'panel', 'cam', 'motor'].includes(e.type)||e.type==='slot'&&e.movableGuide) && e.driveMode !== 'linear'));
     return rotary
       ? { min: project.parameters.rotationMin ?? 0, max: project.parameters.rotationMax ?? 360, unit: '°', label: 'Uhol pohonu' }
       : { min: project.parameters.travelMin, max: project.parameters.travelMax, unit: 'mm', label: 'Posuv výsuvu' };
@@ -479,11 +479,13 @@
       const programmed=!options.design&&e.drive?global.KinmoAdvanced?.at(project,e,motion,options.time):null;
       const linear = !options.design && e.drive && e.type !== 'rail' && e.driveMode === 'linear';
       const offset = linear ? along({ x: e.x, y: e.y }, programmed??(motion - range.min) / (range.max - range.min) * e.stroke, e.driveAngle || 0) : e;
-      const angle = e.angle + (!options.design && e.drive && ['link', 'panel', 'cam', 'motor'].includes(e.type) && !linear ? (programmed??motion) : 0);
+      const angle = e.angle + (!options.design && e.drive && (['link', 'panel', 'cam', 'motor'].includes(e.type)||e.type==='slot'&&e.movableGuide) && !linear ? (programmed??motion) : 0);
       let x = offset.x, y = offset.y;
       const seed = !options.design && !e.drive && !e.locked && !e.parentId && options.bodyPositions?.[e.id];
-      if (!options.design && e.drive && !linear && e.drivePivot !== 'a') {
-        const local = e.drivePivot === 'c' ? e.localC || { x: e.bearingOffset, y: 0 } : { x: e.length, y: 0 };
+      if (!options.design && e.drive && !linear && (e.drivePivot !== 'a' || e.type === 'slot')) {
+        const local = e.type === 'slot'
+          ? e.controls[e.drivePivot === 'b' ? e.controls.length - 1 : 0]
+          : e.drivePivot === 'c' ? e.localC || { x: e.bearingOffset, y: 0 } : { x: e.length, y: 0 };
         const before = rotate(local, e.angle), after = rotate(local, angle);
         x += before.x - after.x; y += before.y - after.y;
       }
@@ -543,7 +545,7 @@
       return body;
     };
     const carriage = (body,ref) => body?.element.type==='rail'&&!body.element.drive&&!body.element.movingRail&&ref&&carriageReference(project,body.element,ref);
-    const immobile = (body) => !body || body.element.locked || body.element.drive || ['ground', 'rail', 'slot'].includes(body.element.type);
+    const immobile = (body) => !body || body.element.locked || body.element.drive || (['ground', 'rail'].includes(body.element.type)||body.element.type==='slot'&&!body.element.movableGuide);
     const onGuide = (p, pose, joint) => {
       if (joint.type === 'cam-contact') {
         const reference = joint.a.point === 'curve' ? joint.b : joint.a, roller = project.elements.find((e) => e.id === reference.elementId);
@@ -1007,12 +1009,12 @@
   function sample(project, count = 121, options = {}) {
     count = Number.isFinite(count) ? clamp(Math.round(count), 2, 1001) : 121;
     const range = driveRange(project);
-    const profile = prepareProject(project), free = project.elements.filter((e) => !e.primary && !e.drive && !e.locked && !e.parentId);
+    const profile = prepareProject(project), free = project.elements.filter((e) => !e.primary && !e.drive && !e.locked && !e.parentId && (e.type !== 'slot' || e.movableGuide));
     // Each position starts from its neighbour (continuation): far fewer solver passes, and an undetermined part
     // follows one continuous branch instead of jumping between equally valid solutions.
     const out = [];
     for (let i = 0; i < count; i++) {
-      const previous = out[i - 1], seed = previous && !previous.blocked ? Object.fromEntries(free.filter((e) => previous.poses[e.id]?.a).map((e) => [e.id, { x: previous.poses[e.id].a.x, y: previous.poses[e.id].a.y, angle: previous.poses[e.id].angle }])) : null;
+      const previous = out[i - 1], seed = previous && !previous.blocked ? Object.fromEntries(free.filter((e) => previous.poses[e.id]?.a).map((e) => [e.id, { ...(previous.poses[e.id].controlOrigin || previous.poses[e.id].a), angle: previous.poses[e.id].angle }])) : null;
       out.push(solve(project, lerp(range.min, range.max, i / (count - 1)), { ...options, profile, ...(seed ? { bodyPositions: { ...options.bodyPositions, ...seed } } : {}) }));
     }
     return out;
@@ -1206,6 +1208,7 @@
       if (![1, -1].includes(normalized.curveSide)) throw new Error('Strana oblúka musí byť +1 alebo −1.');
       normalized.curveSemicircle = !!e.curveSemicircle;
       if (normalized.curveSemicircle && (e.type !== 'slot' || normalized.curveKind !== 'arc' || normalized.controls.length !== 2 || Math.abs(distance(normalized.controls[0], normalized.controls[1]) - 2 * normalized.curveRadius) > .000001)) throw new Error('Polkruh musí mať dva konce tetivy so vzdialenosťou 2R.');
+      if(e.type==='slot'&&e.movableGuide)normalized.movableGuide=true;
       normalized.localC = e.localC == null ? null : vector(e.localC);
       normalized.parentId = text(e.parentId, '', 100);
       normalized.parentPoint = ['a', 'b', 'c', 'ct', 'cb'].includes(e.parentPoint) ? e.parentPoint : 'a';
@@ -1225,12 +1228,12 @@
       normalized.inertia = number(e.inertia, 0, 0, 1000000);
       normalized.com = e.com == null ? null : vector(e.com);
       normalized.guideOnly = !!e.guideOnly;
-      if(e.rigidAssemblyId){if(typeof e.rigidAssemblyId!=='string'||!/^[a-zA-Z0-9._-]{1,100}$/.test(e.rigidAssemblyId))throw new Error('Neplatná pevná zostava.');normalized.rigidAssemblyId=e.rigidAssemblyId;normalized.rigidAssemblyName=text(e.rigidAssemblyName,'Pevná zostava',60);if(e.rigidOriginal)normalized.rigidOriginal={locked:!!e.rigidOriginal.locked,drive:!!e.rigidOriginal.drive};}
+      if(e.rigidAssemblyId){if(typeof e.rigidAssemblyId!=='string'||!/^[a-zA-Z0-9._-]{1,100}$/.test(e.rigidAssemblyId))throw new Error('Neplatná pevná zostava.');normalized.rigidAssemblyId=e.rigidAssemblyId;normalized.rigidAssemblyName=text(e.rigidAssemblyName,'Pevná zostava',60);if(e.rigidOriginal)normalized.rigidOriginal={locked:!!e.rigidOriginal.locked,drive:!!e.rigidOriginal.drive,...(e.rigidOriginal.movableGuide?{movableGuide:true}:{})};}
       normalized.group = text(e.group,'',60); normalized.plane = number(e.plane,0,-20,20); normalized.guideFriction=number(e.guideFriction,0,0,10000);
       if (e.outline != null && (!Array.isArray(e.outline) || (e.outline.length && e.outline.length < 3) || e.outline.length > 64)) throw new Error('Obrys telesa musí mať 3 až 64 vrcholov.');
       normalized.outline = (e.outline || []).map(vector);
       if(e.shapeBody){if(e.type!=='panel')throw new Error('Tvarové teleso musí byť tuhý panel.');validateOutline(normalized.outline);normalized.shapeBody=true;}
-      if(e.rigidRootOriginal)normalized.rigidRootOriginal={locked:!!e.rigidRootOriginal.locked};
+      if(e.rigidRootOriginal)normalized.rigidRootOriginal={locked:!!e.rigidRootOriginal.locked,...(e.rigidRootOriginal.movableGuide?{movableGuide:true}:{})};
       for (const key of ['restLength', 'minLength', 'maxLength', 'diameter', 'rodDiameter', 'wireDiameter']) normalized[key] = number(e[key], base[key], key === 'wireDiameter' ? 0.01 : 0.1, 5000);
       for (const key of ['force', 'stiffness', 'preload', 'damping']) normalized[key] = number(e[key], base[key], 0, 1000000);
       normalized.actuatorMode = e.actuatorMode === 'damper' ? 'damper' : 'gas'; normalized.tipMass = number(e.tipMass, .1, .001, 1000);
