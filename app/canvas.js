@@ -12,7 +12,7 @@
       if (state.tool === 'connect' && state.pendingJoint?.elementId === e.id) continue;
       const pose = state.result.poses[e.id];
       if (state.mode === 'edit' && state.tool === 'select' && e.id === state.selected && pose && showGeometryHandles(e)) {
-        if (e.type === 'slot' && (!e.primary || state.project.kind === 'drawer' && ['bezier', 'spline'].includes(state.project.parameters.curveKind))) {
+        if (e.type === 'slot' && !e.straightGuide && (!e.primary || state.project.kind === 'drawer' && ['bezier', 'spline'].includes(state.project.parameters.curveKind))) {
           const points = I.controlPoints(state.project, e), stride = Math.ceil(points.length / 64);
           points.forEach((point, i) => {
             if (i % stride && i !== points.length - 1 || !e.primary && e.curveKind === 'arc' && i !== 0 && i !== points.length - 1) return;
@@ -28,7 +28,16 @@
       }
       if (pose && !['node', 'bearing'].includes(e.type)) {
         const polygon = pose.outline?.length ? pose.outline : e.type === 'panel' ? panelPoints(pose, e.primary ? state.project.parameters.panelThickness : e.width) : null;
-        candidates.push({ type: 'body', key: e.type === 'slot' ? I.pathKey(e.id) : I.elementKey(e.id), path: (pose.path?.length ? pose.path : e.type === 'motor' && e.motorOutput === 'shaft' ? [pose.a, pose.a] : [pose.a, pose.b]).filter(Boolean).map(screen), polygon: polygon?.map(screen), radius: Math.max(7, (e.type === 'rail' ? e.slotWidth : e.type === 'slot' ? e.slotWidth + 20 : e.width + 3) * Math.hypot(matrix.a, matrix.b) / 2), priority: drawRank.get(e.id) });
+        const path = e.shapeBody ? [] : pose.path?.length ? pose.path : e.type === 'motor' && e.motorOutput === 'shaft' ? [pose.a, pose.a] : [pose.a, pose.b];
+        const scale = Math.hypot(matrix.a, matrix.b);
+        const slotWidth = e.primary && state.project.kind === 'drawer' ? state.project.parameters.slotWidth : e.slotWidth;
+        const width = e.type === 'rail' ? e.slotWidth : e.type === 'slot' ? slotWidth + 20 : e.width + 3;
+        candidates.push({
+          type: 'body', key: e.type === 'slot' ? I.pathKey(e.id) : I.elementKey(e.id),
+          path: path.filter(Boolean).map(screen), polygon: polygon?.map(screen),
+          strokeRadius: e.type === 'slot' ? slotWidth * scale / 2 : 0,
+          radius: Math.max(7, width * scale / 2), priority: drawRank.get(e.id),
+        });
       }
     }
     for (const joint of state.project.connections.filter(j=>!j.rigidAssemblyId)) {
@@ -366,13 +375,14 @@
   }
 
   function addElement(type, position) {
-    if (!K.TYPES.includes(type)) return;
+    if (type !== 'straight-slot' && !K.TYPES.includes(type)) return;
     if (state.magic) {
       if (state.magic.step !== 4) { toast('Členy vkladajte v kroku Členy a väzby.', true); return; }
       if (!position) { selectMagicTool('place', type); return; }
       try {
         const placement = placementAt(type, position); let next = M.placeElement(state.project, type, placement.element); const e = next.elements.at(-1);
         if (type === 'motor') next = I.separateMotor(next, e.id);
+        if (e.type === 'slot' && next.elements.some(v => Number.isFinite(v.z))) next = I.restack(next, e.id, 'front');
         if (placement.preview) {
           placement.preview.source.elementId = e.id;
           if (placement.preview.source.ref) placement.preview.source.ref.elementId = e.id;
@@ -392,10 +402,11 @@
     const point = position || { x: 130 + offset, y: state.project.kind === 'drawer' ? -20 : -80 };
     const placement = placementAt(type, point), e = placement.element;
     if (e.drive && (state.project.kind !== 'custom' || state.project.elements.some((v) => v.drive))) e.drive = false;
-    const count = state.project.elements.filter((v) => v.type === type).length + 1;
+    const count = state.project.elements.filter(v => v.type === e.type && !!v.straightGuide === !!e.straightGuide).length + 1;
     e.name = `${typeNames[type]} ${count}`;
     let next = K.validateProject({ ...K.copy(state.project), elements: [...state.project.elements, e] });
     if (type === 'motor') next = I.separateMotor(next, e.id);
+    if (e.type === 'slot' && next.elements.some(v => Number.isFinite(v.z))) next = I.restack(next, e.id, 'front');
     pushHistory(); state.project = next; state.snapPreview = null;
     state.selectedElementIds = [e.type === 'node' ? I.nodeKey({ elementId: e.id, point: 'a' }) : I.elementKey(e.id)]; state.analysis = false; state.mode = 'edit'; state.playing = false;
     state.traceRef = { elementId: e.id, point: K.defaultTracePoint(e) };
@@ -718,8 +729,8 @@
       } else if (!e.primary && !e.locked) {
         const body = I.root(state.project, e), shown = state.result.poses[body.id];
         const guideAssembly = body.rigidAssemblyId && state.project.elements.some(part => part.type === 'slot' && part.rigidAssemblyId === body.rigidAssemblyId);
-        if (!state.dynamic && !body.locked && !body.drive && (body.movableGuide || guideAssembly)) {
-          state.drag = { kind: 'free-guide', id: body.id, pointerId: event.pointerId, start: point, origin: shown.controlOrigin || shown.a, angle: shown.angle, before: K.copy(state.guidePositions || {}) };
+        if (!state.dynamic && !body.locked && !body.drive && (body.shapeBody || body.movableGuide || guideAssembly)) {
+          state.drag = { kind: 'free-guide', id: body.id, pointerId: event.pointerId, start: point, origin: shown.controlOrigin || shown.a, angle: shown.angle, startPose: shown, pivot: I.supportPivot(state.project, body, state.result), before: K.copy(state.guidePositions || {}) };
         } else {
           state.drag = { kind: 'inverse', id: e.id, key: nodeTarget?.dataset.point, fraction: K.nearestOnSegment(point, pose.a, pose.b).t, pointerId: event.pointerId, startPose: K.copy(pose) };
         }
@@ -786,8 +797,17 @@
       const result = K.solve(state.project, state.motion, { maxPasses: DRAG_PASSES, profile: state.profile, collisions: state.collisions, bodyPositions: { ...P.bodyPositions(state.dynamic), ...positions }, elasticPositions: P.elasticPositions(state.dynamic) });
       if (!result.blocked) { state.guidePositions = positions; state.result = result; renderScene(); updateMotion(); }
     } else if (drag.kind === 'free-guide') {
+      if (!drag.moved && K.distance(drag.start, point) * canvasScale() < 4) return;
+      drag.moved = true;
       const previous = state.guidePositions;
-      state.guidePositions = { ...previous, [drag.id]: { x: drag.origin.x + point.x - drag.start.x, y: drag.origin.y + point.y - drag.start.y, angle: drag.angle } };
+      let position = { x: drag.origin.x + point.x - drag.start.x, y: drag.origin.y + point.y - drag.start.y };
+      let angle = drag.angle;
+      if (drag.pivot) {
+        const turn = K.angleOf(drag.pivot, point) - K.angleOf(drag.pivot, drag.start);
+        position = K.worldPoint({ a: drag.pivot, angle: turn }, { x: drag.origin.x - drag.pivot.x, y: drag.origin.y - drag.pivot.y });
+        angle += turn;
+      }
+      state.guidePositions = { ...previous, [drag.id]: { ...position, angle } };
       const result = solveCurrent();
       if (result.blocked) state.guidePositions = previous;
       else { state.result = result; renderScene(); updateMotion(); }
@@ -1026,6 +1046,12 @@
     if (drag?.kind === 'inverse' && drag.simulationMoved && !event.cancelled && event.type !== 'pointercancel') {
       const pose = state.result.poses[drag.id], name = state.project.elements.find((e) => e.id === drag.id)?.name;
       if (pose && drag.startPose && ['a', 'b'].every((key) => !pose[key] || K.distance(pose[key], drag.startPose[key]) < 0.01)) toast(`„${name}“ sa s pohonom nepohybuje, preto ho ťahanie neposunie. Pripojte ho k poháňanému mechanizmu alebo ho presuňte v Úprave geometrie.`, true);
+    }
+    if (drag?.kind === 'free-guide' && drag.moved && !event.cancelled && event.type !== 'pointercancel') {
+      const pose = state.result.poses[drag.id];
+      if (['a', 'b'].every(key => K.distance(pose[key], drag.startPose[key]) < K.TOLERANCE)) {
+        toast('Pohyb telesa obmedzujú jeho väzby. Skontrolujte uloženie.', true);
+      }
     }
     if (drag?.kind === 'marquee') { if ($('#mechanism-canvas').hasPointerCapture(event.pointerId)) $('#mechanism-canvas').releasePointerCapture(event.pointerId); finishMarquee(drag, event); return; }
     if ($('#mechanism-canvas').hasPointerCapture(event.pointerId)) $('#mechanism-canvas').releasePointerCapture(event.pointerId);

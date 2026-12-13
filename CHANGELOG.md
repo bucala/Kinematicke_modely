@@ -1,6 +1,12 @@
 # História zmien
 
-## 2.9.0 · pripravené v PR: tvarové telesá a pevné dráhy
+## 2.9.1 · priama kulisa a ručné otáčanie na čape
+
+- Krajné polohy tvarového telesa zobrazujú skutočný obrys a vynechajú zhodnú polohu. Odstránená čiara medzi bodmi A a B pripomínala drážku.
+- Samostatná a pripojená kulisa je štandardne nad telesom a dá sa vybrať kliknutím v šírke drážky. Voľná zostava sa dá v Simulácii ručne otočiť na pevnom otočnom čape.
+- Priama kulisa pridáva nastaviteľné priame úseky s dotyčnicovým prechodom, uhlom a rádiusom. Rozmery sa ukladajú v `.kinmo`.
+
+## 2.9.0 · tvarové telesá a pevné dráhy
 
 - Nová položka Tvarové teleso: bodové kreslenie uzavretého obrysu s náhľadom, krokom 45°, dokončením cez Enter/prvý bod, lokálnym vrátením bodu a zrušením bez zásahu do projektu. Validácia 3–64 vrcholov, editácia obrysu a vloženie vrcholu cez pravé tlačidlo; natívny/CAD prenos využíva existujúce tuhé panely.
 - Sprievodca pripojením dráhy k telesu: zachovanie polohy alebo A kulisy na A/B/C telesa, lokálny posun X/Y a relatívny uhol, bez prevzatia pôvodného stojana. Opravený výber nosiča pri zoskupení voľného telesa s kulisou; voliteľné uvoľnenie zámkov a ich obnova po rozpojení. Vonkajšie väzby zostávajú aktívne.

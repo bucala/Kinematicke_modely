@@ -15,7 +15,14 @@ Slovenské webové štúdio na tvorbu, analýzu a simuláciu rovinných mechaniz
 
 > Kinematika a odhadová dynamika jedného pohonu, nie pevnostný výpočet ani výrobný výkres. Pred použitím návrhu si prečítajte [hranice simulácie](#limits).
 
-## 2.9.0 · pripravené v PR: tvarové telesá a kontextové ovládanie
+## 2.9.1 · priama kulisa a ručné otáčanie na čape
+
+- **Tvarové teleso** obsahuje iba obrys a montážne body. Náhľad krajných polôh kreslí obrys, keď teleso mení polohu.
+- Pridajte **Zakrivenú kulisu** alebo **Priamu kulisu**. Vyberte ju spolu s telesom cez Shift+klik a zvoľte **Pripojiť dráhu k telesu**. Pripojená dráha sa zobrazí nad telesom a dá sa samostatne vybrať.
+- Pre ručné otáčanie pridajte **Čap / ložisko**, nastavte mu **Pohyblivosť → Pevné k zemi** a cez **J** spojte bod telesa s čapom. Zostavu ponechajte voľnú a zachovajte otočnú väzbu. V **Simulácii** potiahnite teleso alebo kulisu. Celá zostava sa otočí okolo čapu.
+- **Priama kulisa → Upraviť tvar** nastaví dĺžky po priesečník priamok, uhol odklonu, rádius prechodu a šírku. Druhá dĺžka 0 vytvorí jediný úsek. Rádius 0 ponechá ostrý roh. Súbor `.kinmo` uloží rozmery aj dráhu, CAD export prenáša dráhu ako polylíniu.
+
+## 2.9.0 · tvarové telesá a kontextové ovládanie
 
 ![Tvarové teleso s pevne pripojenou dráhou v skutočnej aplikácii](docs/shape-body.png)
 
@@ -37,7 +44,7 @@ Slovenské webové štúdio na tvorbu, analýzu a simuláciu rovinných mechaniz
 | Ctrl + koliesko / Shift + koliesko | Zoom / vodorovný posun |
 | Pravé ťahanie / Space + ľavé ťahanie | Posun plátna |
 
-Tvarové teleso používa existujúcu mechaniku tuhého panela s príznakom `shapeBody` a lokálnym obrysom, takže zostáva kompatibilné s natívnym formátom KINMO 2, montážami, pohonmi a CAD exportom. Neuzavretý návrh sa neukladá ako hotová geometria. Tvar s dierami a samopriečniky nie sú podporované. Pohyblivá samostatná kulisa používa nový príznak `movableGuide`; vyžaduje verziu 2.9.0 alebo novšiu. Staršie projekty zachovávajú pôvodné pevné vedenia, kým ich výslovne neuvoľníte. Vydanie 2.9.0 sa týmto PR ešte nenasadzuje do produkcie.
+Tvarové teleso používa existujúcu mechaniku tuhého panela s príznakom `shapeBody` a lokálnym obrysom, takže zostáva kompatibilné s natívnym formátom KINMO 2, montážami, pohonmi a CAD exportom. Neuzavretý návrh sa neukladá ako hotová geometria. Tvar s dierami a samopriečniky nie sú podporované. Pohyblivá samostatná kulisa používa nový príznak `movableGuide`; vyžaduje verziu 2.9.0 alebo novšiu. Staršie projekty zachovávajú pôvodné pevné vedenia, kým ich výslovne neuvoľníte.
 
 ## 2.8.0: mechanická kontrola, uloženie a začiatok práce
 

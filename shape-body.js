@@ -120,7 +120,7 @@
       Object.assign(guide, { x: anchor.x + shift.x - offset.x, y: anchor.y + shift.y - offset.y, angle });
       shown = { ...result, poses: { ...result.poses, [guideId]: K.bodyPose(guide, result.motion, next) } };
     }
-    return global.KinmoInteraction.bindRigid(
+    const mounted = global.KinmoInteraction.bindRigid(
       K.validateProject(next),
       [
         global.KinmoInteraction.elementKey(bodyId),
@@ -130,6 +130,7 @@
       shown,
       {free:true},
     );
+    return global.KinmoInteraction.restack(mounted, guideId, "front");
   }
   function unmountGuide(project, id, result) {
     const next = K.copy(project),

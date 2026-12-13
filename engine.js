@@ -118,7 +118,27 @@
     return !!e && !['bearing', 'node'].includes(e.type);
   };
 
+  const straightGuideDefaults = Object.freeze({ first: 110, second: 75, turn: -60, radius: 25 });
+
+  function straightGuidePoints({ first, second, turn, radius }) {
+    const start = { x: 0, y: 0 }, corner = { x: first, y: 0 };
+    const end = along(corner, second, turn);
+    if (!turn || !second) return [start, end];
+    const setback = radius * Math.tan(Math.abs(turn) * DEG / 2);
+    if (setback >= Math.min(first, second) - EPS) throw new Error('Zmenšite rádius alebo predĺžte úseky kulisy.');
+    if (!radius) return [start, corner, end];
+    const entry = { x: first - setback, y: 0 }, exit = along(corner, setback, turn);
+    // Chord error at most 0.02 mm, with a bound on the number of segments.
+    const step = 2 * Math.acos(Math.max(-1, 1 - .02 / radius));
+    const count = Math.max(2, Math.ceil(Math.abs(turn) * DEG / step));
+    const arc = arcPoints(entry, exit, radius, count, Math.sign(turn)).points;
+    return [start, entry, ...arc.slice(1, -1), exit, end];
+  }
+
   function makeElement(type, x = 150, y = 30) {
+    if (type === 'straight-slot') {
+      return { ...makeElement('slot', x, y), name: 'Priama kulisa', curveKind: 'polyline', straightGuide: { ...straightGuideDefaults }, controls: straightGuidePoints(straightGuideDefaults) };
+    }
     const names = {
       motor: 'Elektromotor', ground: 'Pevný rám', rail: 'Lineárne vedenie', link: 'Tiahlo', slot: 'Zakrivená kulisa', cam: 'Rotačná vačka', bearing: 'Ložisko', node: 'Uzol', panel: 'Sklápacie čelo',
       'spring-compression': 'Tlačná pružina', 'spring-extension': 'Ťažná pružina', 'piston-push': 'Tlačný piest', 'piston-pull': 'Ťažný piest',
@@ -1208,6 +1228,19 @@
       if (![1, -1].includes(normalized.curveSide)) throw new Error('Strana oblúka musí byť +1 alebo −1.');
       normalized.curveSemicircle = !!e.curveSemicircle;
       if (normalized.curveSemicircle && (e.type !== 'slot' || normalized.curveKind !== 'arc' || normalized.controls.length !== 2 || Math.abs(distance(normalized.controls[0], normalized.controls[1]) - 2 * normalized.curveRadius) > .000001)) throw new Error('Polkruh musí mať dva konce tetivy so vzdialenosťou 2R.');
+      if (e.type === 'slot' && !normalized.primary && e.straightGuide) {
+        const guide = e.straightGuide;
+        normalized.straightGuide = {
+          first: number(guide.first, straightGuideDefaults.first, .1, 5000),
+          second: number(guide.second, straightGuideDefaults.second, 0, 5000),
+          turn: number(guide.turn, straightGuideDefaults.turn, -175, 175),
+          radius: number(guide.radius, straightGuideDefaults.radius, 0, 5000),
+        };
+        normalized.curveKind = 'polyline';
+        normalized.curveSemicircle = false;
+        normalized.controls = controls(straightGuidePoints(normalized.straightGuide), 'polyline');
+        normalized.length = number(Math.max(.1, distance(normalized.controls[0], normalized.controls.at(-1))), base.length, .1, 5000);
+      }
       if(e.type==='slot'&&e.movableGuide)normalized.movableGuide=true;
       normalized.localC = e.localC == null ? null : vector(e.localC);
       normalized.parentId = text(e.parentId, '', 100);

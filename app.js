@@ -82,6 +82,7 @@
     rail: '<path d="M3 8h18M3 16h18"/><rect x="8" y="5" width="8" height="14" rx="2"/><path d="m3 12 2-2m14 4 2-2"/>',
     arm: '<path d="m5 17 14-10" stroke-width="6"/><circle cx="5" cy="17" r="3" fill="var(--icon-bg, #fff)"/><circle cx="19" cy="7" r="3" fill="var(--icon-bg, #fff)"/>',
     slot: '<path d="M3 18h5c8 0 3-13 13-13" stroke-width="7"/><path d="M3 18h5c8 0 3-13 13-13" stroke="var(--icon-bg, #fff)" stroke-width="2"/>',
+    'straight-slot': '<path d="M3 16h9a4 4 0 0 0 3-1.4L21 8" stroke-width="6"/><path d="M3 16h9a4 4 0 0 0 3-1.4L21 8" stroke="var(--icon-bg, #fff)" stroke-width="2"/>',
     cam: '<path d="M16 3c6 3 7 11 2 16-4 4-12 2-14-4-2-5 3-9 7-9 2 0 2-4 5-3Z"/><circle cx="11" cy="13" r="2"/>',
     motor: '<rect x="8" y="2" width="8" height="4" rx="1"/><circle cx="12" cy="13" r="7"/><circle cx="12" cy="13" r="3"/><path d="M4 10H2m2 3H2m2 3H2m18-6h2m-2 3h2m-2 3h2M7 18l-2 4h5l1-2m6-2 2 4h-5l-1-2m-2-9 2-2-1 3h2l-3 3 1-3h-1"/>',
     bearing: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 4v3m0 10v3M4 12h3m10 0h3"/>',
@@ -102,10 +103,11 @@
   const icon = (name, size = 18) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.mechanism}</svg>`;
   const ib = (name, action, title, active = false, extra = '') => `<button class="icon-button${active ? ' is-active' : ''}" data-action="${action}" title="${escape(title)}" aria-label="${escape(title)}" ${extra}>${icon(name)}</button>`;
   const typeNames = { shape:'Tvarové teleso', motor:'Elektromotor',
-    ground: 'Pevný rám', rail: 'Lineárne vedenie', link: 'Tiahlo / rameno', slot: 'Zakrivená kulisa', cam: 'Rotačná vačka', bearing: 'Čap / ložisko', node: 'Voľný uzol', panel: 'Sklápacie čelo',
+    ground: 'Pevný rám', rail: 'Lineárne vedenie', link: 'Tiahlo / rameno', slot: 'Zakrivená kulisa', 'straight-slot': 'Priama kulisa', cam: 'Rotačná vačka', bearing: 'Čap / ložisko', node: 'Voľný uzol', panel: 'Sklápacie čelo',
     'spring-compression': 'Tlačná pružina', 'spring-extension': 'Ťažná pružina', 'piston-push': 'Tlačný piest', 'piston-pull': 'Ťažný piest',
   };
-  const typeIcons = { shape:'shape', motor:'motor', ground: 'ground', rail: 'rail', link: 'arm', slot: 'slot', cam: 'cam', bearing: 'bearing', node: 'target', panel: 'panel', 'spring-compression': 'spring', 'spring-extension': 'spring', 'piston-push': 'piston', 'piston-pull': 'piston' };
+  const typeIcons = { shape:'shape', motor:'motor', ground: 'ground', rail: 'rail', link: 'arm', slot: 'slot', 'straight-slot': 'straight-slot', cam: 'cam', bearing: 'bearing', node: 'target', panel: 'panel', 'spring-compression': 'spring', 'spring-extension': 'spring', 'piston-push': 'piston', 'piston-pull': 'piston' };
+  const paletteTypes = K.TYPES.flatMap(type => type === 'slot' ? [type, 'straight-slot'] : [type]);
   const typeCodes = { ground: 'G', rail: 'P', link: 'L', slot: 'C', cam: 'V', bearing: 'B', node: 'N', panel: 'F', 'spring-compression': 'S−', 'spring-extension': 'S+', 'piston-push': 'P+', 'piston-pull': 'P−' };
   let loaded = null, preferences = X.preferences();
   try {

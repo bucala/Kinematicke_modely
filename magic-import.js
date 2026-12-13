@@ -181,9 +181,9 @@
   const validateOutline = K.validateOutline;
   function placeElement(project, type, at) {
     const p = K.copy(K.validateProject(project));
-    if (p.kind !== 'custom' || !K.TYPES.includes(type) || !point(at) || Math.abs(at.x) > 5000 || Math.abs(at.y) > 5000) throw new Error('Vyberte prvok a bod vloženia v rozsahu ±5000 mm.');
+    if (p.kind !== 'custom' || !(type === 'straight-slot' || K.TYPES.includes(type)) || !point(at) || Math.abs(at.x) > 5000 || Math.abs(at.y) > 5000) throw new Error('Vyberte prvok a bod vloženia v rozsahu ±5000 mm.');
     const e = K.makeElement(type, at.x, at.y);
-    e.name = `${e.name} ${p.elements.filter((v) => v.type === type).length + 1}`;
+    e.name = `${e.name} ${p.elements.filter(v => v.type === e.type && !!v.straightGuide === !!e.straightGuide).length + 1}`;
     if (e.drive && p.elements.some((v) => v.drive)) e.drive = false;
     if (e.drive) { p.parameters.travelMin = 0; p.parameters.travelMax = e.stroke; }
     p.elements.push(e);

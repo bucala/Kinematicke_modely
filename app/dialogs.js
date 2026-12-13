@@ -126,6 +126,19 @@
   function geometryModal(outline = false) {
     const e = currentElement();
     if (!e || e.primary) return;
+    if (!outline && e.straightGuide) {
+      const { first, second, turn, radius } = e.straightGuide;
+      modal('Rozmery priamej kulisy', `<form id="straight-guide-form" data-element="${escape(e.id)}">
+        ${quantityInput('first', 'Dĺžka prvého úseku', first, 'mm', .1, 5000)}
+        ${quantityInput('second', 'Dĺžka druhého úseku', second, 'mm', 0, 5000)}
+        ${quantityInput('turn', 'Uhol odklonu druhého úseku', turn, '°', -175, 175)}
+        ${quantityInput('radius', 'Rádius prechodu', radius, 'mm', 0, 5000)}
+        ${quantityInput('slotWidth', 'Šírka drážky', e.slotWidth, 'mm', .1, 5000)}
+        <p>Dĺžky sa merajú po priesečník priamok. Druhá dĺžka 0 vytvorí jediný úsek. Rádius 0 ponechá ostrý roh.</p>
+        <div class="modal-actions"><button type="button" class="button button-secondary" data-action="close-modal">Zrušiť</button><button class="button button-dark" type="submit">Použiť rozmery</button></div>
+      </form>`);
+      return;
+    }
     const points = outline ? e.outline || [] : e.controls;
     modal(outline ? 'Upraviť obrys telesa' : 'Upraviť body vodiacej dráhy', `<form id="geometry-form" data-outline="${outline}">
       <p class="modal-description">Lokálne súradnice v mm, jeden vrchol na riadok vo formáte <code>X;Y</code>. Pridaním alebo odstránením riadka meníte počet bodov. ${outline ? e.shapeBody?'Tvarové teleso vyžaduje uzavretý obrys. Úprava obrysu nemení montážne body A, B a C.':'Prázdny zoznam obnoví štandardný tvar. Obrys sa používa na kreslenie a CAD, nie na presnú plošnú kolíziu.' : 'Lomená čiara zachová všetky zadané body. Výsledná trajektória je odvodená z väzieb, nie ručne upravená dráha pohybu.'}</p>

@@ -46,3 +46,30 @@ test('Releasing any member operates on the complete rigid group and keeps its in
 test('Handle layout stays inside the viewport and away from already placed grips',()=>{const view={x:0,y:0,width:300,height:180},occupied=[{x:284,y:164}],p=W.clearHandle({x:290,y:170},{x:1,y:1},occupied,1,30,view);assert(p.x>=16&&p.x<=284&&p.y>=16&&p.y<=164);assert(K.distance(p,occupied[0])>=20);});
 
 test('Full release removes implicit guided bearings while preserving unrelated guides',()=>{const a=K.makeElement('slot',0,0),b=K.makeElement('slot',200,0),pin={...K.makeElement('bearing',40,0),slotId:a.id},other={...K.makeElement('bearing',240,0),slotId:b.id},p=custom(a,b,pin,other),free=I.setBodyMobility(p,a.id,true,E.design(p,0),true);assert.equal(free.elements.find(e=>e.id===pin.id).slotId,'');assert.equal(free.elements.find(e=>e.id===other.id).slotId,b.id);assert.equal(p.elements.find(e=>e.id===pin.id).slotId,a.id);});
+
+
+test('Straight slot has tangent straight segments and a circular transition on either side', () => {
+  for (const turn of [-90, 90]) {
+    const slot = K.makeElement('straight-slot', 0, 0), sign = -Math.sign(turn);
+    Object.assign(slot.straightGuide, { first: 100, second: 80, turn, radius: 20 });
+    const project = custom(slot), loaded = X.parseNative(X.serializeNative(project)).project;
+    const path = K.solve(loaded, 0).poses[slot.id].path;
+    assert.deepEqual(loaded.elements[0].straightGuide, slot.straightGuide);
+    near(path[0], { x: 0, y: 0 });
+    near(path[1], { x: 80, y: 0 });
+    near(path.at(-2), { x: 100, y: sign * 20 });
+    near(path.at(-1), { x: 100, y: sign * 80 });
+    assert(path.slice(1, -1).every(p => Math.abs(K.distance(p, { x: 80, y: sign * 20 }) - 20) < 1e-6));
+    const copy = E.editableCopy(project, 0), copiedPath = K.solve(copy, 0).poses[slot.id].path;
+    assert.deepEqual(copy.elements[0].straightGuide, slot.straightGuide);
+    path.forEach((point, index) => near(point, copiedPath[index]));
+  }
+});
+
+test('Straight slot rejects a fillet longer than either side and supports a single straight segment', () => {
+  const slot = K.makeElement('straight-slot', 0, 0);
+  Object.assign(slot.straightGuide, { first: 100, second: 30, turn: 90, radius: 35 });
+  assert.throws(() => custom(slot), /rádius/);
+  slot.straightGuide.second = 0;
+  assert.deepEqual(custom(slot).elements[0].controls, [{ x: 0, y: 0 }, { x: 100, y: 0 }]);
+});

@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { root } from './manifest.mjs';
 import { checkShapeTools, checkShapeTouch } from '../tests/shape-browser.mjs';
-import { checkSelectionTools } from '../tests/selection-browser.mjs';
+import { checkSelectionTools, checkGuideHinge } from '../tests/selection-browser.mjs';
 
 // Runs tests/browser.html and a boot smoke test of the application in headless Chromium.
 // Playwright is not a project dependency: npm i --no-save playwright && npx playwright install chromium
@@ -54,6 +54,12 @@ try {
   const shapeTouch=await page(`${origin}/`,{width:390,height:844},{isMobile:true,hasTouch:true});await shapeTouch.view.waitForSelector('#workspace');await checkShapeTouch(shapeTouch.view,check);check('Dotykové kreslenie bez chýb stránky',!shapeTouch.errors.length,shapeTouch.errors.join(' | '));await shapeTouch.view.close();
 
   const selection=await page(`${origin}/`);await selection.view.waitForSelector('#workspace');await checkSelectionTools(selection.view,check);check('Výber a pohyblivosť bez chýb stránky',!selection.errors.length,selection.errors.join(' | '));await selection.view.close();
+
+  const hinge = await page(`${origin}/`);
+  await hinge.view.waitForSelector('#workspace');
+  await checkGuideHinge(hinge.view, check);
+  check('Pevný čap a priama kulisa bez chýb stránky', !hinge.errors.length, hinge.errors.join(' | '));
+  await hinge.view.close();
 
   // Real raster upload and pointer events: calibration must use image pixels after viewport gestures.
   for (const [label, viewport, raster, touch] of [
