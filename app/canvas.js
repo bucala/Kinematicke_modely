@@ -202,10 +202,13 @@
     } else if (kind === 'joint' && jointType === 'point-path' && e.type === 'bearing' && !jointId) {
       kind = 'pin-slot';
       title = 'Čap v kulise';
-      const current = state.project.connections.filter(j => [j.a, j.b].some(v => sameReference(v, r))).flatMap(j => [j.a, j.b]);
-      const selected = state.project.elements.find(v => v.type === 'slot' && current.some(ref => ref.elementId === v.id && ref.point === 'curve'))
-        || state.project.elements.find(v => v.type === 'slot' && (v.id === e.slotId || current.some(ref => ref.elementId === v.id)));
-      fields = `<label class="property-field"><span>Kulisa</span><select class="property-select" name="other" required>${canvasOtherOptions(r, 'point-path', selected && { elementId: selected.id, point: 'curve' })}</select></label><p class="section-description">Čap v kulise umožňuje posuv po dráhe aj vzájomné otáčanie.</p>`;
+      const joints = state.project.connections.filter(j => [j.a, j.b].some(v => sameReference(v, r)));
+      const isSlot = ref => state.project.elements.some(v => v.id === ref.elementId && v.type === 'slot');
+      const pathJoints = joints.filter(j => !j.builtin && !j.rigidAssemblyId && j.type === 'point-path' && [j.a, j.b].some(isSlot));
+      const path = pathJoints[0] && [pathJoints[0].a, pathJoints[0].b].find(isSlot);
+      const oldEndpoint = joints.flatMap(j => [j.a, j.b]).find(isSlot);
+      const selected = path?.elementId || e.slotId || oldEndpoint?.elementId;
+      fields = `<input type="hidden" name="jointId" value="${escape(pathJoints.length === 1 ? pathJoints[0].id : '')}"/><label class="property-field"><span>Kulisa</span><select class="property-select" name="other" required>${canvasOtherOptions(r, 'point-path', selected && { elementId: selected, point: 'curve' })}</select></label><p class="section-description">Čap v kulise umožňuje posuv po dráhe aj vzájomné otáčanie.</p>`;
     } else if (kind === 'joint') {
       title = 'Typ kinematickej väzby';
       const existing = state.project.connections.filter((j) => !j.builtin && (sameReference(j.a, r) || sameReference(j.b, r)));
@@ -361,7 +364,12 @@
       if (data.has('enabled')) state.motion = state.direction < 0 ? K.driveRange(next).max : K.driveRange(next).min;
     }
     if (kind === 'limits') next = data.get('scope') === 'drive' ? I.setLimits(p, n('min'), n('max')) : I.setJointLimits(p, String(data.get('scope')), n('min'), n('max'));
-    if (kind === 'pin-slot') next = I.setPinSlot(p, r, parseReference(String(data.get('other')))?.elementId);
+    if (kind === 'pin-slot') {
+      const project = K.copy(p);
+      const pin = project.elements.find(e => e.id === r.elementId);
+      if (pin) pin.slotId = '';
+      next = I.setPinSlot(project, r, parseReference(String(data.get('other')))?.elementId, String(data.get('jointId') || ''));
+    }
     if (kind === 'joint') {
       const type = String(data.get('type')), id = String(data.get('jointId')), other = parseReference(String(data.get('other')));
       const element = p.elements.find(e => e.id === r.elementId);

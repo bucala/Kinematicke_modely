@@ -239,4 +239,19 @@ export async function checkPinSlot(view, check) {
   check('Skutočná kolízia zastaví posuv, zachová platnú polohu a pomenuje oba diely', !stopped.blocked
     && stopped.error < .001 && stopped.body.x < start.body.x-5 && stopped.body.x > start.body.x-20
     && /Kryt.*Pevná prekážka/.test(await view.locator('#toast').innerText()));
+
+  const second = await view.evaluate(({pin}) => {
+    const project = Kinematics.copy(state.project);
+    const slot = Kinematics.makeElement('slot', 40, 250);
+    project.elements.push(slot);
+    editCanvas(project);
+    selectTarget(KinmoInteraction.elementKey(pin));
+    return { slot: slot.id, joint: project.connections[0].id };
+  }, ids);
+  await view.locator('#selection-summary [data-action="pin-in-slot"]').click();
+  await form.locator('[name="other"]').selectOption(`${second.slot}|curve`);
+  await form.locator('button[type="submit"]').click();
+  check('Zmena dráhy toho istého čapu nepridá druhú väzbu', await view.evaluate(({slot,joint}) =>
+    state.project.connections.length === 1 && state.project.connections[0].id === joint
+    && state.project.connections[0].b.elementId === slot, second));
 }
