@@ -1,5 +1,10 @@
 # Stav overenia
 
+## 2.9.2 · čap v kulise
+
+- Mechanické regresie overujú nahradenie otočnej väzby na konci kulisy, zachovanie pevného uloženia čapu, dve voľné súradnice, počiatočné usadenie, posuv a otočenie bez odchýlky od dráhy.
+- Chromium skúša vloženie čapu z palety, výber dráhy cez **Čap do kulisy…**, posuv o 40 mm a otočenie o 30° skutočným ťahaním. Overuje jeden krok Späť a nezmenený uložený návrh po simulácii. S pevnou prekážkou kontroluje, že pohyb zostane v platnej polohe a upozornenie pomenuje oba diely.
+
 ## 2.9.1 · kulisa, vrstvy a čap
 
 - Chromium s reálnou myšou overuje samostatné teleso bez falošnej drážky, pridanie kulisy z palety, klik na drážku nad telesom, pevné pripojenie, uzamknutie čapu a spojenie nástrojom J. Ručný ťah otočí zostavu o 90° bez posunu čapu alebo zmeny vzájomnej montáže.

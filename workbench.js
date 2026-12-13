@@ -287,6 +287,8 @@
   }
   function diagnose(project, result) {
     const rows = constraints(project, result), freedom = global.KinmoMechanics?global.KinmoMechanics.mobility(project,result):E.freedom(project,result), hints = [...(freedom.assumptions||[])], duplicates = [], conflicts = [];
+    const movableSlot = project.elements.find(e => !e.parentId && I.slotJoint(project, e) && !I.supportPivot(project, e, result));
+    const manualSlot = 'V Simulácii vyberte Posúvať po kulise alebo Otáčať okolo čapu a potiahnite teleso.';
     const groups = new Map();
     for (const j of project.connections.filter((j) => !j.rigidAssemblyId && !j.builtin)) {
       const first = `${j.a.elementId}:${j.a.point}`, second = `${j.b.elementId}:${j.b.point}`, reversed = first > second;
@@ -298,10 +300,10 @@
     }
     if (project.kind === 'custom') {
       const drivers = project.elements.filter((e) => e.drive);
-      if (!drivers.length && project.elements.length) hints.push(project.elements.some(K.isElastic) ? 'Bez predpísaného pohonu použite Pohyb zo síl; pružné členy môžu rozhýbať pripojené telesá.' : 'Chýba priradený pohon. Statická geometria môže byť platná, ale simulátor nevie, ktorý pohyb má meniť.');
+      if (!drivers.length && project.elements.length) hints.push(movableSlot ? manualSlot : project.elements.some(K.isElastic) ? 'Bez predpísaného pohonu použite Pohyb zo síl; pružné členy môžu rozhýbať pripojené telesá.' : 'Chýba priradený pohon. Statická geometria môže byť platná, ale simulátor nevie, ktorý pohyb má meniť.');
       if (drivers.length > 1 && !project.driveProgram) hints.push('Model má viac pohonov. Tento simulátor podporuje iba jeden nezávislý vstup.');
       if (freedom.singular) hints.push('Mechanizmus je v úvrati (singulárnej polohe): pohon tu neurčuje smer pohybu všetkých dielov. Uloženie nechýba; posuňte pohon mimo túto polohu.');
-      else if (freedom.free) hints.push(`Po určení pohonu zostáva ${freedom.free} voľných súradníc. Doplňte uloženie, ďalší kĺb alebo vedenie. Limity pohybu nenahrádzajú väzbu.`);
+      else if (freedom.free && (drivers.length || !movableSlot)) hints.push(`Po určení pohonu zostáva ${freedom.free} voľných súradníc. Doplňte uloženie, ďalší kĺb alebo vedenie. Limity pohybu nenahrádzajú väzbu.`);
       for (const e of project.elements.filter((e) => !e.parentId && !e.locked && !e.drive && ['link', 'panel', 'cam', 'motor', 'bearing', 'node'].includes(e.type))) {
         const family = descendants(project, [e.id]);
         const linked = project.connections.some((j) => family.has(j.a.elementId) !== family.has(j.b.elementId));
@@ -315,7 +317,7 @@
     if (rows.some((r) => r.prescribed)) hints.push('Bodové väzby chránenej šablóny riadi parametrický zákon. Ich samostatné rezíduá sa neodhadujú zo symbolických dvojíc bodov.');
     const checks = [];
     const movable = project.elements.filter((e) => !e.parentId && !e.locked && !['ground', 'slot'].includes(e.type));
-    if (project.kind === 'custom' && movable.length && !project.elements.some((e) => e.drive)) checks.push(project.elements.some(K.isElastic) ? { key:I.elementKey(movable[0].id),message:'Bez motora: spustiť Pohyb zo síl pripojených pružných členov.',action:'forces' } : { key: I.elementKey(movable[0].id), message: 'Chýba pohon. Vyberte prvok a priraďte mu pohyb.', action: 'motor' });
+    if (project.kind === 'custom' && movable.length && !movableSlot && !project.elements.some((e) => e.drive)) checks.push(project.elements.some(K.isElastic) ? { key:I.elementKey(movable[0].id),message:'Bez motora: spustiť Pohyb zo síl pripojených pružných členov.',action:'forces' } : { key: I.elementKey(movable[0].id), message: 'Chýba pohon. Vyberte prvok a priraďte mu pohyb.', action: 'motor' });
     for (const e of movable.filter((e) => !e.drive && !K.isElastic(e))) {
       const family = descendants(project, [e.id]), joints = project.connections.filter((j) => family.has(j.a.elementId) !== family.has(j.b.elementId));
       if (!joints.length && !project.elements.filter(K.isElastic).some(v=>[v.mountA,v.mountB].some(r=>r&&family.has(r.elementId))) && !(e.type === 'bearing' && e.slotId)) checks.push({ key: I.elementKey(e.id), message: `${e.name}: chýba spojenie s ďalším prvkom.`, action: 'connect' });
@@ -503,7 +505,9 @@
     const mode = type || I.suggestJoint(p, a, b);
     if (b.point === 'curve' ? !['prismatic', 'point-path', 'cam-contact'].includes(mode) : !['revolute', 'fixed'].includes(mode)) throw new Error('Typ spojenia nezodpovedá prichytenému bodu.');
     const value = ['prismatic', 'fixed'].includes(mode) ? angle(result.poses[b.elementId].angle - result.poses[a.elementId].angle) : 0;
-    return I.setJoint(p, a, { type: mode, other: b, value });
+    return mode === 'point-path' && source.type === 'bearing' && target.type === 'slot'
+      ? I.setPinSlot(p, a, b.elementId)
+      : I.setJoint(p, a, { type: mode, other: b, value });
   }
   const collectionLimits = Object.freeze({ assembly: 20, revision: 40 });
   const collectionFormat = (kind) => kind === 'assembly' ? 'KINMO-LIBRARY' : 'KINMO-REVISIONS';

@@ -136,3 +136,107 @@ export async function checkGuideHinge(view, check) {
     return e.straightGuide?.turn === 90 && e.straightGuide.radius === 22 && state.result.poses[e.id].path.length > 4;
   }));
 }
+
+export async function checkPinSlot(view, check) {
+  const ids = await view.evaluate(async () => {
+    await kinmoStorageReady;
+    const K = Kinematics, S = KinmoShapeBody;
+    const cover = S.create([{x:0,y:0},{x:240,y:0},{x:240,y:150},{x:0,y:150}], 'Kryt');
+    const slot = K.makeElement('straight-slot', 30, 60);
+    Object.assign(slot.straightGuide, { first: 150, second: 50, turn: 90, radius: 15 });
+    const project = K.validateProject({...K.preset('custom'), elements:[cover,slot]});
+    await replaceProject(S.mountGuide(project,slot.id,cover.id,KinmoEditor.design(project,0)));
+    state.snap = false;
+    state.smartSnap = false;
+    fitView();
+    renderScene();
+    return { cover: cover.id, slot: slot.id };
+  });
+  const screen = (x, y) => view.evaluate(({x, y}) =>
+    new DOMPoint(x, y).matrixTransform(document.querySelector('#mechanism-canvas').getScreenCTM()).toJSON(), {x, y});
+
+  await view.locator('#palette [data-component="bearing"]').click();
+  const pinAt = await screen(100, 25);
+  await view.mouse.click(pinAt.x, pinAt.y);
+  ids.pin = await view.evaluate(() => state.project.elements.at(-1).id);
+  await view.locator('#selection-summary [data-action="mobility"]').click();
+  await view.locator('#mobility-form [name="mode"]').selectOption('fixed');
+  await view.locator('#mobility-form button:not([type])').click();
+
+  // Reproduce a file with the old pin-to-endpoint hinge, then repair it through the selection toolbar.
+  await view.evaluate(({slot, pin}) => {
+    const next = KinmoInteraction.setJoint(state.project, {elementId:pin,point:'a'}, {other:{elementId:slot,point:'b'},type:'revolute'});
+    editCanvas(next);
+    selectTarget(KinmoInteraction.elementKey(pin));
+  }, ids);
+  await view.locator('#selection-summary [data-action="pin-in-slot"]').click();
+  const form = view.locator('#canvas-edit-form[data-kind="pin-slot"]');
+  check('Čap do kulisy predvyberie dráhu z pôvodnej otočnej väzby', await form.locator('[name="other"]').inputValue() === `${ids.slot}|curve`);
+  await form.locator('button[type="submit"]').click();
+  check('Použiť nahradí pôvodný kĺb a usadí drážku na čap už v Návrhu', await view.evaluate(({slot, pin}) => {
+    const {connections} = state.project, {poses} = state.result;
+    return connections.length === 1 && connections[0].type === 'point-path'
+      && Kinematics.nearestOnPath(poses[pin].a, poses[slot].path).distance < .001;
+  }, ids));
+  check('Jeden krok Späť obnoví pôvodnú otočnú väzbu aj polohu krytu', await view.evaluate(({pin, slot}) => {
+    undo();
+    const project = state.project;
+    const restored = project.connections.length === 1 && project.connections[0].type === 'revolute'
+      && Kinematics.nearestOnPath(state.result.poses[pin].a, state.result.poses[slot].path).distance > 30;
+    undo(true);
+    return restored && state.project.connections[0].type === 'point-path';
+  }, ids));
+
+  await view.locator('[data-action="mode-simulate"]').click();
+  await view.evaluate(() => { fitView(); renderScene(); });
+  const snapshot = () => view.evaluate(({cover, slot, pin}) => {
+    const result = state.result, body = result.poses[cover], guide = result.poses[slot], center = result.poses[pin].a;
+    const support = KinmoInteraction.slotSupport(state.project, state.project.elements.find(e => e.id === cover), result);
+    return { body: body.a, angle: body.angle, center, contact: support.contact,
+      error: Kinematics.nearestOnPath(center, guide.path).distance, blocked: result.blocked,
+      free: KinmoEditor.freedom(state.project,result).free, design: JSON.stringify(state.project) };
+  }, ids);
+  const drag = async (x1, y1, x2, y2) => {
+    const from = await screen(x1, y1), to = await screen(x2, y2);
+    await view.mouse.move(from.x, from.y);
+    await view.mouse.down();
+    await view.mouse.move(to.x, to.y, {steps: 10});
+    await view.mouse.up();
+  };
+  await view.locator('#workflow-tools [data-mode="slide"][data-action="slot-gesture"]').click();
+  const start = await snapshot();
+  const grip = {x:start.body.x+180, y:start.body.y+105};
+  await drag(grip.x, grip.y, grip.x-40, grip.y+15);
+  const slid = await snapshot();
+  check('Ťahanie po kulise zmení polohu drážky na čape a zachová uhol', start.free === 2
+    && !slid.blocked && slid.error < .001 && Math.abs(slid.body.x-start.body.x+40) < 1
+    && Math.abs(slid.angle-start.angle) < .001, JSON.stringify({ start: start.body, slid: slid.body, error: slid.error }));
+
+  await view.locator('#workflow-tools [data-mode="rotate"][data-action="slot-gesture"]').click();
+  const pivot = slid.center, x = slid.body.x+180, y = slid.body.y+105;
+  const angle = Math.PI/6, dx = x-pivot.x, dy = y-pivot.y;
+  await drag(x, y, pivot.x+dx*Math.cos(angle)+dy*Math.sin(angle), pivot.y-dx*Math.sin(angle)+dy*Math.cos(angle));
+  const rotated = await snapshot();
+  check('Ťahanie v režime otáčania drží miesto záberu v kulise a nemení Návrh', !rotated.blocked
+    && rotated.error < .001 && Math.abs(rotated.angle-slid.angle-30) < 1
+    && Math.hypot(rotated.contact.x-slid.contact.x,rotated.contact.y-slid.contact.y) < .001
+    && rotated.design === start.design, JSON.stringify({ rotated: rotated.angle, error: rotated.error }));
+
+  await view.evaluate(({cover}) => {
+    const K = Kinematics, S = KinmoShapeBody, project = K.copy(state.project);
+    const origin = KinmoEditor.design(project,0).poses[cover].a;
+    const obstacle = S.create([{x:-45,y:0},{x:-14,y:0},{x:-14,y:150},{x:-45,y:150}].map(p => ({
+      x: origin.x+p.x, y: origin.y+p.y,
+    })), 'Pevná prekážka');
+    project.elements.push({...obstacle, locked:true});
+    editCanvas(project);
+  }, ids);
+  await view.locator('[data-action="mode-simulate"]').click();
+  await view.evaluate(() => { fitView(); renderScene(); });
+  await view.locator('#workflow-tools [data-mode="slide"][data-action="slot-gesture"]').click();
+  await drag(grip.x, grip.y, grip.x-40, grip.y);
+  const stopped = await snapshot();
+  check('Skutočná kolízia zastaví posuv, zachová platnú polohu a pomenuje oba diely', !stopped.blocked
+    && stopped.error < .001 && stopped.body.x < start.body.x-5 && stopped.body.x > start.body.x-20
+    && /Kryt.*Pevná prekážka/.test(await view.locator('#toast').innerText()));
+}

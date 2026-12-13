@@ -2,6 +2,21 @@
 (function(global){
  'use strict';
  const rows=[
+ ["Čap do kulisy…", "Pin into slot…", "Bolzen in Kulisse…"],
+ ["Čap v kulise", "Pin in slot", "Bolzen in Kulisse"],
+ ["Čap v kulise · posuv aj otočenie", "Pin in slot · slide and turn", "Bolzen in Kulisse · verschieben und drehen"],
+ ["Druhý bod alebo dráha", "Second point or track", "Zweiter Punkt oder Bahn"],
+ ["Čap v kulise dovoľuje posuv po dráhe aj otočenie krytu okolo čapu.", "A pin in a slot lets the cover slide along the track and turn around the pin.", "Ein Bolzen in der Kulisse lässt die Abdeckung entlang der Bahn gleiten und um den Bolzen drehen."],
+ ["Čap v kulise umožňuje posuv po dráhe aj vzájomné otáčanie.", "A pin in a slot allows sliding along the track and relative rotation.", "Ein Bolzen in der Kulisse erlaubt das Verschieben entlang der Bahn und das relative Drehen."],
+ ["Čap je spojený s dráhou kulisy.", "The pin is connected to the slot track.", "Der Bolzen ist mit der Kulissenbahn verbunden."],
+ ["Odpojiť pôvodné vedenie", "Detach legacy guide", "Alte Führung trennen"],
+ ["Pôvodné vedenie bolo odpojené.", "The legacy guide was detached.", "Die alte Führung wurde getrennt."],
+ ["Vyberte čap a kulisu na rôznych telesách.", "Select a pin and a slot on different bodies.", "Wählen Sie Bolzen und Kulisse an verschiedenen Körpern."],
+ ["Ručný pohyb čapu v kulise", "Manual pin-in-slot motion", "Manuelle Bewegung des Bolzens in der Kulisse"],
+ ["Posúvať po kulise", "Slide along slot", "Entlang der Kulisse verschieben"],
+ ["Otáčať okolo čapu", "Turn around pin", "Um den Bolzen drehen"],
+ ["V Simulácii vyberte Posúvať po kulise alebo Otáčať okolo čapu a potiahnite teleso.", "In Simulation, choose Slide along slot or Turn around pin and drag the body.", "Wählen Sie unter Simulation Entlang der Kulisse verschieben oder Um den Bolzen drehen und ziehen Sie den Körper."],
+
  ["Poradie vrstiev", "Layer order", "Ebenenreihenfolge"],
  ["Použiť rozmery", "Apply dimensions", "Maße übernehmen"],
  ["Priama kulisa", "Straight slot", "Gerade Kulisse"],

@@ -199,15 +199,23 @@
       const guide = j && state.project.elements.find((e) => e.id === (j.a.point === 'curve' ? j.a : j.b).elementId);
       const max = driver ? range.max : j?.limitMax ?? (j?.type === 'prismatic' ? guide.length : 180);
       fields = `<label class="property-field"><span>Limity pohonu alebo konkrétnej väzby</span><select name="scope" class="property-select">${driver ? '<option value="drive">Nezávislý pohon</option>' : ''}${joints.map((j) => `<option value="${escape(j.id)}">${escape(j.name)} · ${j.type === 'prismatic' ? 's (mm)' : 'θ (°)'}</option>`).join('')}</select></label>${number('min', 'Minimum, s (mm) alebo θ (°)', min)}${number('max', 'Maximum, s (mm) alebo θ (°)', max)}<p class="section-description">Posuvný kĺb: vzdialenosť od začiatku vedenia. Otočný kĺb: relatívny uhol B − A v rozsahu −180° až 180°. Prekročenie limitu nepohyblivého pohonu hlási blokovanie; nevytvára sa náraz ani odraz.</p>`;
+    } else if (kind === 'joint' && jointType === 'point-path' && e.type === 'bearing' && !jointId) {
+      kind = 'pin-slot';
+      title = 'Čap v kulise';
+      const current = state.project.connections.filter(j => [j.a, j.b].some(v => sameReference(v, r))).flatMap(j => [j.a, j.b]);
+      const selected = state.project.elements.find(v => v.type === 'slot' && current.some(ref => ref.elementId === v.id && ref.point === 'curve'))
+        || state.project.elements.find(v => v.type === 'slot' && (v.id === e.slotId || current.some(ref => ref.elementId === v.id)));
+      fields = `<label class="property-field"><span>Kulisa</span><select class="property-select" name="other" required>${canvasOtherOptions(r, 'point-path', selected && { elementId: selected.id, point: 'curve' })}</select></label><p class="section-description">Čap v kulise umožňuje posuv po dráhe aj vzájomné otáčanie.</p>`;
     } else if (kind === 'joint') {
       title = 'Typ kinematickej väzby';
       const existing = state.project.connections.filter((j) => !j.builtin && (sameReference(j.a, r) || sameReference(j.b, r)));
       // 'new' starts a further joint instead of editing the node's first one.
-      const joint = jointId === 'new' ? null : existing.find((j) => j.id === jointId) || existing[0];
+      const joint = jointId === 'new' ? null : existing.find(j => j.id === jointId) || (jointType === 'point-path' ? existing.find(j => j.type === 'point-path') : existing[0]);
       let other = joint ? sameReference(joint.a, r) ? joint.b : joint.a : null;
+      if (jointType === 'point-path' && other) other = { ...other, point: 'curve' };
       if (jointType === 'prismatic' && other?.point !== 'curve') other = state.project.elements.find((v) => v.type === 'rail') ? { elementId: state.project.elements.find((v) => v.type === 'rail').id, point: 'curve' } : null;
       const value = jointType === 'prismatic' && joint?.type === 'prismatic' ? joint.value * (sameReference(joint.a, r) ? 1 : -1) : 0;
-      fields = `<label class="property-field"><span>Typ</span><select class="property-select" name="type">${[['revolute', 'Otočný kĺb'], ['prismatic', 'Posuvný kĺb']].map(([v, name]) => `<option value="${v}"${jointType === v ? ' selected' : ''}>${name}</option>`).join('')}</select></label><label class="property-field"><span>Upravovaná väzba</span><select class="property-select" name="jointId"><option value="">Nová väzba</option>${existing.map((j) => `<option value="${escape(j.id)}"${j.id === joint?.id ? ' selected' : ''}>${escape(j.name)}</option>`).join('')}</select></label><label class="property-field"><span>Druhý bod (otočný) alebo dráha vedenia (posuvný)</span><select class="property-select" name="other" required>${canvasOtherOptions(r, jointType, other)}</select></label>${number('value', 'Relatívny uhol vedenia a posúvača (°, posuvný kĺb)', value, -360, 360)}<p class="section-description">Otočný kĺb spojí dva body. Posuvný kĺb vyžaduje dráhu priameho vedenia, obmedzí polohu aj orientáciu tuhého posúvača. Samostatný bod nemá rotačnú súradnicu.</p><button class="button button-secondary" type="button" data-action="canvas-add-guide">Pridať nové lineárne vedenie</button>`;
+      fields = `<label class="property-field"><span>Typ</span><select class="property-select" name="type">${[['revolute', 'Otočný kĺb'], ['prismatic', 'Posuvný kĺb'], ...(!K.isElastic(e) ? [['point-path', 'Čap v kulise · posuv aj otočenie']] : [])].map(([v, name]) => `<option value="${v}"${jointType === v ? ' selected' : ''}>${name}</option>`).join('')}</select></label><label class="property-field"><span>Upravovaná väzba</span><select class="property-select" name="jointId"><option value="">Nová väzba</option>${existing.map((j) => `<option value="${escape(j.id)}"${j.id === joint?.id ? ' selected' : ''}>${escape(j.name)}</option>`).join('')}</select></label><label class="property-field"><span>Druhý bod alebo dráha</span><select class="property-select" name="other" required>${canvasOtherOptions(r, jointType, other)}</select></label><div data-prismatic-fields${jointType === 'prismatic' ? '' : ' hidden'}>${number('value', 'Relatívny uhol vedenia a posúvača (°, posuvný kĺb)', value, -360, 360)}<button class="button button-secondary" type="button" data-action="canvas-add-guide">Pridať nové lineárne vedenie</button></div><p class="section-description">Čap v kulise dovoľuje posuv po dráhe aj otočenie krytu okolo čapu.</p>`;
     }
     modal(title, `<form id="canvas-edit-form" data-kind="${kind}" data-reference="${escape(I.nodeKey(r))}">${fields}<div class="modal-actions"><button type="button" class="button button-secondary" data-action="close-modal">Zrušiť</button><button type="submit" class="button button-dark">Použiť</button></div></form>`);
   }
@@ -240,8 +248,10 @@
   }
 
   function canvasOtherOptions(r, type, selected) {
-    const choices = state.project.elements.filter((e) => e.id !== r.elementId && e.role !== 'canvas-anchor' && !K.isElastic(e) && (type !== 'prismatic' || e.type === 'rail'));
-    return choices.length ? choices.flatMap((e) => (type === 'prismatic' ? ['curve'] : I.pointKeys(e)).map((point) => `<option value="${escape(e.id)}|${point}"${sameReference(selected, { elementId: e.id, point }) ? ' selected' : ''}>${escape(e.name)} · ${point === 'curve' ? 'dráha' : point.toUpperCase()}</option>`)).join('') : '<option value="">Najskôr pridajte druhý prvok / vedenie</option>';
+    const guideType = type === 'point-path' ? 'slot' : type === 'prismatic' ? 'rail' : null;
+    const body = I.root(state.project, state.project.elements.find(e => e.id === r.elementId));
+    const choices = state.project.elements.filter(e => e.id !== r.elementId && e.role !== 'canvas-anchor' && !K.isElastic(e) && (!guideType || e.type === guideType && I.root(state.project, e) !== body));
+    return choices.length ? choices.flatMap((e) => (guideType ? ['curve'] : I.pointKeys(e)).map((point) => `<option value="${escape(e.id)}|${point}"${sameReference(selected, { elementId: e.id, point }) ? ' selected' : ''}>${escape(e.name)} · ${point === 'curve' ? 'dráha' : point.toUpperCase()}</option>`)).join('') : '<option value="">Najskôr pridajte druhý prvok / vedenie</option>';
   }
 
   function onContextAction(action) {
@@ -312,6 +322,10 @@
       }
       else if (action === 'joint-revolute' || action === 'joint-prismatic') canvasDialog('joint', r, action.slice(6), t.type === 'joint' ? t.id : '');
       else if (action === 'joint-new-prismatic') canvasDialog('joint', r, 'prismatic', 'new');
+      else if (action === 'joint-point-path') {
+        const pin = t.type === 'joint' ? [t.joint.a, t.joint.b].find(ref => p.elements.some(e => e.id === ref.elementId && e.type === 'bearing')) : r;
+        if (pin) canvasDialog('joint', pin, 'point-path');
+      }
       else if (['coordinates', 'properties', 'motor', 'limits', 'cam-profile'].includes(action)) canvasDialog(action, r || { elementId: t.elementId, point: 'a' });
       else if (action === 'cam-follower') editCanvas(I.addCamFollower(p, t.elementId, state.result), 'Valček, jeho posúvač a vedenie boli pridané. Priraďte vačke otočný pohon.');
       else if (action === 'split') {
@@ -347,8 +361,20 @@
       if (data.has('enabled')) state.motion = state.direction < 0 ? K.driveRange(next).max : K.driveRange(next).min;
     }
     if (kind === 'limits') next = data.get('scope') === 'drive' ? I.setLimits(p, n('min'), n('max')) : I.setJointLimits(p, String(data.get('scope')), n('min'), n('max'));
-    if (kind === 'joint') next = I.setJoint(p, r, { type: String(data.get('type')), id: String(data.get('jointId')), other: parseReference(String(data.get('other'))), value: n('value') });
-    editCanvas(next, 'Zmena bola uložená do modelu.'); $('#modal').close();
+    if (kind === 'pin-slot') next = I.setPinSlot(p, r, parseReference(String(data.get('other')))?.elementId);
+    if (kind === 'joint') {
+      const type = String(data.get('type')), id = String(data.get('jointId')), other = parseReference(String(data.get('other')));
+      const element = p.elements.find(e => e.id === r.elementId);
+      next = type === 'point-path' && element?.type === 'bearing' && other?.point === 'curve'
+        ? I.setPinSlot(p, r, other.elementId, id)
+        : I.setJoint(p, r, { type, id, other, value: type === 'prismatic' ? n('value') : 0 });
+    }
+    editCanvas(next, kind === 'pin-slot' ? 'Čap je spojený s dráhou kulisy.' : 'Zmena bola uložená do modelu.');
+    $('#modal').close();
+    if (kind === 'pin-slot') {
+      const start = K.solve(next, state.motion, { collisions: state.collisions });
+      if (start.blocked && start.issues.length) toast(start.infeasible ? start.issues[0] : start.collisionIssues[0], true);
+    }
   }
 
   function setTool(tool) {
@@ -652,7 +678,11 @@
     const dimension = event.target.closest('[data-dimension]');
     if (dimension && event.button === 0 && state.tool !== 'pan') { dimensionModal(dimension.dataset.dimension); return; }
     if (state.tool === 'connect' && event.button === 0) {
-      if (nodeTarget) connectPoint({ elementId: nodeTarget.dataset.element, point: nodeTarget.dataset.point });
+      const from = state.project.elements.find(v => v.id === state.pendingJoint?.elementId);
+      const clickedSlot = from?.type === 'bearing' ? hits.map(key => I.target(state.project, key)).find(t => t?.type === 'path') : null;
+      if (clickedSlot && (!nodeTarget || e?.type === 'slot' || e?.id === from.id || selectedTarget?.type === 'joint')) {
+        connectPoint({ elementId: clickedSlot.elementId, point: 'curve' });
+      } else if (nodeTarget) connectPoint({ elementId: nodeTarget.dataset.element, point: nodeTarget.dataset.point });
       else if (['slot', 'rail', 'cam'].includes(e?.type)) connectPoint({ elementId: e.id, point: 'curve' });
       else toast('Kliknite na označený uzlový bod alebo drážku kulisy.');
       return;
@@ -729,8 +759,10 @@
       } else if (!e.primary && !e.locked) {
         const body = I.root(state.project, e), shown = state.result.poses[body.id];
         const guideAssembly = body.rigidAssemblyId && state.project.elements.some(part => part.type === 'slot' && part.rigidAssemblyId === body.rigidAssemblyId);
-        if (!state.dynamic && !body.locked && !body.drive && (body.shapeBody || body.movableGuide || guideAssembly)) {
-          state.drag = { kind: 'free-guide', id: body.id, pointerId: event.pointerId, start: point, origin: shown.controlOrigin || shown.a, angle: shown.angle, startPose: shown, pivot: I.supportPivot(state.project, body, state.result), before: K.copy(state.guidePositions || {}) };
+        const slot = !state.dynamic && I.slotSupport(state.project, body, state.result);
+        if (!state.dynamic && !body.locked && !body.drive && (body.shapeBody || body.movableGuide || guideAssembly || slot)) {
+          const pivot = I.supportPivot(state.project, body, state.result);
+          state.drag = { kind: 'free-guide', id: body.id, pointerId: event.pointerId, start: point, origin: shown.controlOrigin || shown.a, angle: shown.angle, startPose: shown, pivot, slot: pivot ? null : slot, rotateSlot: state.slotGesture === 'rotate', before: K.copy(state.guidePositions || {}) };
         } else {
           state.drag = { kind: 'inverse', id: e.id, key: nodeTarget?.dataset.point, fraction: K.nearestOnSegment(point, pose.a, pose.b).t, pointerId: event.pointerId, startPose: K.copy(pose) };
         }
@@ -807,10 +839,10 @@
         position = K.worldPoint({ a: drag.pivot, angle: turn }, { x: drag.origin.x - drag.pivot.x, y: drag.origin.y - drag.pivot.y });
         angle += turn;
       }
-      state.guidePositions = { ...previous, [drag.id]: { ...position, angle } };
+      state.guidePositions = { ...previous, [drag.id]: drag.slot ? I.slotDragPosition(drag.slot, drag.angle, drag.start, point, drag.rotateSlot) : { ...position, angle } };
       const result = solveCurrent();
-      if (result.blocked) state.guidePositions = previous;
-      else { state.result = result; renderScene(); updateMotion(); }
+      if (result.blocked) { drag.blocked = result; state.guidePositions = previous; }
+      else { drag.blocked = null; state.result = result; renderScene(); updateMotion(); }
     } else if (drag.kind === 'force-body') {
       state.dynamic=P.dragBody(state.forceContext,state.dynamic,drag.id,point,drag.local);state.result=solveCurrent();state.result.forces=P.dynamicForces(state.forceContext,state.dynamic,state.result);renderScene();updateMotion();
     } else if (drag.kind === 'elastic-tip') {
@@ -1049,8 +1081,10 @@
     }
     if (drag?.kind === 'free-guide' && drag.moved && !event.cancelled && event.type !== 'pointercancel') {
       const pose = state.result.poses[drag.id];
-      if (['a', 'b'].every(key => K.distance(pose[key], drag.startPose[key]) < K.TOLERANCE)) {
-        toast('Pohyb telesa obmedzujú jeho väzby. Skontrolujte uloženie.', true);
+      if (drag.blocked || ['a', 'b'].every(key => K.distance(pose[key], drag.startPose[key]) < K.TOLERANCE)) {
+        const blocked = drag.blocked;
+        const cause = blocked?.infeasible ? blocked.issues[0] : blocked?.collisionIssues?.[0];
+        toast(cause || 'Pohyb telesa obmedzujú jeho väzby. Skontrolujte uloženie.', true);
       }
     }
     if (drag?.kind === 'marquee') { if ($('#mechanism-canvas').hasPointerCapture(event.pointerId)) $('#mechanism-canvas').releasePointerCapture(event.pointerId); finishMarquee(drag, event); return; }
