@@ -19,7 +19,7 @@
     if (t.type === 'dimension') return 'edit-dimension';
     if (t.element?.primary) return t.type === 'link' ? 'inspect' : null;
     if (['control', 'outline'].includes(t.type)) return 'part-point';
-    if (t.type === 'path') return 'curve-add-control';
+    if (t.type === 'path') return t.element.straightGuide ? 'edit-path' : 'curve-add-control';
     if (I.reference(t)) return 'coordinates';
     const e = t.element;
     return e.role === 'motor-housing' || e.type === 'motor' ? 'motor-spec' : e.type === 'cam' ? 'cam-profile' : e.type === 'slot' ? 'edit-path' : 'inspect';
@@ -111,9 +111,10 @@
       e.rigidAssemblyId?{id:'select-assembly',label:'Vybrať celú pevnú zostavu'}:null,
       e.rigidAssemblyId?{id:'unbind-rigid',label:'Rozpojiť zostavu'}:null,
       {label:'Teleso a tvar',items:[{id:'mobility',label:'Uvoľniť / ukotviť teleso…'},{id:'edit-geometry',label:'Upraviť tvar na plátne'}]},
-      slot && e.curveKind !== 'arc' && e.controls.length < (e.curveKind === 'polyline' ? 1001 : 32) ? { id: 'curve-add-control', label: 'Pridať riadiaci bod tu' } : null,
-      slot ? { id: 'curve-semicircle', label: e.curveSemicircle ? 'Polkruh · upraviť R a stranu…' : 'Previesť dráhu na polkruh s R…' } : null,
-      slot ? { id: 'edit-path', label: 'Upraviť body vodiacej dráhy…' } : null,
+      slot && !e.straightGuide && e.curveKind !== 'arc' && e.controls.length < (e.curveKind === 'polyline' ? 1001 : 32) ? { id: 'curve-add-control', label: 'Pridať riadiaci bod tu' } : null,
+      slot && !e.straightGuide ? { id: 'curve-semicircle', label: e.curveSemicircle ? 'Polkruh · upraviť R a stranu…' : 'Previesť dráhu na polkruh s R…' } : null,
+      slot ? { id: 'edit-path', label: e.straightGuide ? 'Rozmery priamej kulisy' : 'Upraviť body vodiacej dráhy…' } : null,
+      { label: 'Poradie vrstiev', items: [{ id: 'stack-front', label: 'Navrch' }, { id: 'stack-back', label: 'Naspodok' }] },
       { separator: true }, memberLink(t),
     ];
   }

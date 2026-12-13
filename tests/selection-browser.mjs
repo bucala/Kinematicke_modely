@@ -58,3 +58,81 @@ export async function checkSelectionTools(view,check){
  }));
 
 }
+
+
+export async function checkGuideHinge(view, check) {
+  await view.evaluate(async () => {
+    await kinmoStorageReady;
+    const body = KinmoShapeBody.create([{x:0,y:0},{x:240,y:0},{x:240,y:180},{x:0,y:180}]);
+    await replaceProject(Kinematics.validateProject({...Kinematics.preset('custom'), elements:[body]}));
+    state.ghosts = true;
+    state.snap = false;
+    state.smartSnap = false;
+    fitView();
+    renderScene();
+  });
+  const screen = (x, y) => view.evaluate(({x, y}) => new DOMPoint(x, y).matrixTransform(document.querySelector('#mechanism-canvas').getScreenCTM()).toJSON(), {x, y});
+  check('Obrys bez kulisy nevykreslí falošnú drážku pri krajných polohách', await view.evaluate(() => {
+    const svg = document.querySelector('#mechanism-canvas');
+    return state.project.elements.length === 1 && !svg.querySelector('.mechanism-element.slot, [data-ghost-outline], line[stroke="#a9b4be"]');
+  }));
+  await view.locator('#palette [data-component="slot"]').click();
+  const guideInsertion = await screen(35, 40);
+  await view.mouse.click(guideInsertion.x, guideInsertion.y);
+  const ids = await view.evaluate(() => ({body:state.project.elements[0].id, guide:state.project.elements[1].id}));
+  const grab = await view.evaluate(id => {
+    const path = state.result.poses[id].path;
+    return path[Math.floor(path.length / 2)];
+  }, ids.guide);
+  const at = await screen(grab.x, grab.y);
+  await view.mouse.click(at.x + 3, at.y);
+  check('Klik v šírke drážky vyberie samostatnú kulisu nad plochou telesa', await view.evaluate(id => state.selected === id, ids.guide));
+  const bodyOnly = await screen(190, 130);
+  await view.keyboard.down('Shift');
+  await view.mouse.click(bodyOnly.x, bodyOnly.y);
+  await view.keyboard.up('Shift');
+  await view.locator('#selection-summary [data-action="mount-guide"]').click();
+  await view.locator('#guide-mount-form button:not([type])').click();
+  // Place and lock a real pin, then use the connect tool to create the revolute joint.
+  await view.locator('#palette [data-component="bearing"]').click();
+  const pin = await screen(-30, 0);
+  await view.mouse.click(pin.x, pin.y);
+  const pinId = await view.evaluate(() => state.project.elements.at(-1).id);
+  await view.locator('#selection-summary [data-action="mobility"]').click();
+  await view.locator('#mobility-form [name="mode"]').selectOption('fixed');
+  await view.locator('#mobility-form button:not([type])').click();
+  await view.locator('.canvas-tools [data-action="tool-connect"]').click();
+  const mount = await screen(0, 0);
+  await view.mouse.click(mount.x, mount.y);
+  await view.mouse.click(pin.x, pin.y);
+  const initial = await view.evaluate(({ids, pinId}) => {
+    setMode('simulate');
+    fitView();
+    renderScene();
+    const k = Kinematics, r = state.result, body = r.poses[ids.body], guide = r.poses[ids.guide], pivot = r.poses[pinId].a;
+    return { pivot, angle: body.angle, grab: guide.path[Math.floor(guide.path.length / 2)], local: k.localPoint(body, guide.a), free: KinmoEditor.freedom(state.project,r).free, joint: state.project.connections[0]?.type };
+  }, {ids, pinId});
+  const start = await screen(initial.grab.x, initial.grab.y);
+  const target = await screen(initial.pivot.x + initial.grab.y - initial.pivot.y, initial.pivot.y - initial.grab.x + initial.pivot.x);
+  await view.mouse.move(start.x, start.y);
+  await view.mouse.down();
+  await view.mouse.move(target.x, target.y, {steps: 10});
+  await view.mouse.up();
+  check('Zostava kulisy a telesa sa ručne otočí o 90° na pevnom čape', initial.free === 1 && initial.joint === 'revolute' && await view.evaluate(({ids, initial}) => {
+    const k = Kinematics, r = state.result, body = r.poses[ids.body];
+    return !r.blocked && Math.abs(body.angle - initial.angle - 90) < 1 && k.distance(body.a, initial.pivot) < .05 && k.distance(k.localPoint(body,r.poses[ids.guide].a),initial.local) < .001;
+  }, {ids, initial}));
+  await view.evaluate(() => setMode('edit'));
+  await view.locator('#palette [data-component="straight-slot"]').click();
+  const insertion = await screen(35, 200);
+  await view.mouse.click(insertion.x, insertion.y);
+  await view.locator('#selection-summary [data-action="edit-geometry"]').click();
+  const form = view.locator('#straight-guide-form');
+  await form.locator('[name="turn"]').fill('90');
+  await form.locator('[name="radius"]').fill('22');
+  await form.locator('[type="submit"]').click();
+  check('Priama kulisa z palety uloží zadaný uhol a rádius', await view.evaluate(() => {
+    const e = state.project.elements.at(-1);
+    return e.straightGuide?.turn === 90 && e.straightGuide.radius === 22 && state.result.poses[e.id].path.length > 4;
+  }));
+}

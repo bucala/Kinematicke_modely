@@ -1,5 +1,10 @@
 # Stav overenia
 
+## 2.9.1 · kulisa, vrstvy a čap
+
+- Chromium s reálnou myšou overuje samostatné teleso bez falošnej drážky, pridanie kulisy z palety, klik na drážku nad telesom, pevné pripojenie, uzamknutie čapu a spojenie nástrojom J. Ručný ťah otočí zostavu o 90° bez posunu čapu alebo zmeny vzájomnej montáže.
+- Priama kulisa sa vloží z palety a prijme číselný uhol a rádius. Modelové testy kontrolujú dotyčnicové prechody na obidve strany, nemožný rádius, jeden priamy úsek a uloženie rozmerov v `.kinmo` a vo voľnej kópii. Riešič a CAD pracujú so vzorkovanou kruhovou dráhou s odchýlkou tetivy do 0,02 mm.
+
 ## 2.9.0 · pripravené v PR: tvarové telesá a kontextové ovládanie
 
 - Nové modelové regresie kontrolujú konkávny obrys v svetových súradniciach, uzly prvej hrany, tri voľnosti, odmietnutie samopriečnikov a opakovaných bodov, zachovanie natívneho/CAD obrysu a vloženie vrcholu. Pevná dráha zachová montáž pri presune, otočení a rotačnom aj lineárnom pohone v 31 vzorkách. Prepojenie dráhy neprevezme pôvodný stojan; rozpojenie obnoví polohu, zámky a aktívne vonkajšie väzby.

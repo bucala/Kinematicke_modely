@@ -201,7 +201,25 @@
       } catch (error) { toast(error.message, true); }
       return;
     }
-    if (state.magic && (!magicWorking() || !['mobility-form','guide-mount-form','element-name-form', 'joint-form', 'dimension-form', 'geometry-form', 'com-form', 'canvas-edit-form', 'transform-form', 'snap-joint-form', 'part-point-form', 'slot-semicircle-form'].includes(form.id))) { event.preventDefault(); return; }
+    if (state.magic && (!magicWorking() || !['mobility-form','guide-mount-form','straight-guide-form','element-name-form', 'joint-form', 'dimension-form', 'geometry-form', 'com-form', 'canvas-edit-form', 'transform-form', 'snap-joint-form', 'part-point-form', 'slot-semicircle-form'].includes(form.id))) { event.preventDefault(); return; }
+    if (form.id === 'straight-guide-form') {
+      event.preventDefault();
+      try {
+        const next = K.copy(state.project), guide = next.elements.find(element => element.id === form.dataset.element);
+        if (!guide?.straightGuide) throw new Error('Vyberte priamu kulisu.');
+        const data = new FormData(form);
+        guide.straightGuide = {
+          first: quantityValue(data, 'first', 'mm', .1, 5000),
+          second: quantityValue(data, 'second', 'mm', 0, 5000),
+          turn: quantityValue(data, 'turn', '°', -175, 175),
+          radius: quantityValue(data, 'radius', 'mm', 0, 5000),
+        };
+        guide.slotWidth = quantityValue(data, 'slotWidth', 'mm', .1, 5000);
+        editCanvas(next, 'Rozmery priamej kulisy boli upravené.', [I.pathKey(guide.id)]);
+        $('#modal').close();
+      } catch (error) { toast(error.message, true); }
+      return;
+    }
     if(['mobility-form','guide-mount-form'].includes(form.id)){event.preventDefault();try{const data=new FormData(form);if(form.id==='mobility-form')submitMobility(data);else submitGuideMount(data);}catch(error){toast(error.message,true);}return;}
     if (!['rename-form', 'settings-form', 'trace-form', 'element-name-form', 'joint-form', 'dimension-form', 'geometry-form', 'saved-trace-form', 'com-form', 'fusion-form', 'canvas-edit-form', 'transform-form', 'snap-joint-form', 'workbench-save-form', 'library-insert-form', 'revision-compare-form', 'part-point-form', 'slot-semicircle-form'].includes(form.id)) return;
     event.preventDefault();
@@ -533,7 +551,7 @@
       if (state.magic && state.magic.step !== 4) return;
       if (!event.dataTransfer.types.includes('application/x-kinematika-element')) return;
       event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; area.classList.add('drop-active');
-      if (K.TYPES.includes(state.draggedPaletteType) && state.project.elements.length < 120) {
+      if ((state.draggedPaletteType === 'straight-slot' || K.TYPES.includes(state.draggedPaletteType)) && state.project.elements.length < 120) {
         try { state.snapSuppressed = !!event.altKey; state.pointer = worldPoint(event); state.snapPreview = placementAt(state.draggedPaletteType, state.pointer).preview; renderPlacementTools(); } catch { state.snapPreview = null; }
         renderSmartSnapPreview();
       }
@@ -548,7 +566,7 @@
       }
       if (state.magic && state.magic.step !== 4) return;
       const type = event.dataTransfer.getData('application/x-kinematika-element');
-      if (K.TYPES.includes(type)) addElement(type, worldPoint(event));
+      if (type === 'straight-slot' || K.TYPES.includes(type)) addElement(type, worldPoint(event));
       state.placementPreview = null; state.placementMount = null; renderPlacementTools();
     });
     $('#import-file').addEventListener('change', async (event) => {

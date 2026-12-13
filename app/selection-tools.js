@@ -6,6 +6,7 @@
   function editGeometry(id = state.selected) {
     const e = state.project.elements.find(e => e.id === id);
     if (!e || e.primary) return;
+    if (e.straightGuide) { selectTarget(I.pathKey(id)); geometryModal(false); return; }
     state.handleMode = 'geometry';
     state.geometryEditId = id;
     state.mode = 'edit';

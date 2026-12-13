@@ -263,6 +263,13 @@
         for (const e of elements.filter((e) => ['panel', 'link'].includes(e.type))) {
           const pose = sample.poses[e.id];
           if (!pose || !e.visible) continue;
+          if (e.shapeBody) {
+            const current = result.poses[e.id]?.outline;
+            if (pose.outline?.some((point, i) => current?.[i] && K.distance(point, current[i]) > K.TOLERANCE)) {
+              content += `<polygon data-ghost-outline points="${pose.outline.map(point => `${point.x},${point.y}`).join(' ')}" fill="none" stroke="#7f8c98" stroke-dasharray="5 4" opacity=".35" pointer-events="none"/>`;
+            }
+            continue;
+          }
           content += `<g opacity=".2" pointer-events="none">${line(pose.a, pose.b, 'stroke="#a9b4be" stroke-width="12" stroke-linecap="round"')}${line(pose.a, pose.b, 'stroke="#7f8c98" stroke-width="1" stroke-dasharray="5 4"')}</g>`;
         }
       }
@@ -340,7 +347,7 @@
       for (const [i, point] of positioned.entries()) content += `<g data-control="${i}" data-context-key="${I.controlKey('slot-1', i)}" data-selection-key="${I.controlKey('slot-1', i)}" tabindex="0" role="button" aria-label="Kulisa · riadiaci bod P${i}" class="control-handle"><rect x="${point.x - 5/scale}" y="${point.y - 5/scale}" width="${10/scale}" height="${10/scale}" rx="2" fill="#fff" stroke="#639082" stroke-width="1.5"/><text x="${point.x + 9/scale}" y="${point.y - 9/scale}" class="node-label" style="font-size:${11/scale}px">P${i}</text></g>`;
     }
     const selected = currentElement();
-    if (!options.exporting && state.mode === 'edit' && state.tool === 'select' && selected?.type === 'slot' && !selected.primary && showGeometryHandles(selected)) {
+    if (!options.exporting && state.mode === 'edit' && state.tool === 'select' && selected?.type === 'slot' && !selected.primary && !selected.straightGuide && showGeometryHandles(selected)) {
       const pose = result.poses[selected.id];
       const controls = selected.controls.map((v) => K.worldPoint({ ...pose, a: pose.controlOrigin || pose.a }, v));
       content += `<path data-editor-overlay="path-controls" d="${pathD(controls)}" fill="none" stroke="#a0b4a9" stroke-width="0.8" stroke-dasharray="4 4" pointer-events="none"/>`;

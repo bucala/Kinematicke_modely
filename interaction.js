@@ -43,6 +43,7 @@
       const [, elementId, kind, value] = key.split(':'), element = project.elements.find((e) => e.id === elementId), index = Number(value);
       if (!element) return null;
       if (kind === 'path') return element.type === 'slot' ? { type: 'path', id: key, elementId, element } : null;
+      if (kind === 'control' && element.straightGuide) return null;
       const points = kind === 'control' && element.type === 'slot' ? controlPoints(project, element) : kind === 'outline' ? element.outline : null;
       return points && Number.isInteger(index) && index >= 0 && index < points.length ? { type: kind, id: key, elementId, element, index } : null;
     }
@@ -64,9 +65,9 @@
     return e?.primary && (e.role === 'carrier' || p.kind === 'drawer' && point === 'b') || (e?.drive || e?.primary) && K.carriagePoints.includes(point);
   };
   // Shaft coupling transfers angle; a support or an eccentric pin permits rotation.
-  // Drawing order: an explicit z, otherwise by type (frames and guides at the back, pins and points in front).
+  // Drawing order: explicit z takes precedence. Custom guides sit above plates, below pins and nodes.
   // A motor housing sits behind the parts mounted on its shaft, so a cam on the shaft is visible.
-  const layerOf = (e) => Number.isFinite(e.z) ? e.z : e.role === 'motor-housing' ? 1.5 : ({ ground: 0, slot: 1, cam: 2, rail: 2, link: 3, motor: 3.5, panel: 4, bearing: 5, node: 6, 'spring-compression': 4, 'spring-extension': 4, 'piston-push': 4, 'piston-pull': 4 })[e.type] ?? 3;
+  const layerOf = (e) => Number.isFinite(e.z) ? e.z : e.role === 'motor-housing' ? 1.5 : ({ ground: 0, slot: e.primary ? 1 : 4.5, cam: 2, rail: 2, link: 3, motor: 3.5, panel: 4, bearing: 5, node: 6, 'spring-compression': 4, 'spring-extension': 4, 'piston-push': 4, 'piston-pull': 4 })[e.type] ?? 3;
   function drawOrder(project) {
     return project.elements.map((e, index) => ({ e, index })).sort((a, b) => layerOf(a.e) - layerOf(b.e) || a.index - b.index).map(({ e }) => e);
   }
@@ -136,6 +137,20 @@
       if (other?.type === 'rail') return fixed(project, otherRef, visited);
       return other?.type === 'ground' || (!other?.primary && other?.locked);
     }));
+  }
+  // A passive body can be dragged around a single fixed revolute support, including a hinge on a rigid child.
+  function supportPivot(project, body, result) {
+    const points = [];
+    for (const joint of project.connections) {
+      if (joint.rigidAssemblyId || joint.type !== 'revolute') continue;
+      const a = root(project, project.elements.find(e => e.id === joint.a.elementId));
+      const b = root(project, project.elements.find(e => e.id === joint.b.elementId));
+      const other = a === body && b !== body ? joint.b : b === body && a !== body ? joint.a : null;
+      if (!other || !fixed(project, other)) continue;
+      const point = K.point(result, other);
+      if (point && !points.some(p => K.distance(p, point) <= K.TOLERANCE)) points.push(point);
+    }
+    return points.length === 1 ? points[0] : null;
   }
   function status(project, r, samples = []) {
     let member = project.elements.find(v => v.id === r.elementId), port = r.point;
@@ -723,7 +738,7 @@
       const points = c.path || [];
       for (let i = 1; i < points.length; i++) distance = Math.min(distance, K.nearestOnSegment(at, points[i - 1], points[i]).distance);
       if (c.polygon?.length) for (let i = 0; i < c.polygon.length; i++) distance = Math.min(distance, K.nearestOnSegment(at, c.polygon[i], c.polygon[(i + 1) % c.polygon.length]).distance);
-      return distance <= Math.max(7, c.radius || 0) ? [{ ...c, distance }] : [];
+      return distance <= Math.max(7, c.radius || 0) ? [{ ...c, distance: distance <= c.strokeRadius ? 0 : distance }] : [];
     }).sort((a, b) => a.distance - b.distance || (b.priority || 0) - (a.priority || 0));
     return [...new Set([...parts, ...nodes, ...joints, ...bodies].map((c) => c.key))];
   }
@@ -747,6 +762,6 @@
   global.KinmoInteraction = Object.freeze({
     nodeKey, elementKey, jointKey, dimensionKey, controlKey, outlineKey, pathKey, controlPoints, pointKeys, target, reference, validSelection, select, fixed, status, root, suggestJoint, hitTest, hitTargets, boxSelect, mountRank, setMotorOutput, drawOrder, restack, setRailMotion,
     addNode, disconnect, disconnectBody, toggleBodyFixed, setJoint, toggleFixed, deleteSelection, setCoordinates, transformPoints, translate,
-    setBodyMobility, rigidMembers, bindRigid, unbindRigid, separateMotor, resizeMotorHousing, setDriver, setLimits, setJointLimits, setProperties, addPOI, addCamFollower, split, insertAssembly, removeControl, insertControl, setControlPoint, semicircle,
+    setBodyMobility, supportPivot, rigidMembers, bindRigid, unbindRigid, separateMotor, resizeMotorHousing, setDriver, setLimits, setJointLimits, setProperties, addPOI, addCamFollower, split, insertAssembly, removeControl, insertControl, setControlPoint, semicircle,
   });
 })(globalThis);

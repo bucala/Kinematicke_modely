@@ -322,7 +322,7 @@
     const magic = state.magic;
     if (!magicWorking()) return;
     const allowed = magic.step === 3 ? ['ground-line', 'ground-outline', 'fixed-point', 'select'] : ['member', 'select', 'place'];
-    if (!allowed.includes(tool) || tool === 'place' && !K.TYPES.includes(placement)) return;
+    if (!allowed.includes(tool) || tool === 'place' && placement !== 'straight-slot' && !K.TYPES.includes(placement)) return;
     if (state.drag) onPointerUp({ pointerId: state.drag.pointerId, cancelled: true });
     closeContextMenu(); magic.tool = tool; magic.placementType = placement; magic.drawing = []; magic.preview = null;
     state.pendingJoint = null; state.tool = tool === 'select' ? 'select' : 'magic-draw';

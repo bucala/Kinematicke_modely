@@ -2,6 +2,22 @@
 (function(global){
  'use strict';
  const rows=[
+ ["Poradie vrstiev", "Layer order", "Ebenenreihenfolge"],
+ ["Použiť rozmery", "Apply dimensions", "Maße übernehmen"],
+ ["Priama kulisa", "Straight slot", "Gerade Kulisse"],
+ ["Priame úseky s rádiusom prechodu", "Straight segments with a rounded transition", "Gerade Abschnitte mit Übergangsradius"],
+ ["Rozmery priamej kulisy", "Straight slot dimensions", "Maße der geraden Kulisse"],
+ ["Upraviť dĺžky, uhol a rádius", "Edit lengths, angle and radius", "Längen, Winkel und Radius bearbeiten"],
+ ["Dĺžka prvého úseku", "First segment length", "Länge des ersten Abschnitts"],
+ ["Dĺžka druhého úseku", "Second segment length", "Länge des zweiten Abschnitts"],
+ ["Uhol odklonu druhého úseku", "Second segment turn angle", "Richtungswinkel des zweiten Abschnitts"],
+ ["Rádius prechodu", "Transition radius", "Übergangsradius"],
+ ["Dĺžky sa merajú po priesečník priamok. Druhá dĺžka 0 vytvorí jediný úsek. Rádius 0 ponechá ostrý roh.", "Lengths are measured to the intersection. Set the second length to 0 for one segment, or the radius to 0 for a sharp corner.", "Die Längen werden bis zum Schnittpunkt gemessen. Die zweite Länge 0 ergibt einen Abschnitt. Radius 0 lässt die Ecke scharf."],
+ ["Zmenšite rádius alebo predĺžte úseky kulisy.", "Reduce the radius or lengthen the slot segments.", "Verkleinern Sie den Radius oder verlängern Sie die Kulissenabschnitte."],
+ ["Vyberte priamu kulisu.", "Select a straight slot.", "Wählen Sie eine gerade Kulisse aus."],
+ ["Rozmery priamej kulisy boli upravené.", "Straight slot dimensions updated.", "Maße der geraden Kulisse aktualisiert."],
+ ["Pohyb telesa obmedzujú jeho väzby. Skontrolujte uloženie.", "The body’s constraints limit its motion. Check its supports.", "Die Verbindungen begrenzen die Bewegung des Körpers. Prüfen Sie seine Lagerung."],
+
  ["Vyberte existujúci bod nosného telesa.", "Select an existing point on the carrier body.", "Wählen Sie einen vorhandenen Punkt am Trägerkörper aus."],
  ["A kulisy na B telesa", "Guide A to body B", "Kulisse A auf Körper B"],
  ["Poloha, uloženie a poradie", "Position, support and order", "Position, Lagerung und Reihenfolge"],

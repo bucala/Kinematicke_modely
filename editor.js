@@ -46,7 +46,11 @@
       if (e.type === 'panel' && pose.c) e.localC = K.localPoint(poses[e.id], pose.c);
       const templateOutline = original.kind==='drawer' && source.type==='rail' ? null : K.templateOutlines(original,source,pose,motion)[0];
       if (pose.outline || templateOutline) e.outline = (pose.outline || templateOutline).map((v) => K.localPoint(poses[e.id], v));
-      if (e.type === 'slot') {
+      if (e.straightGuide) {
+        // Its first segment fixes the local X axis, even when A–B is diagonal.
+        e.angle = pose.angle;
+        poses[e.id].angle = pose.angle;
+      } else if (e.type === 'slot') {
         e.angle = 0; e.curveKind = 'polyline';
         e.controls = pose.path.map((v) => ({ x: v.x - e.x, y: v.y - e.y }));
       }
