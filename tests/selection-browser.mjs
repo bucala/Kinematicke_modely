@@ -20,6 +20,23 @@ export async function checkSelectionTools(view,check){
  await view.evaluate(()=>{const v=state.view;state.view={...v,width:v.width/2,height:v.height/2};renderScene();});
  const zoomed=await handle.evaluate(e=>e.getBoundingClientRect().width);check('Uchopovač má rovnakých 10 px aj po zmene zoomu',Math.abs(rect.width-10)<.2&&Math.abs(zoomed-10)<.2);
  await view.locator('#selection-summary [data-action="finish-geometry"]').click();check('Dokončenie úpravy tvaru opäť skryje vrcholy',await view.locator('#mechanism-canvas [data-element-control]').count()===0);
+ const simulated = await view.evaluate(({body, guide}) => {
+   setMode('simulate');
+   fitView();
+   renderScene();
+   const path = state.result.poses[guide].path;
+   const matrix = document.querySelector('#mechanism-canvas').getScreenCTM();
+   const midpoint = new DOMPoint((path[0].x + path[1].x) / 2, (path[0].y + path[1].y) / 2);
+   return { screen: midpoint.matrixTransform(matrix).toJSON(), scale: matrix.a, body: state.result.poses[body].a, guide: path[0], project: JSON.stringify(state.project) };
+ }, ids);
+ await view.mouse.move(simulated.screen.x, simulated.screen.y);
+ await view.mouse.down();
+ await view.mouse.move(simulated.screen.x + 30, simulated.screen.y, {steps: 6});
+ await view.mouse.up();
+ check('V Simulácii sa voľná zostava dá presunúť bez zmeny uloženého návrhu', await view.evaluate(({ ids, simulated }) => {
+   const shift = 30 / simulated.scale;
+   return Math.abs(state.result.poses[ids.body].a.x - simulated.body.x - shift) < .1 && Math.abs(state.result.poses[ids.guide].path[0].x - simulated.guide.x - shift) < .1 && JSON.stringify(state.project) === simulated.project;
+ }, { ids, simulated }));
  await view.evaluate(async()=>{const K=Kinematics,a={...K.makeElement('link',0,0),name:'Spodné teleso'},b={...K.makeElement('link',0,0),name:'Horné teleso'};await replaceProject(K.validateProject({...K.preset('custom'),name:'Prekrytie',elements:[a,b]}));state.snap=false;fitView();renderScene();});
  const at=await view.evaluate(()=>{const p=state.result.poses[state.project.elements[0].id],m=document.querySelector('#mechanism-canvas').getScreenCTM(),x=(p.a.x+p.b.x)/2,y=(p.a.y+p.b.y)/2;return {x:m.a*x+m.e,y:m.d*y+m.f};});
  await view.keyboard.down('Control');await view.mouse.click(at.x,at.y);await view.keyboard.up('Control');await view.waitForSelector('#overlap-picker:not([hidden])');

@@ -716,7 +716,13 @@
       } else if (beginGuideDrag(e, event.pointerId)) {
         // A standalone follower can be positioned without prescribing a motor.
       } else if (!e.primary && !e.locked) {
-        state.drag = { kind: 'inverse', id: e.id, key: nodeTarget?.dataset.point, fraction: K.nearestOnSegment(point, pose.a, pose.b).t, pointerId: event.pointerId, startPose: K.copy(pose) };
+        const body = I.root(state.project, e), shown = state.result.poses[body.id];
+        const guideAssembly = body.rigidAssemblyId && state.project.elements.some(part => part.type === 'slot' && part.rigidAssemblyId === body.rigidAssemblyId);
+        if (!state.dynamic && !body.locked && !body.drive && (body.movableGuide || guideAssembly)) {
+          state.drag = { kind: 'free-guide', id: body.id, pointerId: event.pointerId, start: point, origin: shown.controlOrigin || shown.a, angle: shown.angle, before: K.copy(state.guidePositions || {}) };
+        } else {
+          state.drag = { kind: 'inverse', id: e.id, key: nodeTarget?.dataset.point, fraction: K.nearestOnSegment(point, pose.a, pose.b).t, pointerId: event.pointerId, startPose: K.copy(pose) };
+        }
       }
     } else if (state.tool === 'select' && event.button === 0 && event.pointerType !== 'touch') {
       // Dragging on empty canvas selects with a box (Shift/Cmd adds); a plain click there still clears the selection.
@@ -779,6 +785,12 @@
       const positions = { ...state.guidePositions, [drag.id]: { x: at.x, y: at.y, angle: pose.angle } };
       const result = K.solve(state.project, state.motion, { maxPasses: DRAG_PASSES, profile: state.profile, collisions: state.collisions, bodyPositions: { ...P.bodyPositions(state.dynamic), ...positions }, elasticPositions: P.elasticPositions(state.dynamic) });
       if (!result.blocked) { state.guidePositions = positions; state.result = result; renderScene(); updateMotion(); }
+    } else if (drag.kind === 'free-guide') {
+      const previous = state.guidePositions;
+      state.guidePositions = { ...previous, [drag.id]: { x: drag.origin.x + point.x - drag.start.x, y: drag.origin.y + point.y - drag.start.y, angle: drag.angle } };
+      const result = solveCurrent();
+      if (result.blocked) state.guidePositions = previous;
+      else { state.result = result; renderScene(); updateMotion(); }
     } else if (drag.kind === 'force-body') {
       state.dynamic=P.dragBody(state.forceContext,state.dynamic,drag.id,point,drag.local);state.result=solveCurrent();state.result.forces=P.dynamicForces(state.forceContext,state.dynamic,state.result);renderScene();updateMotion();
     } else if (drag.kind === 'elastic-tip') {
@@ -1018,7 +1030,7 @@
     if (drag?.kind === 'marquee') { if ($('#mechanism-canvas').hasPointerCapture(event.pointerId)) $('#mechanism-canvas').releasePointerCapture(event.pointerId); finishMarquee(drag, event); return; }
     if ($('#mechanism-canvas').hasPointerCapture(event.pointerId)) $('#mechanism-canvas').releasePointerCapture(event.pointerId);
     if(drag?.kind==='cover-manual'){if(event.cancelled||event.type==='pointercancel')state.coverPose=drag.before;state.result=solveCurrent();renderScene();updateMotion();return;}
-    if (drag?.kind === 'guide-follower' && (event.cancelled || event.type === 'pointercancel')) { state.guidePositions = drag.before; state.result = solveCurrent(); renderScene(); updateMotion(); return; }
+    if (['guide-follower', 'free-guide'].includes(drag?.kind) && (event.cancelled || event.type === 'pointercancel')) { state.guidePositions = drag.before; state.result = solveCurrent(); renderScene(); updateMotion(); return; }
     if (['elastic-tip','force-body'].includes(drag?.kind) && (event.cancelled || event.type === 'pointercancel')) { state.dynamic = drag.before; state.result = solveCurrent(); renderScene(); updateMotion(); return; }
     if (drag?.kind === 'detection') { if (event.type === 'pointercancel' || event.cancelled) { state.magic.detectCandidates = drag.before; state.magic.detectHistory.pop(); } renderMagicImport(); renderScene(); return; }
     if (['selection', 'manipulation', 'element-control', 'outline-control', 'control'].includes(drag?.kind)) {
