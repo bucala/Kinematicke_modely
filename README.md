@@ -17,7 +17,7 @@ Slovenské webové štúdio na tvorbu, analýzu a simuláciu rovinných mechaniz
 
 ## 2.9.3 · stiahnutie modelu krytu
 
-V ponuke **Projekty** kliknite na **Stiahnuť kryt s pohyblivou kulisou (.kinmo)** a potom ho načítajte cez **Otvoriť súbor**. Model sa otvorí v Simulácii s pevným čapom a kulisou pripojenou ku krytu. Montážne roviny vyjadrujú predpoklad, že kryt ide popri paneli. [Súbor modelu](projects/Zakrytovanie-displeja-posuv-a-otocenie.kinmo)
+V ponuke **Projekty** kliknite na **Stiahnuť kryt s pohyblivou kulisou (.kinmo)** a potom ho načítajte cez **Otvoriť súbor**. Model sa otvorí v Simulácii s pevným čapom a kulisou pripojenou ku krytu. V predvolenom režime **Posúvať aj otáčať** chyťte kryt mimo čapu a potiahnite ho. Miesto záberu sa môže meniť pozdĺž drážky súčasne s natočením krytu podľa smeru ťahania. Montážne roviny vyjadrujú predpoklad, že kryt ide popri paneli. [Súbor modelu](projects/Zakrytovanie-displeja-posuv-a-otocenie.kinmo)
 
 ## 2.9.2 · čap v kulise
 

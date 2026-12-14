@@ -304,7 +304,9 @@
       const body = I.root(state.project, guide);
       return I.slotJoint(state.project, body) && !I.supportPivot(state.project, body, state.result);
     });
-    const slotTools = slotted ? `<div class="segmented" role="group" aria-label="Ručný pohyb čapu v kulise"><button data-action="slot-gesture" data-mode="slide" aria-pressed="${state.slotGesture !== 'rotate'}">Posúvať po kulise</button><button data-action="slot-gesture" data-mode="rotate" aria-pressed="${state.slotGesture === 'rotate'}">Otáčať okolo čapu</button></div>` : '';
+    const slotTools = slotted ? `<div class="segmented" role="group" aria-label="Ručný pohyb čapu v kulise">${[
+      ['free', 'Posúvať aj otáčať'], ['slide', 'Posúvať po kulise'], ['rotate', 'Otáčať okolo čapu'],
+    ].map(([mode, label]) => `<button data-action="slot-gesture" data-mode="${mode}" aria-pressed="${state.slotGesture === mode}">${label}</button>`).join('')}</div>` : '';
     const simulateTools = `${slotTools}${state.trial ? `<button data-action="trial-toggle" aria-pressed="true">Ukončiť skúšku</button>` : ''}<button data-action="motion-plan">Fázy pohybu</button>${forces ? `<button data-action="force-motion" aria-pressed="${state.project.simulation?.mode === 'dynamic'}">Pohyb zo síl</button>` : ''}<button data-action="explain-movement">Prečo sa nehýbe?</button><details class="workflow-position-menu"><summary>Poloha</summary><div><button data-action="simulation-pause">Pozastaviť tu</button><button data-action="simulation-design">Vrátiť do návrhu</button><button data-action="simulation-bake">Poloha → návrh</button></div></details>`;
     const markup = `${modeTools}${componentTools}${isPanelCover()?'<button data-action="panel-cover-settings">Rozmery a pohyb krytu</button>':''}${state.phasePick ? '<button data-action="plan-pick-done">Použiť polohu</button><button data-action="plan-pick-cancel">Zrušiť výber</button>' : ''}${edit ? editTools : simulateTools}${moreMenu}`;
     const layout = `${markup}|${root.hidden}|${state.canvasSize?.width}`;

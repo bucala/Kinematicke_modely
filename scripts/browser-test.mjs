@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { root } from './manifest.mjs';
 import { checkShapeTools, checkShapeTouch } from '../tests/shape-browser.mjs';
-import { checkSelectionTools, checkGuideHinge, checkPinSlot } from '../tests/selection-browser.mjs';
+import { checkSelectionTools, checkGuideHinge, checkPinSlot, checkDownloadedCoverMotion } from '../tests/selection-browser.mjs';
 
 // Runs tests/browser.html and a boot smoke test of the application in headless Chromium.
 // Playwright is not a project dependency: npm i --no-save playwright && npx playwright install chromium
@@ -95,6 +95,7 @@ try {
     const {project, result, mode} = state;
     return mode === 'simulate' && !result.blocked && KinmoEditor.freedom(project,result).free === 2;
   }));
+  await checkDownloadedCoverMotion(cover.view, check);
   await cover.view.locator('[data-action="projects"]').click();
   await cover.view.locator('[data-action="load-panel-cover"]').click();
   const coverId = await cover.view.evaluate(() => state.project.id);

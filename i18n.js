@@ -16,7 +16,8 @@
  ["Ručný pohyb čapu v kulise", "Manual pin-in-slot motion", "Manuelle Bewegung des Bolzens in der Kulisse"],
  ["Posúvať po kulise", "Slide along slot", "Entlang der Kulisse verschieben"],
  ["Otáčať okolo čapu", "Turn around pin", "Um den Bolzen drehen"],
- ["V Simulácii vyberte Posúvať po kulise alebo Otáčať okolo čapu a potiahnite teleso.", "In Simulation, choose Slide along slot or Turn around pin and drag the body.", "Wählen Sie unter Simulation Entlang der Kulisse verschieben oder Um den Bolzen drehen und ziehen Sie den Körper."],
+ ["Posúvať aj otáčať", "Slide and turn", "Verschieben und drehen"],
+ ["V Simulácii potiahnite teleso v režime Posúvať aj otáčať.", "In Simulation, drag the body in Slide and turn mode.", "Ziehen Sie in der Simulation den Körper im Modus Verschieben und drehen."],
 
  ["Poradie vrstiev", "Layer order", "Ebenenreihenfolge"],
  ["Použiť rozmery", "Apply dimensions", "Maße übernehmen"],

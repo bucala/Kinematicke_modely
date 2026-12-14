@@ -176,10 +176,10 @@
     const local = path.map(point => K.localPoint(frame, point));
     return { pin, path: local, contact: K.nearestOnPath(K.localPoint(frame, pin), local) };
   }
-  function slotDragPosition(support, angle, start, pointer, rotate) {
+  function slotDragPosition(support, angle, start, pointer, mode) {
     const { pin, path, contact } = support;
     let local = contact;
-    if (rotate) {
+    if (mode === 'rotate') {
       angle += K.angleOf(pin, pointer) - K.angleOf(pin, start);
     } else {
       const delta = K.rotate({ x: pointer.x - start.x, y: pointer.y - start.y }, -angle);
@@ -187,6 +187,59 @@
     }
     const offset = K.rotate(local, angle);
     return { x: pin.x - offset.x, y: pin.y - offset.y, angle };
+  }
+  function slotDragHandle(support, angle, start) {
+    const { pin, path, contact } = support;
+    const grab = K.worldPoint({ a: contact, angle: -angle }, { x: start.x - pin.x, y: start.y - pin.y });
+    const track = [path[0]];
+    for (let i = 1; i < path.length; i++) {
+      const closest = K.nearestOnSegment(grab, path[i - 1], path[i]);
+      // Split at the closest point so the distance to the grab point is monotone on each interval.
+      if (closest.t > 0 && closest.t < 1) track.push({ x: closest.x, y: closest.y });
+      track.push(path[i]);
+    }
+    return { grab, track, contact: K.nearestOnPath(contact, track), angle };
+  }
+  function moveSlotHandle(pin, handle, pointer) {
+    const { grab, track, contact } = handle;
+    const radius = K.distance(pin, pointer);
+    const distance = point => K.distance(grab, point);
+    // Follow the current branch in either direction until the grab radius matches or reaches a local extremum.
+    function seek(direction) {
+      let point = contact, segment = contact.segment, travel = 0, error = Math.abs(distance(point) - radius);
+      for (let i = contact.segment + (direction > 0 ? 1 : 0); i >= 0 && i < track.length && error > 1e-8; i += direction) {
+        const end = track[i], length = K.distance(point, end);
+        if (length < 1e-8) continue;
+        const startRadius = distance(point), endRadius = distance(end);
+        if ((startRadius - radius) * (endRadius - radius) <= 0) {
+          // A radius match places the grabbed point exactly under the pointer after rotation.
+          let lo = 0, hi = 1;
+          const at = t => ({ x: K.lerp(point.x, end.x, t), y: K.lerp(point.y, end.y, t) });
+          for (let pass = 0; pass < 30; pass++) {
+            const mid = (lo + hi) / 2;
+            if ((distance(at(mid)) < radius) === (startRadius < endRadius)) lo = mid;
+            else hi = mid;
+          }
+          const t = (lo + hi) / 2;
+          return { point: { ...at(t), segment: direction > 0 ? i - 1 : i }, travel: travel + length * t, error: 0 };
+        }
+        const nextError = Math.abs(endRadius - radius);
+        if (nextError > error) break;
+        point = end; segment = direction > 0 ? i - 1 : i; travel += length; error = nextError;
+      }
+      return { point: { ...point, segment }, travel, error };
+    }
+    const forward = seek(1), backward = seek(-1);
+    const closest = forward.error === backward.error ? (forward.travel < backward.travel ? forward : backward)
+      : forward.error < backward.error ? forward : backward;
+    const local = closest.point;
+    let angle = handle.angle;
+    if (radius > 1e-8 && distance(local) > 1e-8) {
+      const turn = K.angleOf(pin, pointer) - K.angleOf(local, grab) - angle;
+      angle += ((turn % 360 + 540) % 360) - 180;
+    }
+    const offset = K.rotate(local, angle);
+    return { contact: local, position: { x: pin.x - offset.x, y: pin.y - offset.y, angle } };
   }
   function status(project, r, samples = []) {
     let member = project.elements.find(v => v.id === r.elementId), port = r.point;
@@ -832,6 +885,6 @@
   global.KinmoInteraction = Object.freeze({
     nodeKey, elementKey, jointKey, dimensionKey, controlKey, outlineKey, pathKey, controlPoints, pointKeys, target, reference, validSelection, select, fixed, status, root, suggestJoint, hitTest, hitTargets, boxSelect, mountRank, setMotorOutput, drawOrder, restack, setRailMotion,
     addNode, disconnect, disconnectBody, toggleBodyFixed, setJoint, toggleFixed, deleteSelection, setCoordinates, transformPoints, translate,
-    setBodyMobility, supportPivot, slotJoint, slotSupport, slotDragPosition, setPinSlot, rigidMembers, bindRigid, unbindRigid, separateMotor, resizeMotorHousing, setDriver, setLimits, setJointLimits, setProperties, addPOI, addCamFollower, split, insertAssembly, removeControl, insertControl, setControlPoint, semicircle,
+    setBodyMobility, supportPivot, slotJoint, slotSupport, slotDragPosition, slotDragHandle, moveSlotHandle, setPinSlot, rigidMembers, bindRigid, unbindRigid, separateMotor, resizeMotorHousing, setDriver, setLimits, setJointLimits, setProperties, addPOI, addCamFollower, split, insertAssembly, removeControl, insertControl, setControlPoint, semicircle,
   });
 })(globalThis);

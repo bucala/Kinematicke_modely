@@ -99,19 +99,19 @@ test('Pin in a carried slot replaces only endpoint joints and leaves independent
   assert.equal(E.freedom(project, design).free, 2);
   assert.equal(K.nearestOnPath(design.poses[pin.id].a, design.poses[slot.id].path).distance, 0);
   const from = { x: 190, y: 110 }, to = { x: 155, y: 143 };
-  const slide = I.slotDragPosition(support, 0, from, to, false);
+  const slide = I.slotDragPosition(support, 0, from, to, 'slide');
   const moved = K.solve(project, 0, { bodyPositions: { [shape.id]: slide } });
   assert.equal(moved.poses[shape.id].angle, 0);
   near(moved.poses[shape.id].a, { x: design.poses[shape.id].a.x - 35, y: design.poses[shape.id].a.y });
   const shifted = I.slotSupport(project, project.elements[0], moved);
-  const turn = I.slotDragPosition(shifted, 0, { x: pin.x + 120, y: pin.y }, { x: pin.x, y: pin.y - 120 }, true);
+  const turn = I.slotDragPosition(shifted, 0, { x: pin.x + 120, y: pin.y }, { x: pin.x, y: pin.y - 120 }, 'rotate');
   const rotated = K.solve(project, 0, { bodyPositions: { [shape.id]: turn } });
   assert.equal(rotated.poses[shape.id].angle, 90);
   near(rotated.poses[pin.id].a, design.poses[pin.id].a);
   near(I.slotSupport(project, project.elements[0], rotated).contact, shifted.contact);
   assert(!moved.blocked && !rotated.blocked);
   const analysis = W.diagnose(project, rotated);
-  assert(analysis.hints.some(text => text.includes('Posúvať po kulise')));
+  assert(analysis.hints.some(text => text.includes('Posúvať aj otáčať')));
   assert(!analysis.checks.some(check => check.action === 'motor'));
   assert.equal(I.setPinSlot(project, a, slot.id).connections.length, 2);
 });
@@ -124,4 +124,18 @@ test('Adding an unrestrained bearing seats it in a fixed curved slot without mov
   const at = E.design(next, 0).poses;
   near(at[pin.id].a, K.nearestOnPath({x: pin.x, y: pin.y}, at[slot.id].path));
   assert.deepEqual(at[slot.id], E.design(original, 0).poses[slot.id]);
+});
+
+test('A combined drag keeps the contact on its branch and clamps at the end of the slot', () => {
+  const pin = {x: 100, y: 30};
+  const handle = I.slotDragHandle({
+    pin, contact:{x:70,y:0}, path:[{x:0,y:0},{x:120,y:0}],
+  }, 0, {x:70,y:60});
+  const move = I.moveSlotHandle(pin, handle, {x:5,y:30});
+  near(move.contact, {x:120,y:0});
+  near(K.worldPoint({a:move.position, angle:move.position.angle}, move.contact), pin);
+  const grip = K.worldPoint({a:move.position, angle:move.position.angle}, handle.grab);
+  assert(Math.abs(K.distance(grip,pin) - Math.hypot(80,30)) < 1e-5);
+  const end = I.moveSlotHandle(pin, {...handle, contact:move.contact, angle:move.position.angle}, {x:0,y:30});
+  near(end.contact, move.contact);
 });
