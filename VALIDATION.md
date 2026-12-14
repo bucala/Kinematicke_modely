@@ -1,5 +1,9 @@
 # Stav overenia
 
+## 2.9.3 · distribúcia modelu
+
+- Chromium stiahne model z ponuky **Projekty** a importuje stiahnuté bajty. Overí názov súboru, otvorenie v Simulácii a dve voľné súradnice bez blokovania.
+
 ## 2.9.2 · čap v kulise
 
 - Mechanické regresie overujú nahradenie otočnej väzby na konci kulisy, zachovanie pevného uloženia čapu, dve voľné súradnice, počiatočné usadenie, posuv a otočenie bez odchýlky od dráhy.

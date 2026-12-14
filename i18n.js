@@ -2,6 +2,7 @@
 (function(global){
  'use strict';
  const rows=[
+ ["Stiahnuť kryt s pohyblivou kulisou (.kinmo)", "Download cover with movable slot (.kinmo)", "Abdeckung mit beweglicher Kulisse herunterladen (.kinmo)"],
  ["Čap do kulisy…", "Pin into slot…", "Bolzen in Kulisse…"],
  ["Čap v kulise", "Pin in slot", "Bolzen in Kulisse"],
  ["Čap v kulise · posuv aj otočenie", "Pin in slot · slide and turn", "Bolzen in Kulisse · verschieben und drehen"],

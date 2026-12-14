@@ -5,3 +5,8 @@
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' http://127.0.0.1:8765; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
 
 # Pravidla Cache-Control pre index.html a vsetky skripty doplni scripts/build.mjs podla project-files.json.
+
+/projects/Zakrytovanie-displeja-posuv-a-otocenie.kinmo
+  Content-Type: application/vnd.kinmo+json
+  Content-Disposition: attachment; filename="Zakrytovanie-displeja-posuv-a-otocenie.kinmo"
+  Cache-Control: no-cache
