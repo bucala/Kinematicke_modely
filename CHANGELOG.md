@@ -1,5 +1,10 @@
 # História zmien
 
+## 2.9.3 · stiahnutie modelu krytu
+
+- Ponuka **Projekty** umožňuje stiahnuť samostatný model krytu s pohyblivou kulisou a pevným čapom. Súbor `.kinmo` je súčasťou statickej aplikácie a zdrojového ZIP.
+- Pri jednom pevnom čape a pohyblivej kulise je predvolený režim **Posúvať aj otáčať**. Bod uchopenia sleduje kurzor v dosahu drážky a zároveň mení posuv aj natočenie. Samostatný posuv a otáčanie zostávajú v ponuke.
+
 ## 2.9.2 · posuv a otáčanie na čape
 
 - Výber čapu, kontextová ponuka a vlastnosti ponúknu **Čap do kulisy…** pre priamu aj zakrivenú dráhu. Otočný spoj na koniec tej istej kulisy sa nahradí jednou väzbou na celú dráhu. Zmena už priradenej dráhy upraví existujúcu väzbu. Ostatné uloženia zostávajú aktívne a zmenu možno vrátiť krokom Späť.

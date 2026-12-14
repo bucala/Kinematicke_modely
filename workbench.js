@@ -288,7 +288,7 @@
   function diagnose(project, result) {
     const rows = constraints(project, result), freedom = global.KinmoMechanics?global.KinmoMechanics.mobility(project,result):E.freedom(project,result), hints = [...(freedom.assumptions||[])], duplicates = [], conflicts = [];
     const movableSlot = project.elements.find(e => !e.parentId && I.slotJoint(project, e) && !I.supportPivot(project, e, result));
-    const manualSlot = 'V Simulácii vyberte Posúvať po kulise alebo Otáčať okolo čapu a potiahnite teleso.';
+    const manualSlot = 'V Simulácii potiahnite teleso v režime Posúvať aj otáčať.';
     const groups = new Map();
     for (const j of project.connections.filter((j) => !j.rigidAssemblyId && !j.builtin)) {
       const first = `${j.a.elementId}:${j.a.point}`, second = `${j.b.elementId}:${j.b.point}`, reversed = first > second;

@@ -15,6 +15,10 @@ Slovenské webové štúdio na tvorbu, analýzu a simuláciu rovinných mechaniz
 
 > Kinematika a odhadová dynamika jedného pohonu, nie pevnostný výpočet ani výrobný výkres. Pred použitím návrhu si prečítajte [hranice simulácie](#limits).
 
+## 2.9.3 · stiahnutie modelu krytu
+
+V ponuke **Projekty** kliknite na **Stiahnuť kryt s pohyblivou kulisou (.kinmo)** a potom ho načítajte cez **Otvoriť súbor**. Model sa otvorí v Simulácii s pevným čapom a kulisou pripojenou ku krytu. V predvolenom režime **Posúvať aj otáčať** chyťte kryt mimo čapu a potiahnite ho. Miesto záberu sa môže meniť pozdĺž drážky súčasne s natočením krytu podľa smeru ťahania. Montážne roviny vyjadrujú predpoklad, že kryt ide popri paneli. [Súbor modelu](projects/Zakrytovanie-displeja-posuv-a-otocenie.kinmo)
+
 ## 2.9.2 · čap v kulise
 
 1. **Návrh.** Pripojte kulisu ku krytu cez **Pripojiť dráhu k telesu**. Pre pohyblivý kryt na pevnom čape nastavte čapu **Pohyblivosť → Pevné k zemi**.

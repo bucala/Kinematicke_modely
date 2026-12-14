@@ -203,9 +203,22 @@ export async function checkPinSlot(view, check) {
     await view.mouse.move(to.x, to.y, {steps: 10});
     await view.mouse.up();
   };
-  await view.locator('#workflow-tools [data-mode="slide"][data-action="slot-gesture"]').click();
   const start = await snapshot();
   const grip = {x:start.body.x+180, y:start.body.y+105};
+  const free = view.locator('#workflow-tools [data-mode="free"][data-action="slot-gesture"]');
+  check('Posuv aj otáčanie sú po otvorení predvolené', await free.getAttribute('aria-pressed') === 'true');
+  const move = await view.evaluate(({center, grip}) => {
+    const K = Kinematics, offset = K.rotate({x:grip.x-center.x-40,y:grip.y-center.y}, 28);
+    return {x:center.x+offset.x,y:center.y+offset.y};
+  }, {center:start.center, grip});
+  await drag(grip.x, grip.y, move.x, move.y);
+  const combined = await snapshot();
+  check('Jedno ťahanie posunie záber v kulise a zároveň otočí kryt', !combined.blocked && combined.error < .001
+    && Math.abs(combined.angle-start.angle-28) < 1 && Math.abs(combined.contact.x-start.contact.x-40) < 1
+    && combined.design === start.design, JSON.stringify({ angle:combined.angle, start:start.contact, end:combined.contact }));
+  await view.locator('[data-action="mode-edit"]').click();
+  await view.locator('[data-action="mode-simulate"]').click();
+  await view.locator('#workflow-tools [data-mode="slide"][data-action="slot-gesture"]').click();
   await drag(grip.x, grip.y, grip.x-40, grip.y+15);
   const slid = await snapshot();
   check('Ťahanie po kulise zmení polohu drážky na čape a zachová uhol', start.free === 2
@@ -254,4 +267,42 @@ export async function checkPinSlot(view, check) {
   check('Zmena dráhy toho istého čapu nepridá druhú väzbu', await view.evaluate(({slot,joint}) =>
     state.project.connections.length === 1 && state.project.connections[0].id === joint
     && state.project.connections[0].b.elementId === slot, second));
+}
+
+export async function checkDownloadedCoverMotion(view, check) {
+  const plan = await view.evaluate(() => {
+    const K = Kinematics, I = KinmoInteraction;
+    const slot = state.project.elements.find(e => e.straightGuide), body = I.root(state.project, slot);
+    const pose = state.result.poses[body.id], support = I.slotSupport(state.project, body, state.result);
+    const grip = {x: 220, y: 20};
+    const grab = K.localPoint({a: pose.controlOrigin || pose.a, angle: pose.angle}, grip);
+    const path = support.path;
+    // Start at the end of the short leg, follow the bend, then move onto the long straight segment.
+    const contacts = [...path.slice(1).reverse(), {x: path[1].x + 80, y: path[1].y}];
+    const matrix = document.querySelector('#mechanism-canvas').getScreenCTM();
+    const screen = p => new DOMPoint(p.x, p.y).matrixTransform(matrix).toJSON();
+    return {
+      bodyId: body.id, slotId: slot.id, pin: support.pin, grab, design: JSON.stringify(state.project), start: screen(grip),
+      route: contacts.map((contact, i) => {
+        const angle = 40 * i / (contacts.length - 1);
+        const position = K.worldPoint({a: support.pin, angle}, {x:grab.x-contact.x,y:grab.y-contact.y});
+        return {screen: screen(position), position, contact, angle};
+      }),
+    };
+  });
+  check('Stiahnutý kryt má predvolený posuv aj otáčanie', await view.locator('#workflow-tools [data-mode="free"]').getAttribute('aria-pressed') === 'true');
+  await view.mouse.move(plan.start.x, plan.start.y);
+  await view.mouse.down();
+  for (const step of plan.route) await view.mouse.move(step.screen.x, step.screen.y, {steps: 3});
+  await view.mouse.up();
+  const target = plan.route.at(-1);
+  check('Stiahnutý kryt pri jednom ťahaní prejde oblúkom a otočí sa o 40°', await view.evaluate(({plan, target}) => {
+    const K = Kinematics, I = KinmoInteraction, result = state.result, pose = result.poses[plan.bodyId];
+    const support = I.slotSupport(state.project, state.project.elements.find(e => e.id === plan.bodyId), result);
+    const grip = K.worldPoint({a: pose.controlOrigin || pose.a, angle: pose.angle}, plan.grab);
+    return !result.blocked && result.collisions.length === 0 && K.distance(plan.pin, support.pin) < .001
+      && K.nearestOnPath(plan.pin, result.poses[plan.slotId].path).distance < .001
+      && K.distance(support.contact, target.contact) < .1 && K.distance(grip, target.position) < .1
+      && Math.abs(pose.angle - target.angle) < .1 && JSON.stringify(state.project) === plan.design;
+  }, {plan, target}));
 }

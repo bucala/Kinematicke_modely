@@ -16,7 +16,7 @@
     state.selectedElementIds = state.selected ? [I.elementKey(state.selected)] : []; state.hoveredTargetId = null;
     state.traceRef = isDoubleDrawer() ? { elementId: 'bearing-1', point: 'a' } : defaultTraceReference();
     state.traceMode = isDoubleDrawer() ? 'bearings' : 'single'; state.traceSpace = 'world';
-    state.slotGesture = 'slide'; state.pendingJoint = null; state.dimensionPick = null; state.measure = null; state.tool = 'select'; state.analysis = false; state.inspectorTab = 'geometry'; state.view = null;
+    state.slotGesture = 'free'; state.pendingJoint = null; state.dimensionPick = null; state.measure = null; state.tool = 'select'; state.analysis = false; state.inspectorTab = 'geometry'; state.view = null;
     state.inspectorOpen = false; updateInspectorVisibility();
     state.editPivot = null; state.diagnosticAnalysis = null;
     state.multiSelect=false;state.isolatedIds=null;state.motorCapacityCache=null;state.expandedAssemblies={};state.motorGuardStarted=false;state.motorGuardLastMotion=null;
@@ -313,6 +313,7 @@
       ${globalThis.kinmoRecoveryText?'<button class="button button-secondary" data-action="project-recovery">Zachovať nájdenú zálohu</button>':''}<h3 class="projects-section-title">Šablóny</h3>${templateCards(['drawer', 'fourbar', 'crank'])}
       <div class="project-catalog-row"><button class="saved-project" data-action="load-double-drawer"><span class="saved-project-icon">${icon('folder', 22)}</span><span><strong>${escape(DD.NAME)}</strong><small>Dve kulisy · odhadové rozmery</small></span>${icon('arrow', 16)}</button>${ib('copy', 'duplicate-prepared', 'Duplikovať pripravený projekt')}${ib('info', 'project-info', 'Zobraziť náčrt a predpoklady projektu')}</div>
       <div class="project-catalog-row"><button class="saved-project" data-action="load-panel-cover"><span class="saved-project-icon">${icon('panel',22)}</span><span><strong>${escape(PC.NAME)}</strong><small>Posuv a preklopenie 180° · odhadové rozmery</small></span>${icon('arrow',16)}</button>${ib('copy','duplicate-panel-cover','Duplikovať kryt displeja')}${ib('info','panel-cover-info','Predpoklady krytu displeja')}</div>
+      <a class="button button-secondary" href="./projects/Zakrytovanie-displeja-posuv-a-otocenie.kinmo" download="Zakrytovanie-displeja-posuv-a-otocenie.kinmo">${icon('import',16)}<span>Stiahnuť kryt s pohyblivou kulisou (.kinmo)</span></a>
       <h3 class="projects-section-title">Uložené · ${projects.length} / 20</h3><div class="projects-list">${storageError ? `<p class="magic-error" role="alert">${escape(storageError)}</p>` : saved || '<div class="empty-projects">Zatiaľ nemáte uložené projekty.</div>'}</div>`, true);
   }
 

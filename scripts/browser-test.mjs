@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { root } from './manifest.mjs';
 import { checkShapeTools, checkShapeTouch } from '../tests/shape-browser.mjs';
-import { checkSelectionTools, checkGuideHinge, checkPinSlot } from '../tests/selection-browser.mjs';
+import { checkSelectionTools, checkGuideHinge, checkPinSlot, checkDownloadedCoverMotion } from '../tests/selection-browser.mjs';
 
 // Runs tests/browser.html and a boot smoke test of the application in headless Chromium.
 // Playwright is not a project dependency: npm i --no-save playwright && npx playwright install chromium
@@ -81,6 +81,22 @@ try {
   await cover.view.waitForSelector('#workspace');
   await cover.view.locator('[data-action="projects"]').click();
   check('Kryt displeja je samostatný pripravený projekt vedľa šuflíka', await cover.view.locator('[data-action="load-double-drawer"]').count() === 1 && await cover.view.locator('[data-action="load-panel-cover"]').count() === 1);
+  const [coverDownload] = await Promise.all([
+    cover.view.waitForEvent('download'),
+    cover.view.locator('#modal a[download$=".kinmo"]').click(),
+  ]);
+  const coverFilename = 'Zakrytovanie-displeja-posuv-a-otocenie.kinmo';
+  check('Projekty stiahnu natívny model pod správnym názvom', coverDownload.suggestedFilename() === coverFilename && !await coverDownload.failure());
+  await cover.view.locator('#import-file').setInputFiles({
+    name: coverFilename, mimeType: 'application/vnd.kinmo+json', buffer: await readFile(await coverDownload.path()),
+  });
+  await cover.view.waitForSelector('#workflow-tools [data-action="slot-gesture"][data-mode="slide"]');
+  check('Stiahnutý model sa otvorí v Simulácii s pevným čapom a dvomi voľnosťami', await cover.view.evaluate(() => {
+    const {project, result, mode} = state;
+    return mode === 'simulate' && !result.blocked && KinmoEditor.freedom(project,result).free === 2;
+  }));
+  await checkDownloadedCoverMotion(cover.view, check);
+  await cover.view.locator('[data-action="projects"]').click();
   await cover.view.locator('[data-action="load-panel-cover"]').click();
   const coverId = await cover.view.evaluate(() => state.project.id);
   const coverCycle = await cover.view.evaluate(() => [0,25,55,75,100].every(q => { setMotion(q); return !state.result.blocked && state.result.guideErrors.pin < .001; }));

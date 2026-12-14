@@ -770,7 +770,9 @@
         const slot = !state.dynamic && I.slotSupport(state.project, body, state.result);
         if (!state.dynamic && !body.locked && !body.drive && (body.shapeBody || body.movableGuide || guideAssembly || slot)) {
           const pivot = I.supportPivot(state.project, body, state.result);
-          state.drag = { kind: 'free-guide', id: body.id, pointerId: event.pointerId, start: point, origin: shown.controlOrigin || shown.a, angle: shown.angle, startPose: shown, pivot, slot: pivot ? null : slot, rotateSlot: state.slotGesture === 'rotate', before: K.copy(state.guidePositions || {}) };
+          const slotMode = state.slotGesture;
+          const slotHandle = !pivot && slot && slotMode === 'free' ? I.slotDragHandle(slot, shown.angle, point) : null;
+          state.drag = { kind: 'free-guide', id: body.id, pointerId: event.pointerId, start: point, origin: shown.controlOrigin || shown.a, angle: shown.angle, startPose: shown, pivot, slot: pivot ? null : slot, slotMode, slotHandle, before: K.copy(state.guidePositions || {}) };
         } else {
           state.drag = { kind: 'inverse', id: e.id, key: nodeTarget?.dataset.point, fraction: K.nearestOnSegment(point, pose.a, pose.b).t, pointerId: event.pointerId, startPose: K.copy(pose) };
         }
@@ -847,10 +849,18 @@
         position = K.worldPoint({ a: drag.pivot, angle: turn }, { x: drag.origin.x - drag.pivot.x, y: drag.origin.y - drag.pivot.y });
         angle += turn;
       }
-      state.guidePositions = { ...previous, [drag.id]: drag.slot ? I.slotDragPosition(drag.slot, drag.angle, drag.start, point, drag.rotateSlot) : { ...position, angle } };
+      const handle = drag.slotHandle && I.moveSlotHandle(drag.slot.pin, drag.slotHandle, point);
+      const next = handle?.position || (drag.slot ? I.slotDragPosition(drag.slot, drag.angle, drag.start, point, drag.slotMode) : { ...position, angle });
+      state.guidePositions = { ...previous, [drag.id]: next };
       const result = solveCurrent();
       if (result.blocked) { drag.blocked = result; state.guidePositions = previous; }
-      else { drag.blocked = null; state.result = result; renderScene(); updateMotion(); }
+      else {
+        if (handle) {
+          drag.slotHandle.contact = handle.contact;
+          drag.slotHandle.angle = handle.position.angle;
+        }
+        drag.blocked = null; state.result = result; renderScene(); updateMotion();
+      }
     } else if (drag.kind === 'force-body') {
       state.dynamic=P.dragBody(state.forceContext,state.dynamic,drag.id,point,drag.local);state.result=solveCurrent();state.result.forces=P.dynamicForces(state.forceContext,state.dynamic,state.result);renderScene();updateMotion();
     } else if (drag.kind === 'elastic-tip') {
