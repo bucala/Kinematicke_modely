@@ -3,6 +3,10 @@ account_id = "065e3003eb4c6bd1bffe7afa184eb5c4"
 main = "cloudflare/worker.mjs"
 compatibility_date = "2026-10-09"
 
+# Preview builds of branches run `wrangler versions upload` directly; without this build ./dist does not exist there.
+[build]
+command = "npm run build"
+
 [assets]
 directory = "./dist"
 binding = "ASSETS"

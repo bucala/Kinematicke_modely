@@ -11,6 +11,7 @@
 - **Pohyb zo síl:** kyvadlo bez tlmenia a trenia si zachová energiu; predtým po 10 s zostalo 74 až 83 %.
 - **Čitateľnosť:** texty rozhrania majú aspoň 10 px, opravený kontrast v Projektoch a odkaz na preskočenie obsahu v tmavých témach, výrazný aktívny režim. V Simulácii sa knižnica prvkov skryje.
 - **Výkon:** kulisy sa kreslia z bodov, kde sa krivka naozaj ohýba, takže dvojitá zásuvka prekresľuje zlomok pôvodného zápisu.
+- **Náhľad pull requestov na Cloudflare:** wrangler pred nahratím sám zostaví `dist/`. Bez neho náhľad vetvy zlyhával na chýbajúcom priečinku.
 
 ## 2.9.3 · stiahnutie modelu krytu
 
