@@ -1,5 +1,17 @@
 # Balíky na stiahnutie
 
+## 2.10.0
+
+Webová aplikácia, zdrojový commit `c9297a70cf89dfeb9cc1cbdb3f0836d56e236f24`.
+
+- `Kinematika-Studio-2.10.0.zip`: jednoduchý a profesionálny režim, spájanie ťahaním, ochrana projektu otvoreného vo dvoch kartách; model krytu je v priečinku `projects`.
+
+SHA-256:
+
+```text
+f05929bab874c8a7e7697cd4560d9b5d0ee6a5279731dd0ccc93a2b8eeafb8db  Kinematika-Studio-2.10.0.zip
+```
+
 ## 2.8.0
 
 Webová aplikácia a model krytu, zdrojový commit `d1bb148587b1a5ef161aa29b959d191ac8a62a8e`.
