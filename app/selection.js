@@ -52,6 +52,7 @@
     el.hidden = !!state.shapeDraft||!state.selectedElementIds.length;
     const target = I.target(state.project, state.selectedElementIds.at(-1)), editable = target?.element && !target.element.primary && state.mode === 'edit';
     const group=target?.element?.rigidAssemblyId,canBind=state.mode==='edit'&&I.rigidMembers(state.project,state.selectedElementIds).length>=2;
+    if (isSimpleMode()) { setMarkup(el, simpleSelectionHTML(target, editable, canBind, group)); return; }
     const pinSlot = target?.element?.type === 'bearing' && !target.element.primary && state.project.elements.some(e => e.type === 'slot');
     setMarkup(el, `${pinSlot ? '<button data-action="pin-in-slot">Čap do kulisy…</button>' : ''}${editable&&!K.isElastic(target.element)&&target.element.type!=='rail'?'<button data-action="mobility">Pohyblivosť…</button>':''}${editable&&(target.element.type==='slot'||target.element.outline?.length)?`<button data-action="${state.handleMode==='geometry'?'finish-geometry':'edit-geometry'}">${state.handleMode==='geometry'?'Hotovo · presúvať teleso':'Upraviť tvar'}</button>`:''}<button data-action="multi-select" aria-pressed="${!!state.multiSelect}">${state.multiSelect?'Ukončiť výber':'Vybrať viac'}</button>${globalThis.KinmoShapeBody.guidePair(state.project,state.selectedElementIds)?'<button data-action="mount-guide">Pripojiť dráhu k telesu</button>':''}${target?.element?.type==='slot'&&target.element.parentId&&!target.element.rigidAssemblyId?'<button data-action="unmount-guide">Odpojiť dráhu</button>':''}${canBind?'<button data-action="bind-rigid">Spojiť napevno</button>':''}${group?'<button data-action="unbind-rigid">Rozpojiť zostavu</button>':''}<button data-action="isolate-selection" aria-pressed="${!!state.isolatedIds}">${state.isolatedIds?'Zobraziť všetko':'Izolovať výber'}</button><span>${state.selectedElementIds.length} ${state.selectedElementIds.length === 1 ? 'vybraná položka' : 'vybraných položiek'}</span><button data-action="selection-settings"${editable ? '' : ' disabled'}>Spojenia / uloženie…</button><button data-action="properties-overview">Vlastnosti…</button><button class="mobile-selection-button" data-action="mobile-selection" aria-haspopup="dialog">${escape(target?.element?.name || 'Upraviť výber')}</button>`);
   }
@@ -75,7 +76,9 @@
     toolbar.hidden = !enabled;
     if (!enabled) { toolbar.innerHTML = ''; return ''; }
     const single = selected.length === 1 ? selected[0] : null, canLength = single && raw.length===1&&raw[0]===ids[0] && ['link', 'panel', 'ground', 'rail'].includes(single.type) && !single.outline.length;
-    toolbar.innerHTML = `${canThickness ? '<button data-action="edit-thickness">Hrúbka / priemer</button>' : ''}${canTransform ? `<button data-action="edit-numbers">${icon('ruler', 13)}X / Y</button><button data-action="edit-rotation">${icon('reset', 13)}Uhol</button><button data-action="edit-pivot">${icon('target', 13)}Bod otáčania</button>${canLength ? '<button data-action="edit-length">Dĺžka</button>' : ''}` : ''}`;
+    // The simple mode keeps the handles on the canvas; a click on one opens its exact value.
+    if (isSimpleMode()) { toolbar.hidden = true; toolbar.innerHTML = ''; }
+    else toolbar.innerHTML = `${canThickness ? '<button data-action="edit-thickness">Hrúbka / priemer</button>' : ''}${canTransform ? `<button data-action="edit-numbers">${icon('ruler', 13)}X / Y</button><button data-action="edit-rotation">${icon('reset', 13)}Uhol</button><button data-action="edit-pivot">${icon('target', 13)}Bod otáčania</button>${canLength ? '<button data-action="edit-length">Dĺžka</button>' : ''}` : ''}`;
     if (window.innerWidth <= 640 && !state.mobileHandles) return '';
     if (single && (single.type === 'motor' || single.role === 'motor-housing')) {
       const pose = state.result.poses[single.id], base = single.type === 'motor' ? pose.a : pose.c, diameter = W.thickness(single).value;
@@ -263,12 +266,13 @@
 
   function snapOptions() {
     const matrix = $('#mechanism-canvas').getScreenCTM(), scale = Math.hypot(matrix?.a || 1, matrix?.b || 0);
-    return { enabled: state.smartSnap && !state.snapSuppressed, tolerance: 8 / scale, paths: snapPaths(),allowedElements:state.isolatedIds||undefined };
+    return { enabled: snappingActive() && !state.snapSuppressed, tolerance: (isSimpleMode() ? 12 : 8) / scale, paths: snapPaths(),allowedElements:state.isolatedIds||undefined };
   }
 
   function placementAt(type, point) {
     const template = K.makeElement(type), mount = I.pointKeys(template).includes(state.placementMount) ? state.placementMount : type === 'rail' ? 'c' : 'a';
-    const e = W.placement(state.project, type, point, mount), preview = W.findPlacementSnap(state.project, e, { ...snapOptions(), cursor: point, sourcePoint: mount, previous: state.placementPreview?.preview });
+    const e = W.placement(state.project, type, point, mount); let preview = W.findPlacementSnap(state.project, e, { ...snapOptions(), cursor: point, sourcePoint: mount, previous: state.placementPreview?.preview });
+    if (!state.smartSnap && !connectableSnap(preview)) preview = null;
     if (preview) { e.x += preview.delta.x; e.y += preview.delta.y; }
     else if (state.snap && !state.snapSuppressed) { e.x += Math.round(point.x / 5) * 5 - point.x; e.y += Math.round(point.y / 5) * 5 - point.y; }
     state.placementPreview = { element: e, preview, mount, point: { ...point } };
@@ -314,16 +318,18 @@
       const choices=WF.connectionChoices(drag.projectBefore,drag.nodeConnection,drag.resultBefore,{x:drag.anchor.x+delta.x,y:drag.anchor.y+delta.y},snapOptions().tolerance,!!drag.mount).filter(c=>viewElementVisible(c.target.elementId));
       if(choices.length){const preview={...choices[0],alternatives:choices};drag.preview=preview;state.snapPreview=preview;return preview;}
     }
-    const preview = W.findSnap(drag.projectBefore, drag.keys, drag.resultBefore, delta, { ...snapOptions(), wholeBodies: drag.kind === 'manipulation' || !!drag.mount, sourcePoint: drag.mount?.point, previous: drag.preview, axis, cursor: drag.start });
+    let preview = W.findSnap(drag.projectBefore, drag.keys, drag.resultBefore, delta, { ...snapOptions(), wholeBodies: drag.kind === 'manipulation' || !!drag.mount, sourcePoint: drag.mount?.point, previous: drag.preview, axis, cursor: drag.start });
+    // Automatic snapping only offers places where a joint can be made; loose alignments stay on request.
+    if (!state.smartSnap && !connectableSnap(preview)) preview = null;
     drag.preview = preview; state.snapPreview = preview;
     return preview;
   }
 
   function smartSnapSVG(scale) {
-    const preview = (state.smartSnap || state.snapPreview?.direct) && !state.snapSuppressed && state.snapPreview;
+    const preview = (snappingActive() || state.snapPreview?.direct) && !state.snapSuppressed && state.snapPreview;
     if (!preview) return '';
     const at = preview.point, target = preview.target.at, radius = 9 / scale;
-    return `<g data-editor-overlay="smart-snap" class="smart-snap-preview" pointer-events="none">${line(at, target, 'stroke="var(--accent)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"')}<circle cx="${at.x}" cy="${at.y}" r="${radius}" fill="var(--paper)" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M${at.x - radius / 2} ${at.y}h${radius}M${at.x} ${at.y - radius / 2}v${radius}" fill="none" stroke="var(--accent)" vector-effect="non-scaling-stroke"/><text x="${at.x + 14 / scale}" y="${at.y - 13 / scale}" font-size="${11 / scale}" fill="var(--ink)">${escape(preview.label)} · len náhľad</text></g>`;
+    return `<g data-editor-overlay="smart-snap" class="smart-snap-preview" pointer-events="none">${line(at, target, 'stroke="var(--accent)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"')}<circle cx="${at.x}" cy="${at.y}" r="${radius}" fill="var(--paper)" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M${at.x - radius / 2} ${at.y}h${radius}M${at.x} ${at.y - radius / 2}v${radius}" fill="none" stroke="var(--accent)" vector-effect="non-scaling-stroke"/><text x="${at.x + 14 / scale}" y="${at.y - 13 / scale}" font-size="${11 / scale}" fill="var(--ink)">${isSimpleMode() && connectableSnap(preview) ? `${jointPhrase(jointTypesFor(snapReference(preview.source), snapReference(preview.target))[0])} · ${escape(preview.label)}` : `${escape(preview.label)} · len náhľad`}</text></g>`;
   }
 
   function renderSmartSnapPreview() {
@@ -342,6 +348,7 @@
   }
 
   function offerSnapConnection(preview, merge = false) {
+    if (isSimpleMode()) { if (!state.snapSuppressed) autoConnect(preview); return; }
     if ((!state.smartSnap && !preview?.direct) || state.snapSuppressed || !preview || !['endpoint', 'midpoint', 'guide', 'cam-contact'].includes(preview.kind)) return;
     state.pendingSnap = K.copy(preview);
     state.snapTransaction = merge ? { historyLength: state.history.length, project: JSON.stringify(state.project) } : null;
@@ -350,20 +357,22 @@
   }
 
   function dismissSnapChoices() {
-    state.pendingSnap = null; state.snapTransaction = null;
+    state.pendingSnap = null; state.snapTransaction = null; state.quickJoint = null;
     renderSnapChoices(); renderBindingTools();
   }
 
   function renderSnapChoices() {
-    const el = $('#snap-choices'), preview = state.pendingSnap;
-    if (!el) return; el.hidden = !preview;
-    if (!preview) return;
+    const el = $('#snap-choices'), quick = state.pendingSnap ? null : currentQuickJoint(), preview = state.pendingSnap || quick && { point: jointPoints(quick).a };
+    if (!el) return; el.hidden = !preview?.point;
+    if (el.hidden) return;
+    if (quick) el.innerHTML = quickJointHTML(quick); else {
     const target = state.project.elements.find((e) => e.id === preview.target.elementId), source = state.project.elements.find((e) => e.id === preview.source.elementId);
     const types = preview.kind === 'cam-contact' ? [['cam-contact', 'Kontakt vačky']] : preview.target.ref?.point === 'curve' ? [...(target?.type === 'rail' ? [['prismatic', 'Posuvne']] : []), ['point-path', 'Otočne v dráhe']] : K.isElastic(source) || K.isElastic(target) ? [['revolute', 'Otočne']] : [['revolute', 'Vložiť otočný čap'], ['fixed', 'Spojiť napevno']];
     const suggested = I.suggestJoint(state.project, preview.source.ref || {elementId: source?.id, point:'a'}, preview.target.ref || {elementId: target?.id, point:'a'});
     types.sort((a,b) => Number(b[0] === suggested) - Number(a[0] === suggested));
     el.innerHTML = `<span>${escape(source?.name || 'Prvok')} ↔ ${escape(target?.name || 'Montážny bod')}</span>${preview.alternatives?.length>1 ? `<label>Cieľ spojenia<select class="property-select" data-setting="connection-target">${preview.alternatives.map((p,i)=>`<option value="${i}"${p.target.elementId===preview.target.elementId&&p.target.ref?.point===preview.target.ref?.point?' selected':''}>${escape(p.label)}</option>`).join('')}</select></label>` : ''}<div>${types.map(([type, label]) => `<button type="button" data-action="snap-connect" data-type="${type}">${label}</button>`).join('')}<button type="button" data-action="snap-preview" data-type="${types[0][0]}">Náhľad…</button><button type="button" data-action="snap-position">Iba zarovnať</button></div><small>Vyberte typ spojenia · Escape ponechá polohu · Späť vráti celé prichytenie</small>`;
     if (preview.alternatives?.length > 1) el.innerHTML += snapTargetDiagram(preview);
+    }
     const matrix = $('#mechanism-canvas').getScreenCTM(), area = $('#canvas-area').getBoundingClientRect();
     if (matrix) {
       el.style ||= {}; el.style.maxHeight = `${Math.max(100, (area.height || 450) - 24)}px`;
@@ -385,7 +394,7 @@
   }
 
   function submitSnapConnection(data) {
-    if ((!state.smartSnap && !state.pendingSnap?.direct) || !state.pendingSnap) throw new Error('Prichytávanie je vypnuté alebo náhľad už neplatí.');
+    if ((!snappingActive() && !state.pendingSnap?.direct) || !state.pendingSnap) throw new Error('Prichytávanie je vypnuté alebo náhľad už neplatí.');
     const transaction = state.snapTransaction;
     if (transaction && (transaction.historyLength !== state.history.length || transaction.project !== JSON.stringify(state.project))) { dismissSnapChoices(); throw new Error('Model sa zmenil. Prichyťte body znova.'); }
     const next = W.connectSnap(state.project, state.pendingSnap, String(data.get('type')));

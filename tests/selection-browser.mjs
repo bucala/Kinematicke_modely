@@ -1,5 +1,5 @@
 export async function checkSelectionTools(view,check){
- await view.evaluate(async()=>{await kinmoStorageReady;const K=Kinematics,S=KinmoShapeBody,body=S.create([{x:0,y:0},{x:240,y:0},{x:240,y:180},{x:0,y:180}],'Nosné teleso'),guide={...K.makeElement('slot',300,50),curveKind:'polyline',controls:[{x:10,y:15},{x:110,y:15}],name:'Voľná kulisa'};await replaceProject(K.validateProject({...K.preset('custom'),name:'Kontrola pohyblivosti',elements:[body,guide]}));state.snap=false;state.angleSnap=false;selectTarget(KinmoInteraction.pathKey(guide.id));fitView();renderScene();});
+ await view.evaluate(async()=>{await kinmoStorageReady;setDetailLevel('advanced');const K=Kinematics,S=KinmoShapeBody,body=S.create([{x:0,y:0},{x:240,y:0},{x:240,y:180},{x:0,y:180}],'Nosné teleso'),guide={...K.makeElement('slot',300,50),curveKind:'polyline',controls:[{x:10,y:15},{x:110,y:15}],name:'Voľná kulisa'};await replaceProject(K.validateProject({...K.preset('custom'),name:'Kontrola pohyblivosti',elements:[body,guide]}));state.snap=false;state.angleSnap=false;selectTarget(KinmoInteraction.pathKey(guide.id));fitView();renderScene();});
  const ids=await view.evaluate(()=>({body:state.project.elements[0].id,guide:state.project.elements[1].id}));
  await view.locator('#selection-summary [data-action="mobility"]').click();await view.locator('#mobility-form [name="mode"]').selectOption('free');await view.locator('#mobility-form button:not([type]),#mobility-form button[type="submit"]').last().click();
  check('Uvoľnená kulisa má skutočné tri voľnosti',await view.evaluate(({guide})=>state.project.elements.find(e=>e.id===guide).movableGuide&&!KinmoInteraction.fixed(state.project,{elementId:guide,point:'a'})&&KinmoEditor.freedom(state.project,state.result).free===6,ids));
@@ -67,7 +67,7 @@ export async function checkGuideHinge(view, check) {
     await replaceProject(Kinematics.validateProject({...Kinematics.preset('custom'), elements:[body]}));
     state.ghosts = true;
     state.snap = false;
-    state.smartSnap = false;
+    setDetailLevel('advanced'); state.smartSnap = false;
     fitView();
     renderScene();
   });
@@ -147,7 +147,7 @@ export async function checkPinSlot(view, check) {
     const project = K.validateProject({...K.preset('custom'), elements:[cover,slot]});
     await replaceProject(S.mountGuide(project,slot.id,cover.id,KinmoEditor.design(project,0)));
     state.snap = false;
-    state.smartSnap = false;
+    setDetailLevel('advanced'); state.smartSnap = false;
     fitView();
     renderScene();
     return { cover: cover.id, slot: slot.id };

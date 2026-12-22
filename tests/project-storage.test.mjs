@@ -201,3 +201,28 @@ test("Startup supports legacy IndexedDB and refuses corrupted data without a val
     /poškodený/,
   );
 });
+
+test("A store changed by another tab is stale until the new text is adopted", () => {
+  const f = fixture();
+  f.store.write([{ id: "one" }], "one");
+  assert.equal(f.store.stale(), false);
+  f.markerFail = false;
+  let local = JSON.stringify({ store: "indexeddb", count: 1, revision: "a" });
+  const commits = [];
+  const other = S.create({
+    readLocal: () => local,
+    writeLocal: (text) => { local = text; },
+    writeMarker: () => {},
+    writeBackup: () => Promise.resolve(),
+    onCommit: (text, mode) => commits.push(mode),
+    initialText: '[{"id":"one"}]',
+    initialSource: "indexeddb",
+  });
+  assert.equal(other.stale(), false);
+  local = JSON.stringify({ store: "indexeddb", count: 1, revision: "b" });
+  assert.equal(other.stale(), true);
+  other.adopt('[{"id":"two"}]', "indexeddb");
+  assert.equal(other.stale(), false);
+  assert.equal(other.read(), '[{"id":"two"}]');
+  assert.deepEqual(commits, ["indexeddb"]);
+});

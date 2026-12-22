@@ -5,6 +5,7 @@ import path from 'node:path';
 import { root } from './manifest.mjs';
 import { checkShapeTools, checkShapeTouch } from '../tests/shape-browser.mjs';
 import { checkSelectionTools, checkGuideHinge, checkPinSlot, checkDownloadedCoverMotion } from '../tests/selection-browser.mjs';
+import { checkSimpleMode, checkTwoTabs } from '../tests/simple-browser.mjs';
 
 // Runs tests/browser.html and a boot smoke test of the application in headless Chromium.
 // Playwright is not a project dependency: npm i --no-save playwright && npx playwright install chromium
@@ -52,6 +53,11 @@ try {
   const shapes=await page(`${origin}/`);await shapes.view.waitForSelector('#workspace');await checkShapeTools(shapes.view,check);check('Tvarové telesá bez chýb stránky',!shapes.errors.length,shapes.errors.join(' | '));await shapes.view.close();
 
   const shapeTouch=await page(`${origin}/`,{width:390,height:844},{isMobile:true,hasTouch:true});await shapeTouch.view.waitForSelector('#workspace');await checkShapeTouch(shapeTouch.view,check);check('Dotykové kreslenie bez chýb stránky',!shapeTouch.errors.length,shapeTouch.errors.join(' | '));await shapeTouch.view.close();
+
+  const simple = await page(`${origin}/`); await simple.view.waitForSelector('#workspace'); await checkSimpleMode(simple.view, check); check('Jednoduchý režim bez chýb stránky', !simple.errors.length, simple.errors.join(' | ')); await simple.view.close();
+  const tabs = await browser.newContext(), tabA = await tabs.newPage(), tabB = await tabs.newPage();
+  for (const tab of [tabA, tabB]) { await tab.goto(`${origin}/`); await tab.waitForSelector('#workspace'); }
+  await checkTwoTabs(tabA, tabB, check); await tabs.close();
 
   const selection=await page(`${origin}/`);await selection.view.waitForSelector('#workspace');await checkSelectionTools(selection.view,check);check('Výber a pohyblivosť bez chýb stránky',!selection.errors.length,selection.errors.join(' | '));await selection.view.close();
 

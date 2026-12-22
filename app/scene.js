@@ -50,6 +50,24 @@
     svg._sceneLayers = layers;
   }
 
+  // A slot has hundreds of computed points; the drawing needs only those where the curve really bends. The dropped ones
+  // lie within about 0.01 mm of the drawn line, so a moving slot costs a fraction of the text and of the repaint.
+  function slotD(path) {
+    if (path.length < 40) return pathD(path);
+    const known = slotD.cache ||= new WeakMap(), last = known.get(path);
+    if (last && last.end === path.at(-1) && last.count === path.length) return last.text;
+    const kept = [path[0]];
+    let from = path[0], dx = path[1].x - from.x, dy = path[1].y - from.y;
+    for (let i = 1; i < path.length - 1; i++) {
+      const p = path[i], q = path[i + 1], x = q.x - p.x, y = q.y - p.y, length = Math.hypot(q.x - from.x, q.y - from.y);
+      const turn = Math.abs(Math.atan2(dx * y - dy * x, dx * x + dy * y));
+      if (length * turn > .08) { kept.push(p); from = p; dx = x; dy = y; }
+    }
+    kept.push(path.at(-1));
+    const text = pathD(kept); known.set(path, { end: path.at(-1), count: path.length, text });
+    return text;
+  }
+
   // In debug mode a small meter shows the frame rate, the worst frame and the scene render time, so a report can be measured.
   function updateFpsMeter() {
     const area = $('#canvas-area'); if (!area || typeof requestAnimationFrame !== 'function') return;
@@ -148,7 +166,7 @@
     if (['guide1', 'guide2', 'rearSlot'].includes(e.role)) {
       const width = e.role === 'rearSlot' ? 8 : p.slotWidth;
       const color = e.role === 'guide1' ? '#d2b62a' : '#d69d43', fill = e.role === 'guide1' ? '#f7e89a' : '#f8ddb0';
-      return `<path d="${pathD(pose.path)}" fill="none" stroke="${bad ? '#f4c6c4' : fill}" stroke-width="${width + 9}" stroke-linecap="round" stroke-linejoin="round"/><path d="${pathD(pose.path)}" fill="none" stroke="${stroke(color)}" stroke-width="${width + 2}" stroke-linecap="round" stroke-linejoin="round"/><path d="${pathD(pose.path)}" fill="none" stroke="#fffdf5" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      return `<path d="${slotD(pose.path)}" fill="none" stroke="${bad ? '#f4c6c4' : fill}" stroke-width="${width + 9}" stroke-linecap="round" stroke-linejoin="round"/><path d="${slotD(pose.path)}" fill="none" stroke="${stroke(color)}" stroke-width="${width + 2}" stroke-linecap="round" stroke-linejoin="round"/><path d="${slotD(pose.path)}" fill="none" stroke="#fffdf5" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
     }
     if (e.role === 'rocker') return `${line(pose.a, pose.b, `stroke="${stroke('#7193c0')}" stroke-width="12" stroke-linecap="round"`)}${line(pose.a, pose.b, 'stroke="#e5edf6" stroke-width="7" stroke-linecap="round"')}<text x="${(pose.a.x + pose.b.x) / 2}" y="${(pose.a.y + pose.b.y) / 2 - 17}" text-anchor="middle" class="arm-label">Tuhé rameno · ${fmt(p.armLength)} mm</text>`;
     if (e.role === 'bracket') return `<polygon points="${points}" fill="#f7dcbb" fill-opacity=".35" stroke="${stroke('#d4a266')}" stroke-width="2.3" stroke-linejoin="round"/>`;
@@ -196,10 +214,10 @@
         <text x="${p.frameLength / 2 - 30}" y="${top - 24}" class="part-label">PEVNÝ KORPUS</text><text x="${p.frameLength / 2 - 30}" y="${top - 11}" class="part-sublabel">${fmt(p.frameLength)} mm</text>
         ${groundGlyph({ x: 35, y: p.pivotY + 27 })}${groundGlyph({ x: p.frameLength - 55, y: p.pivotY + 27 })}`;
     } else if (e.type === 'slot') {
-      body = `<path d="${pathD(pose.path)}" fill="none" stroke="${bad ? '#f5c5c3' : '#d9e6e3'}" stroke-width="${(e.primary ? p.slotWidth : e.slotWidth) + 18}" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="${pathD(pose.path)}" fill="none" stroke="${selected ? '#c8913b' : bad ? '#df5e59' : '#8fa9a4'}" stroke-width="${(e.primary ? p.slotWidth : e.slotWidth) + 2}" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="${pathD(pose.path)}" fill="none" stroke="#f4f8f7" stroke-width="${e.primary ? p.slotWidth : e.slotWidth}" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="${pathD(pose.path)}" fill="none" stroke="#8ba39c" stroke-width="0.8" stroke-dasharray="3 4"/>`;
+      body = `<path d="${slotD(pose.path)}" fill="none" stroke="${bad ? '#f5c5c3' : '#d9e6e3'}" stroke-width="${(e.primary ? p.slotWidth : e.slotWidth) + 18}" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="${slotD(pose.path)}" fill="none" stroke="${selected ? '#c8913b' : bad ? '#df5e59' : '#8fa9a4'}" stroke-width="${(e.primary ? p.slotWidth : e.slotWidth) + 2}" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="${slotD(pose.path)}" fill="none" stroke="#f4f8f7" stroke-width="${e.primary ? p.slotWidth : e.slotWidth}" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="${slotD(pose.path)}" fill="none" stroke="#8ba39c" stroke-width="0.8" stroke-dasharray="3 4"/>`;
       if (e.primary && state.project.kind === 'drawer') {
         const mid = pose.path[Math.floor(pose.path.length * 0.57)];
         body += `<path class="scheme-annotation" d="M${mid.x} ${mid.y - 17}v-25h40" stroke="#98ada5" stroke-width="0.8" fill="none"/><text x="${mid.x + 45}" y="${mid.y - 39}" class="slot-label">Zakrivená kulisa</text>`;
@@ -377,7 +395,7 @@
     if (!options.exporting) {
       if(state.dynamic?.contacts?.length)content+=`<g data-editor-overlay="contact-state" pointer-events="none">${state.dynamic.contacts.map(c=>`<text x="${c.b.x+12/scale}" y="${c.b.y-12/scale}" class="handle-value" font-size="${11/scale}">${c.detached?'Odtrhnutý valček':`Kontakt ${fmt(c.force,1)} N`} · vôľa ${fmt(c.gap,2)} mm</text>`).join('')}</g>`;
       content += manipulationSVG(scale) + freedomSVG(scale) + trialSVG(scale) + liveDimensionSVG(scale) + elasticStatusSVG(scale);
-      content += smartSnapSVG(scale);
+      content += smartSnapSVG(scale) + linkLineSVG(scale);
       content += shapeDraftSVG(scale);
       content += magicDrawingSVG(scale);
       content += magicDetectionSVG(scale) + detectionEditSVG(scale);
@@ -626,13 +644,14 @@
     $('#scene-name').textContent = state.project.name;
     $('#project-assumptions').hidden = !isDoubleDrawer()&&!isPanelCover();
     $('#canvas-area').classList.toggle('double-drawer-project', isDoubleDrawer());
-    $('#save-status').innerHTML = `<i class="${state.dirty ? 'unsaved' : ''}"></i>${state.magic ? 'Magic import · rozpracované' : state.storageLoading?'Načítavajú sa projekty…':state.saveJob?.pending||state.storagePending?'Ukladá sa…':state.storageFailed ? 'Uložte cez export' : state.dirty ? 'Neuložené zmeny' : state.saved ? 'Uložené lokálne' : 'Lokálny projekt'}`;
+    $('#save-status').innerHTML = `<i class="${state.dirty ? 'unsaved' : ''}"></i>${state.magic ? 'Magic import · rozpracované' : state.storageLoading?'Načítavajú sa projekty…':state.saveJob?.pending||state.storagePending?'Ukladá sa…':state.storageConflict ? 'Zmenené v inej karte' : state.storageFailed ? state.storageFull ? 'Plné úložisko · 20 projektov' : 'Uložte cez export' : state.dirty ? 'Neuložené zmeny' : state.saved ? 'Uložené lokálne' : 'Lokálny projekt'}`;
     document.title = `${state.project.name} — Kinematika`;
   }
 
   function updateToolbar() {
     updateInspectorVisibility();
     updatePanelVisibility();
+    if (state.quickJoint && !currentQuickJoint()) dismissSnapChoices();
     if (!state.magic) try { localStorage.setItem(settingsKey, JSON.stringify(X.preferences(state))); } catch { /* Export includes settings if storage is unavailable. */ }
     for (const key of ['mainDimensions', 'grid', 'dimensions', 'ghosts', 'trace', 'labels', 'loop']) {
       const el = $(`[data-action="${key==='mainDimensions'?'main-dimensions':key}"]`);
@@ -671,7 +690,7 @@
     gridSnap.setAttribute('aria-label', gridLabel); gridSnap.title = `${gridLabel} Inteligentné prichytávanie je samostatné.`;
     const angleSnap = $('[data-action="angle-snap"]');
     if (angleSnap) { angleSnap.classList.toggle('is-active', !!state.angleSnap); angleSnap.setAttribute('aria-pressed', !!state.angleSnap); angleSnap.title = state.angleSnap ? 'Uhlové kroky 10°: zapnuté. Vypnúť.' : 'Uhlové kroky 10°: vypnuté. Zapnúť.'; angleSnap.setAttribute('aria-label', angleSnap.title); }
-    $('#workspace').dataset.mode = state.mode;
+    $('#workspace').dataset.mode = state.mode; $('#workspace').dataset.level = isSimpleMode() ? 'simple' : 'professional';
     const instruction = $('#canvas-instruction');
     instruction.hidden = !['connect', 'measure'].includes(state.tool);
     instruction.textContent = state.tool === 'connect' ? state.pendingJoint ? 'Teraz kliknite na druhý uzlový bod. Esc zruší väzbu.' : 'Kliknite na dva uzlové body. Ložisko môžete spojiť aj s kulisou.' : state.dimensionPick?.a ? 'Kliknite na druhý bod kóty B. Esc zruší výber bez zmeny projektu.' : 'Kliknite na prvý bod kóty A a potom na B. Uzly sa prepoja s telesami; klik do pozadia použije voľný bod.';

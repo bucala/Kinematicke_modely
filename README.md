@@ -15,6 +15,20 @@ Slovenské webové štúdio na tvorbu, analýzu a simuláciu rovinných mechaniz
 
 > Kinematika a odhadová dynamika jedného pohonu, nie pevnostný výpočet ani výrobný výkres. Pred použitím návrhu si prečítajte [hranice simulácie](#limits).
 
+## 2.10.0 · jednoduchý a profesionálny režim
+
+Prepínač **Jednoduchý / Profesionálny** je nad plátnom. Oba režimy pracujú s tým istým modelom.
+
+| Úkon | Jednoduchý | Profesionálny |
+|---|---|---|
+| Pustenie bodu na bod alebo dráhu | Hneď spojí; typ zmeníte v malom paneli pri spoji | Zarovná; spojenie potvrdíte |
+| Pravé tlačidlo | Krátka ponuka, zvyšok pod **Viac…** | Úplná ponuka |
+| Shift + ťahanie z dielu | Spojiť s iným dielom | Rovnako |
+| Ctrl + ťahanie dielu | Presunúť kópiu | Rovnako |
+| Alt + ťahanie | Presun bez prichytenia | Rovnako |
+
+Ak je ten istý projekt otvorený vo dvoch kartách a zmeníte ho v oboch, aplikácia novšiu verziu neprepíše a ponúkne uloženie kópie.
+
 ## 2.9.3 · stiahnutie modelu krytu
 
 V ponuke **Projekty** kliknite na **Stiahnuť kryt s pohyblivou kulisou (.kinmo)** a potom ho načítajte cez **Otvoriť súbor**. Model sa otvorí v Simulácii s pevným čapom a kulisou pripojenou ku krytu. V predvolenom režime **Posúvať aj otáčať** chyťte kryt mimo čapu a potiahnite ho. Miesto záberu sa môže meniť pozdĺž drážky súčasne s natočením krytu podľa smeru ťahania. Montážne roviny vyjadrujú predpoklad, že kryt ide popri paneli. [Súbor modelu](projects/Zakrytovanie-displeja-posuv-a-otocenie.kinmo)
@@ -24,7 +38,7 @@ V ponuke **Projekty** kliknite na **Stiahnuť kryt s pohyblivou kulisou (.kinmo)
 1. **Návrh.** Pripojte kulisu ku krytu cez **Pripojiť dráhu k telesu**. Pre pohyblivý kryt na pevnom čape nastavte čapu **Pohyblivosť → Pevné k zemi**.
 2. Vyberte čap a kliknite na **Čap do kulisy…**. Vyberte dráhu a potvrďte. Táto väzba dovoľuje posuv po drážke aj vzájomné otáčanie. Ak už čap drží koniec tej istej kulisy, aplikácia nahradí pôvodnú väzbu. Voľný čap alebo voľná zostava sa pri spojení zarovná na najbližší bod dráhy.
 3. **Simulácia.** Pri pohyblivej kulise na pevnom čape vyberte **Posúvať po kulise** alebo **Otáčať okolo čapu** a potiahnite zostavu. Pri pevnej kulise potiahnite voľný čap. Na ručnú skúšku pohon netreba.
-4. Ak sa pohyb zastaví, upozornenie pomenuje kolidujúce diely alebo nesplnenú väzbu. Pri dieloch, ktoré sú fyzicky vedľa seba a prekrývajú sa iba v bočnom pohľade, použite **Pokročilé ovládanie → Viac → Skupiny / roviny**.
+4. Ak sa pohyb zastaví, upozornenie pomenuje kolidujúce diely alebo nesplnenú väzbu. Pri dieloch, ktoré sú fyzicky vedľa seba a prekrývajú sa iba v bočnom pohľade, použite režim **Profesionálny → Viac → Skupiny / roviny**.
 
 ## 2.9.1 · priama kulisa a ručné otáčanie na čape
 
@@ -59,7 +73,7 @@ Tvarové teleso používa existujúcu mechaniku tuhého panela s príznakom `sha
 
 ## 2.8.0: mechanická kontrola, uloženie a začiatok práce
 
-[Stiahnuť aplikáciu 2.8.0 (ZIP)](https://kinematicke-modely.marcel-bucala.workers.dev/downloads/Kinematika-Studio-2.8.0.zip) · [Stiahnuť model krytu 2.8.0 (ZIP)](https://kinematicke-modely.marcel-bucala.workers.dev/downloads/Zakrytovanie-displeja-2.8.0.zip)
+[Stiahnuť aplikáciu 2.10.0 (ZIP)](https://kinematicke-modely.marcel-bucala.workers.dev/downloads/Kinematika-Studio-2.10.0.zip) · [Stiahnuť model krytu 2.8.0 (ZIP)](https://kinematicke-modely.marcel-bucala.workers.dev/downloads/Zakrytovanie-displeja-2.8.0.zip)
 
 Spoločná [mechanická kontrola](docs/mechanical-graph.md) overuje šablóny aj vlastné projekty a prenáša výsledky do HTML/PDF. [Potvrdené ukladanie](docs/project-storage.md) čaká na dokončenie databázovej transakcie a chráni rozpracovaný projekt pri prepínaní. Prázdny editor ponúka šablóny, Magic import a vloženie prvého ramena priamo na plátne.
 
@@ -87,7 +101,7 @@ Tri dodané CAD pohľady nemajú kóty ani úplné uloženie. Jeden čap v drá�
 
 Vyberte aspoň dve samostatné telesá cez **Shift + klik** na plátne alebo v strome; na mobile zapnite **Výber → Vybrať viac dielov**. Zvoľte **Spojiť napevno**, pomenujte zostavu a potvrďte. Diely zachovajú zobrazenú vzájomnú polohu a pohybujú sa spolu. **Rozpojiť zostavu** obnoví samostatné telesá a pôvodné vnútorné väzby; vonkajšie spoje sa zachovávajú. Každá operácia má jeden krok Späť a zostava sa prenáša súborom `.kinmo` aj knižnicou. Pohyblivé vedenia, pružiny a piesty spájajte cez ich montážne telesá; pred spojením programovaných pohonov vypnite časový program.
 
-Motor má jeden rozbaľovací riadok s kopírovaním a odstránením celej zostavy. Režimy **Montáž / Pohon** vyberú kryt alebo rotor a zobrazia príslušné body. **Základné ovládanie** ponúka bežné úpravy, **Pokročilé ovládanie** sprístupní úplné vlastnosti. Body sa v základnom režime ukazujú pri výbere, prejdení myšou a spájaní. **Izolovať výber** dočasne zobrazí vybrané telesá a ich diely; **Zobraziť všetko** obnoví pohľad bez zmeny modelu.
+Motor má jeden rozbaľovací riadok s kopírovaním a odstránením celej zostavy. Režimy **Montáž / Pohon** vyberú kryt alebo rotor a zobrazia príslušné body. Režim **Jednoduchý** ponúka bežné úpravy, **Profesionálny** sprístupní úplné vlastnosti. Body sa v jednoduchom režime ukazujú pri výbere, prejdení myšou a spájaní. **Izolovať výber** dočasne zobrazí vybrané telesá a ich diely; **Zobraziť všetko** obnoví pohľad bez zmeny modelu.
 
 **Overiť motor** porovná vzorkovaný potrebný moment a rozbeh s menovitým momentom na výstupe prevodu. Zobrazuje rezervu a umožňuje zapnúť zastavenie prehrávania pri preťažení. Vyžaduje jeden rotačný motor a určený mechanizmus. Je to odhad z hmotností, gravitácie, pružín, tlmičov, trenia a zotrvačnosti, bez elektrických prechodov, tepelného modelu a katalógovej momentovej krivky.
 
@@ -116,7 +130,7 @@ Rozšírenie zdrojov nad `5e9798b` pridáva:
 - Pravý klik na časť vybraného telesa zachová zvýraznenie skupiny, ale ponuka cieli presný bod, vrchol alebo dráhu. Pravý klik na pozadie výber neruší.
 - **[Bézierove riadiace body P0 až Pn a presný polkruh s R](#curves)**, s lokálnymi súradnicami a atómovým Späť/znova.
 
-Syntax, **591 JavaScriptových testov** a statický build prešli aj pri predpublikačnej kontrole 13. 10. 2026. Zdieľaná prehliadačová sada pri funkčnom overení 12. 10. prešla **362 / 362** cez HTTP aj offline `file://`. Natívne gestá, syntetický drop a hranice rozpoznávania sú rozlíšené v [VALIDATION.md](VALIDATION.md). Commit a push zdrojov nepotvrdzujú úspešné vzdialené CI ani produkčné nasadenie; tie treba overiť samostatne.
+Aktuálne počty testov a ich výsledky sú v [VALIDATION.md](VALIDATION.md).
 
 ## Publikované 12. 10. 2026: mierka, detekcia, projekty a inteligentné kóty
 
@@ -132,7 +146,7 @@ Predchádzajúci commit `6554b75` obsahuje prepínače popisov/panelov, skutočn
 
 - **[Magic import](#magic-import):** nahrajte náčrt, určte mierku A/B, obkreslite pevné časti, vložte členy a väzby a vytvorte samostatný projekt cez Finish. Obrázok zostáva lokálny; ide o ručné obkreslenie.
 - **[Presné úchyty](#handles)** a **[diagnostika väzieb](#diagnostics)** priamo v editore, s oddelenými chybami v mm/°.
-- **[Inteligentné prichytávanie](#snapping)** je predvolene vypnuté, zapína sa iba tlačidlom a nový spoj potrebuje potvrdenie.
+- **[Inteligentné prichytávanie](#snapping)** je v profesionálnom režime predvolene vypnuté, zapína sa tlačidlom a nový spoj potrebuje potvrdenie.
 - **[Vlastné podzostavy](#assemblies)** a **[pomenované verzie](#versions)** s prenosnými kolekciami, porovnaním a zálohou pred obnovením.
 - **[Referenčné obrysy drážok](#slot-outlines)** pre DXF/Fusion bez straty stredníc.
 
@@ -249,7 +263,7 @@ Toto je kinematický príklad. Nový bod má predvolene nulovú hmotnosť; samot
 - **Magic import**: lokálny obrázok, jednotná mierka z jednej známej hodnoty X/Y/A–B, voliteľné geometrické návrhy, ručne opravený rám, členy a väzby, samostatný projekt cez Finish.
 - Priame úchyty X/Y, otočenie okolo zvoleného bodu, dĺžka jednoduchého člena a presné číselné zadanie bez otvárania Vlastností.
 - Samostatná diagnostika konkrétnych väzieb, oddelené chyby v mm/°, zostávajúca voľnosť a upozornenia na opakované alebo konfliktné požiadavky.
-- Inteligentné prichytávanie pri ťahaní aj drop: body, strednice, hrany a viditeľné trajektórie, **iba po zapnutí tlačidlom**. Samostatná sieť 5 mm. Nový spoj vyžaduje ďalšie potvrdenie.
+- Inteligentné prichytávanie pri ťahaní aj drop: body, strednice, hrany a viditeľné trajektórie, v jednoduchom režime automaticky, v profesionálnom **po zapnutí tlačidlom** a s potvrdením spoja. Samostatná sieť 5 mm.
 - Otočný kĺb, posuvný kĺb, čap vo vedení, vačkový kontakt, pevné spojenie, vzdialenosť, rovnobežnosť a relatívny uhol; upraviteľný názov, uzly a hodnota.
 - Inšpektor rozmerov, polohy, uhlov, ložísk, pohybových limitov a kontrolných bodov.
 - Ručné ťahanie výsuvu a čela s inverzným kinematickým výpočtom.
@@ -295,7 +309,7 @@ Toto je kinematický príklad. Nový bod má predvolene nulovú hmotnosť; samot
 
 Pri prekrývajúcich sa uzloch vyberte prvý bod a kliknite znova na rovnaké miesto: druhý bod spojenia musí patriť inému členu. Pravé menu ponúkne aj **Vybrať entitu pod kurzorom**. Na nastavenie pohonu vyberte telo člena mimo spoločného uzla, potom jeho koniec v podponuke **Priradiť pohon**.
 
-Vlastnosti sa samy neotvoria. Inteligentné prichytávanie začína vypnuté a zapína sa iba tlačidlom. Pri kreslení Ctrl/Cmd+Z alebo Backspace odoberie posledný rozkreslený vrchol; Escape zruší náhľad. Dokončené časti používajú bežné Späť/znova.
+Vlastnosti sa samy neotvoria. V profesionálnom režime začína inteligentné prichytávanie vypnuté a zapína sa tlačidlom. Pri kreslení Ctrl/Cmd+Z alebo Backspace odoberie posledný rozkreslený vrchol; Escape zruší náhľad. Dokončené časti používajú bežné Späť/znova.
 
 Vyberte dlhý známy úsek, aspoň 2 pixely. Známy rozmer musí byť 0,1–5 000 mm a celý kalibrovaný podklad sa musí zmestiť do rozsahu ±5 000 mm. Jedna mierka **neopravuje perspektívu, natočenie roviny ani skreslenie objektívu**. Kalibrácia neotáča obrázok. Fotografia šikmo odfotenej zostavy nie je presný technický výkres.
 
@@ -571,6 +585,8 @@ Podrobný postup, zachovanie predlohy a limity: **[Práca s obrázkami a mechani
 <details>
 <summary><strong>Zapnúť náhľad prichytenia a samostatne potvrdiť spoj</strong></summary>
 
+Tento postup platí pre **profesionálny režim**. V jednoduchom režime je prichytávanie automatické a spoj vznikne hneď po pustení.
+
 1. **Inteligentné prichytávanie je pri štarte a po každom načítaní projektu vypnuté.** Zapnite ho výslovne jeho tlačidlom na plátne.
 2. Pri ťahaní uzla, skupiny, úchytu alebo pri drop z knižnice sa ponúkne blízky koncový bod, stred/os člena, hrana, vedenie alebo viditeľná trajektória. Voľný koniec pružiny aj body vozíka C/CT/CB používajú tú istú geometriu. Vstupná tolerancia je **8 pixelov obrazovky**, aj po zoome. Zvolený cieľ sa drží až do 12 pixelov, aby náhľad nepreskakoval medzi susednými bodmi; popis uvádza prvok a jeho bod.
 3. Náhľad upraví polohu, ale **nevytvorí väzbu**. Po uvoľnení sa pri skutočnom bode alebo vedení zobrazí malá ponuka priamo pri prichytení.
@@ -814,11 +830,13 @@ Podrobný postup a obmedzenia sú v [`cad/KinmoFusion/README.md`](cad/KinmoFusio
 | Dvojklik / Enter | Hlavná úprava: telo → vlastnosti, uzol → súradnice, väzba → úprava väzby, motor a vačka → parametre, dráha kulisy → nový riadiaci bod, prázdna plocha → prispôsobiť pohľad |
 | Ťahanie po prázdnej ploche zľava doprava | Obdĺžnikový výber telies celých vo vnútri (Shift/Cmd pridá k výberu) |
 | Ťahanie po prázdnej ploche sprava doľava | Krížový výber aj telies, ktoré obdĺžnik pretne |
+| Shift + ťahanie z dielu alebo bodu | Spojiť s iným dielom; voľný diel sa k nemu prisunie |
+| Ctrl + ťahanie dielu (Windows, Linux) | Presunúť kópiu |
 | Alt + ťahanie | Vypnúť prichytávanie počas ťahania |
 | Ťahanie vybraného objektu | Posun geometrie alebo skupiny v editačnom režime |
 | Ťahanie X/Y, otočného alebo dĺžkového úchytu | Priama úprava návrhovej geometrie |
 | Klik / Enter / medzerník na úchyte | Presné číselné zadanie |
-| Tlačidlo inteligentného prichytávania | Výslovne zapnúť alebo vypnúť náhľad, predvolene vypnuté |
+| Tlačidlo inteligentného prichytávania | Profesionálny režim: zapnúť alebo vypnúť náhľad, predvolene vypnuté |
 | Klik na prázdne plátno | Zrušiť výber |
 | Pravý klik | Ponuka bodu, členu, kĺbu alebo plátna |
 | Pravý klik na vybraný objekt | Zachovať skupinu a otvoriť jej ponuku |
@@ -980,7 +998,7 @@ Bez Node.js môžete otvoriť `tests/browser.html`. Spúšťa spoločné výpoč
 
 </details>
 
-| Posledné zaznamenané lokálne overenie | Výsledok |
+| Historické overenie z 13. 10. 2026 | Výsledok |
 |---|---|
 | Syntax, JavaScript testy a build | 591 JS testov, bez zlyhania |
 | Statické assety | 25 súborov sa zhoduje so zdrojmi; 26 verejných súborov vrátane deterministického ZIP |

@@ -170,15 +170,19 @@
     if(state.storageLoading)return globalThis.kinmoStorageReady.then(()=>saveProject(silent));
     const id=state.project.id,snapshot=JSON.stringify(state.project);
     if(state.saveJob?.pending&&state.saveJob.id===id&&state.saveJob.snapshot===snapshot)return state.saveJob.completion;
+    if(projectStore().stale())return refreshProjectStore().then(()=>saveProject(silent),error=>{state.storageFailed=true;updateHeader();toast(error.message,true);return false;});
+    if(projectChangedElsewhere()){state.storageConflict=true;updateHeader();if(!silent||!state.conflictShown)storageConflictModal();return false;}
     try{
       const projects=[K.validateProject(state.project),...readProjects().filter(p=>p.id!==id)];
-      if(projects.length>20)throw new Error('Úložisko obsahuje 20 projektov. Vymažte nepotrebný projekt alebo exportujte nový do .kinmo; žiadny starší projekt sa nevymazal.');
-      const receipt=storeProjectRecords(projects,id),job={id,snapshot,pending:receipt.pending};state.saveJob=job;state.storageFailed=false;updateHeader();
+      if(projects.length>20)throw Object.assign(new Error('Úložisko obsahuje 20 projektov. Vymažte nepotrebný projekt alebo exportujte nový do .kinmo; žiadny starší projekt sa nevymazal.'),{full:true});
+      const receipt=storeProjectRecords(projects,id),job={id,snapshot,pending:receipt.pending};state.saveJob=job;state.storageFailed=false;state.storageFull=false;rememberStoredProject(id,JSON.stringify(projects[0]));updateHeader();
       const current=()=>state.project.id===id&&JSON.stringify(state.project)===snapshot;
       const finish=()=>{job.pending=false;if(state.saveJob===job&&current()){state.dirty=false;state.saved=true;state.storageFailed=false;try{localStorage.setItem(lastKey,id);}catch{/* The confirmed journal remembers selection when the pointer cannot be cached. */}updateHeader();if(!silent)toast('Projekt bol uložený v tomto prehliadači.');}else if(state.saveJob===job)updateHeader();return true;};
-      const failed=error=>{job.pending=false;if(state.saveJob===job&&current()){state.dirty=true;state.saved=false;state.storageFailed=true;updateHeader();toast(error.message||'Projekt sa nepodarilo uložiť. Exportujte ho do .kinmo.',true);}return false;};
+      const failed=error=>{job.pending=false;if(state.project.id===id)rememberStoredProject(id);if(state.saveJob===job&&current()){state.dirty=true;state.saved=false;state.storageFailed=true;updateHeader();toast(error.message||'Projekt sa nepodarilo uložiť. Exportujte ho do .kinmo.',true);}return false;};
       job.completion=finishProjectStorage(receipt,finish,failed);return job.completion;
-    }catch(error){state.storageFailed=true;updateHeader();if(!silent||globalThis.kinmoRecoveryText)toast(error.message||'Lokálne úložisko nie je dostupné. Uložte projekt do súboru .kinmo.',true);return false;}
+    }catch(error){
+      // An autosave tells once why nothing is stored (for example the limit of 20 projects); the header keeps the reason.
+      const first=!state.storageFailed;state.storageFailed=true;state.storageFull=!!error.full;updateHeader();if(!silent||first||globalThis.kinmoRecoveryText)toast(error.message||'Lokálne úložisko nie je dostupné. Uložte projekt do súboru .kinmo.',true);return false;}
   }
 
   function pushHistory() {
@@ -370,7 +374,8 @@
     renderScene();
   }
 
-  const pathD = (points) => points.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(3)},${p.y.toFixed(3)}`).join(' ');
+  // One slot is drawn as several strokes over the same points; the text is built once per point list and number of points.
+  const pathD = (points) => { const known = pathD.cache ||= new WeakMap(), last = known.get(points), end = points.at(-1); if (last && last.count === points.length && last.first === points[0] && last.end === end) return last.text; let text = ''; for (let i = 0; i < points.length; i++) text += `${i ? ' L' : 'M'}${Math.round(points[i].x * 1000) / 1000},${Math.round(points[i].y * 1000) / 1000}`; known.set(points, { count: points.length, first: points[0], end, text }); return text; };
 
   let pdfLoader;
   const parseReference = (value) => {
@@ -613,6 +618,12 @@
     'snap-preview': (el) => { const s=state.pendingSnap;if(s)previewConnection(s.source.ref||{elementId:s.source.elementId,point:'a'},s.target.ref||{elementId:s.target.elementId,point:'a'},el.dataset.type,s,true); },
     'snap-connect': (el) => { const snap=state.pendingSnap;if(!snap)return;const a=snap.source.ref||{elementId:snap.source.elementId,point:'a'},b=snap.target.ref||{elementId:snap.target.elementId,point:'a'};previewConnection(a,b,el.dataset.type,snap);if(state.connectionReview){state.connectionReview.snap=K.copy(snap);state.connectionReview.transaction=state.snapTransaction;} },
     'snap-position': dismissSnapChoices,
+    'quick-joint-type': (el) => changeQuickJoint(el.dataset.type),
+    'quick-joint-more': () => removeQuickJoint(true),
+    'quick-joint-remove': () => removeQuickJoint(),
+    'conflict-copy': () => resolveStorageConflict('copy'),
+    'conflict-open': () => resolveStorageConflict('open'),
+    'conflict-overwrite': () => resolveStorageConflict('overwrite'),
     'placement-cancel': () => setTool('select'),
     'placement-mount': (el) => { state.placementMount = el.dataset.point; state.placementPreview = null; const type = state.draggedPaletteType || state.insertingType || state.magic?.placementType; if (type) state.snapPreview = placementAt(type, state.pointer).preview; renderSmartSnapPreview(); renderPlacementTools(); },
     'grid-snap': toggleGridSnap,

@@ -173,6 +173,22 @@
     }
     return result;
   }
+  // Returning a body to its joint shortens every step a little, so an undamped swing would slowly die out. For bodies
+  // moved by gravity alone the speeds are scaled to the energy they must have: the former one plus the work of gravity
+  // minus damping and friction. A larger loss is a real impact (end of a slot, a limit) and stays as it is.
+  const kinetic=(context,bodies)=>context.bodyDynamics.bodies.reduce((sum,b)=>{const s=bodies[b.id];return sum+b.mass*(s.vx*s.vx+s.vy*s.vy)/2+b.inertia*s.omega*s.omega/2;},0);
+  function keepSwingEnergy(context,before,state,previous,result,h) {
+    if(context.elastic.length||context.particles.length||!context.bodyDynamics.bodies.every(b=>b.gravityOnly))return;
+    let target=kinetic(context,before.bodies);
+    for(const b of context.bodyDynamics.bodies){
+      const s=state.bodies[b.id],o=before.bodies[b.id],c=context.config.damping,friction=context.project.elements.find(e=>e.id===b.id).guideFriction||context.config.friction;
+      const v2=(s.vx*s.vx+s.vy*s.vy+o.vx*o.vx+o.vy*o.vy)/2,w2=(s.omega*s.omega+o.omega*o.omega)/2;
+      target+=b.mass*context.config.gravity*(bodyCenter(b,result.poses[b.id]).y-bodyCenter(b,previous.poses[b.id]).y)/1000-h*(c*v2+c*b.inertia/b.mass*w2+friction*Math.sqrt(v2));
+    }
+    const now=kinetic(context,state.bodies),ratio=target/now;
+    if(!(now>0)||!(ratio>.99&&ratio<1.01))return;
+    const scale=Math.sqrt(ratio);for(const b of context.bodyDynamics.bodies){const s=state.bodies[b.id];s.vx*=scale;s.vy*=scale;s.omega*=scale;}
+  }
   function stepBodies(context,previous,elapsed,deadline=0) {
     const state=K.copy(previous),count=Math.ceil(elapsed/context.maxStep),dt=elapsed/count,driven=context.project.elements.some(e=>e.drive);
     if(count>25000) throw new Error('Časový krok je príliš veľký pre tuhosť zostavy.');
@@ -197,7 +213,7 @@
         const offset=K.rotate(b.localCenter,s.angle);s.x=center.x+s.vx*h*1000-offset.x;s.y=center.y+s.vy*h*1000-offset.y;
       }
       for(const g of context.particles) {const p=state.particles[g.id],load=value.tipLoads[g.id];p.vx+=load.x/g.mass*h;p.vy+=load.y/g.mass*h;p.x+=p.vx*h*1000;p.y+=p.vy*h*1000;}
-      const result=projectBodies(context,state,value.result,h);projected=result;state.time+=h;
+      const result=projectBodies(context,state,value.result,h);if(!result.blocked)keepSwingEnergy(context,before,state,value.result,result,h);projected=result;state.time+=h;
       if(!Object.values(state.bodies).every((b)=>[b.x,b.y,b.angle,b.vx,b.vy,b.omega].every(Number.isFinite)) || !Object.values(state.particles).every(p=>[p.x,p.y,p.vx,p.vy].every(Number.isFinite))) {state.stopped=true;state.reason='Numericky nestabilná poloha zostavy.';}
       else if(result.blocked || outsideStroke(result)){
         const candidate=K.copy(state);let low=0,high=1,safe=value.result;

@@ -131,3 +131,18 @@ test("Mechanical graph can analyze a full 120-element template without adding de
     1,
   );
 });
+
+test('An undamped pendulum keeps its energy, a damped one loses it', async () => {
+  await import('../physics.js');
+  const K = globalThis.Kinematics, P = globalThis.KinmoPhysics;
+  const swing = (degrees, damping) => {
+    const base = K.preset('custom'), pin = { ...K.makeElement('bearing', 0, 0), locked: true }, arm = { ...K.makeElement('link', 0, 0), length: 200, angle: -90 + degrees, mass: 1 };
+    const p = K.validateProject({ ...base, elements: [pin, arm], connections: [{ id: K.uid(), name: 'J', type: 'revolute', value: 0, a: { elementId: arm.id, point: 'a' }, b: { elementId: pin.id, point: 'a' } }] });
+    p.simulation = { ...p.simulation, mode: 'dynamic', damping, friction: 0, duration: 30 };
+    const context = P.prepare(K.validateProject(p), { collisions: false }); let s = P.initialState(context), peak = 0;
+    for (let i = 0; i < 360 && !s.stopped; i++) { s = P.step(context, s, 1 / 60); if (i > 270) peak = Math.max(peak, Math.abs(s.bodies[arm.id].angle + 90)); }
+    return peak;
+  };
+  for (const degrees of [30, 120]) assert(Math.abs(swing(degrees, 0) - degrees) < .5, `${degrees}°`);
+  assert(swing(60, .5) < 45);
+});

@@ -94,11 +94,12 @@
     state.contextWorldPoint = worldPoint(event);
     state.contextMenuState = { isOpen: true, x: event.clientX, y: event.clientY, targetId: key, targetType: t?.type || 'canvas', hitKeys: hits };
     const title = !t ? 'PRACOVNÁ PLOCHA' : t.type === 'dimension' ? t.dimension.name || 'Rozmerová kóta' : t.type === 'joint' ? t.joint.name : ['control', 'outline'].includes(t.type) ? `${t.element.name} · ${t.type === 'control' ? 'P' : 'V'}${t.index}` : t.type === 'path' ? `${t.element.name} · vodiaca dráha` : t.type === 'node' ? `${t.element.name} · ${K.pointName(t.point)}` : t.element.name;
-    const items = contextItems(t);
-    if (hits.length > 1) items.unshift({ label: `Vybrať entitu pod kurzorom (${hits.length})`, items: hits.map((identity) => {
+    const items = contextItems(t), others = hits.length > 1 && { label: `Vybrať entitu pod kurzorom (${hits.length})`, items: hits.map((identity) => {
       const target = I.target(state.project, identity);
       return { id: `pick:${identity}`, label: target.type === 'dimension' ? `Kóta · ${target.dimension.name || 'Rozmer'}` : target.type === 'joint' ? `Väzba · ${target.joint.name}` : ['control', 'outline'].includes(target.type) ? `${target.type === 'control' ? 'P' : 'V'}${target.index} · ${target.element.name}` : target.type === 'path' ? `Dráha · ${target.element.name}` : target.type === 'node' ? `Uzol ${K.pointName(target.point)} · ${target.element.name}` : `Člen · ${target.element.name}` };
-    }) }, { separator: true });
+    }) };
+    // The simple menu starts with what to do; picking another entity under the pointer comes last.
+    if (others && isSimpleMode()) items.push({ separator: true }, others); else if (others) items.unshift(others, { separator: true });
     contextMenu.open({ x: event.clientX, y: event.clientY, title, items });
     state.contextMenuState.isOpen = true; renderScene();
   }
@@ -274,6 +275,8 @@
       if(['shape-finish','shape-back','shape-cancel'].includes(action)){actions[action]();return;}
       if(action==='add-shape'){startShapeDrawing();return;}
       if(action==='outline-insert'){editCanvas(globalThis.KinmoShapeBody.insertVertex(p,t.elementId,at,state.result),'Vrchol bol vložený do obrysu.',[I.elementKey(t.elementId)]);return;}
+      if (action.startsWith('connect-to:')) { const [from, port, to, end] = action.slice(11).split('|'); connectReferences({ elementId: from, point: port }, { elementId: to, point: end }); return; }
+      if (t?.type === 'joint' && ['joint-revolute', 'joint-fixed'].includes(action) && ![t.joint.a, t.joint.b].some((ref) => ref.point === 'curve')) { setJointType(t.joint, action.slice(6)); return; }
       if (action === 'selection-connect') { selectTarget(state.contextMenuState.targetId || (t.type==='node'?I.nodeKey(I.reference(t)):I.elementKey(t.elementId))); beginSelectedConnection(); }
       else if (action.startsWith('pick:')) { openContextMenu({ clientX: state.contextMenuState.x, clientY: state.contextMenuState.y, target: $('#mechanism-canvas') }, action.slice(5)); }
       else if (action === 'inspect') { selectElement(t.elementId); propertiesOverview(); }
@@ -698,10 +701,12 @@
     if (state.tool === 'select' && event.button === 0 && event.ctrlKey && !event.shiftKey) {
       // On macOS Ctrl+click is the system right click; the contextmenu event opens the menu instead.
       if (isMacPlatform()) return;
-      const current = state.selectedElementIds.at(-1), index = hits.indexOf(current);
-      selectTarget(hits.length ? hits[(index + 1) % hits.length] : null);state.overlapPicker=hits.length>1?{keys:hits,x:event.clientX+14,y:event.clientY+14}:null;renderOverlapPicker();return;
+      const before = [...state.selectedElementIds], current = before.at(-1), index = hits.indexOf(current);
+      selectTarget(hits.length ? hits[(index + 1) % hits.length] : null);state.overlapPicker=hits.length>1?{keys:hits,x:event.clientX+14,y:event.clientY+14}:null;renderOverlapPicker();
+      if (hits.length) beginModifierDrag(event, 'copy', index >= 0 ? current : hits[0], before);
+      return;
     }
-    if (state.tool === 'select' && event.button === 0 && (event.shiftKey || event.metaKey || state.multiSelect) && (hit || event.pointerType === 'touch')) { selectTarget(hit, true); return; }
+    if (state.tool === 'select' && event.button === 0 && (event.shiftKey || event.metaKey || state.multiSelect) && (hit || event.pointerType === 'touch')) { const before = [...state.selectedElementIds]; selectTarget(hit, true); if (event.shiftKey && hit) beginModifierDrag(event, 'link-line', hit, before); return; }
     svg.setPointerCapture(event.pointerId);
     if (state.tool === 'pan' || event.button === 1) {
       state.drag = { kind: 'pan', start: point, view: { ...state.view }, clientStart: { x: event.clientX, y: event.clientY }, pointerId: event.pointerId };
@@ -827,6 +832,7 @@
     }
     if (!drag || event.pointerId !== drag.pointerId) { if (!state.contextMenuState.isOpen) updateHover(canvasHit(event)); return; }
     event.preventDefault();
+    if (['link-line', 'copy'].includes(drag.kind)) { moveModifierDrag(drag, event, point); return; }
     if (drag.kind === 'marquee') {
       drag.end = point; drag.clientEnd = { x: event.clientX, y: event.clientY };
       drag.moved ||= Math.hypot(event.clientX - drag.clientStart.x, event.clientY - drag.clientStart.y) > 4;
@@ -1107,6 +1113,7 @@
     }
     if (drag?.kind === 'marquee') { if ($('#mechanism-canvas').hasPointerCapture(event.pointerId)) $('#mechanism-canvas').releasePointerCapture(event.pointerId); finishMarquee(drag, event); return; }
     if ($('#mechanism-canvas').hasPointerCapture(event.pointerId)) $('#mechanism-canvas').releasePointerCapture(event.pointerId);
+    if (['link-line', 'copy'].includes(drag?.kind)) { finishModifierDrag(drag, event); return; }
     if(drag?.kind==='cover-manual'){if(event.cancelled||event.type==='pointercancel')state.coverPose=drag.before;state.result=solveCurrent();renderScene();updateMotion();return;}
     if (['guide-follower', 'free-guide'].includes(drag?.kind) && (event.cancelled || event.type === 'pointercancel')) { state.guidePositions = drag.before; state.result = solveCurrent(); renderScene(); updateMotion(); return; }
     if (['elastic-tip','force-body'].includes(drag?.kind) && (event.cancelled || event.type === 'pointercancel')) { state.dynamic = drag.before; state.result = solveCurrent(); renderScene(); updateMotion(); return; }
@@ -1118,8 +1125,8 @@
         renderBindingTools();
         return;
       }
-      if (event.type === 'pointercancel' || event.cancelled || drag.failed || JSON.stringify(state.project) === JSON.stringify(drag.projectBefore)) {
-        state.project = drag.projectBefore; state.history = drag.historyBefore; state.historySelections = drag.historySelectionsBefore;
+      if (event.type === 'pointercancel' || event.cancelled || drag.failed || !drag.cancelProject && JSON.stringify(state.project) === JSON.stringify(drag.projectBefore)) {
+        state.project = drag.cancelProject || drag.projectBefore; state.history = drag.historyBefore; state.historySelections = drag.historySelectionsBefore;
         state.future = drag.futureBefore; state.futureSelections = drag.futureSelectionsBefore;
         recalculate(false); renderTree(); renderInspector(); updateToolbar();
       } else { changed(false); offerSnapConnection(drag.preview, true); }
