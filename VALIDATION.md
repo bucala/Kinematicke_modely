@@ -1,5 +1,14 @@
 # Stav overenia
 
+## 2.10.0 · jednoduchý a profesionálny režim
+
+- **974 JavaScriptových testov**, **30 Python/Fusion testov**, kontrola syntaxe 94 súborov, statický build a celá prehliadačová sada (140 kontrol) bez zlyhania.
+- Chromium skutočnou myšou overuje spojenie pustením bodu, zmenu typu, jeden krok Späť, Shift + ťahanie medzi vzdialenými bodmi a do kulisy, Ctrl + ťahanie kópie, Alt bez prichytenia a krátku ponuku. Dve karty s tým istým projektom: novšia verzia sa neprepíše, vlastná sa uloží ako kópia, karta bez zmien sa aktualizuje.
+- Kyvadlo bez tlmenia (30° aj 120°) má po 10 s 100 až 101 % pôvodnej energie; pred zmenou 83 a 74 %.
+- Dvojitá zásuvka pri 4× spomalenom CPU: 35 a 45 snímok/s, predchádzajúca verzia v tých istých podmienkach 28 a 20 (dve striedavé merania, bez záruky pre konkrétne zariadenie).
+- Kontrast textu aspoň 4,5 : 1 a písmo rozhrania aspoň 10 px vo všetkých ôsmich témach v editore, analýze a šiestich oknách; šírky 320 až 1920 px bez vzájomného prekrytia sledovaných panelov plátna.
+- Neoverené: skutočný telefón, čítačka obrazovky a nasadená webová adresa.
+
 ## 2.9.3 · distribúcia modelu
 
 - Chromium stiahne model z ponuky **Projekty** a importuje stiahnuté bajty. Overí názov súboru, otvorenie v Simulácii a dve voľné súradnice bez blokovania.

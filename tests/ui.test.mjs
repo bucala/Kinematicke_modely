@@ -26,6 +26,7 @@ import './gif-decoder.js';
 
 // The UI is split into app/*.js and app.js; read them in page order as one source.
 const { page } = await manifest(fileURLToPath(new URL('..', import.meta.url)));
+const simpleMode = await readFile(new URL('../app/simple-mode.js', import.meta.url), 'utf8');
 const source = (await Promise.all(page.filter((file) => file === 'app.js' || file.startsWith('app/')).map((file) => readFile(new URL(`../${file}`, import.meta.url), 'utf8')))).join('\n');
 const styles = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
 
@@ -92,12 +93,13 @@ function controller(width = 1440) {
     download: (filename, content, type) => { context.downloaded = { filename, content, type }; },
     modal: (title, html, wide) => { context.dialog = { title, html, wide }; },
   });
-  for (const name of ['showGeometryHandles','editGeometry','finishGeometry','overlapLabel','renderOverlapPicker','chooseOverlap','mobilityModal','submitMobility','submitGuideMount','mountSelectedGuide','unmountSelectedGuide','startShapeDrawing','shapePoint','shapePointer','finishShapeDrawing','cancelShapeDrawing','shapeBack','renderShapeTools','shapeDraftSVG','shapeDrawingKey','workspaceContextItems','onWorkspaceContextMenu','assemblyTabs', 'projectDatabase', 'projectDatabaseValue', 'projectStore', 'projectDatabaseCommit', 'finishProjectStorage', 'projectRecordsText', 'storeProjectRecords', 'restoreProjectsFromDatabase', 'gravityDriven', 'followOptions', 'canvasScale', 'viewPoint', 'commitSceneView', 'scheduleScene', 'previewView', 'ghostSamples', 'setMarkup', 'fusionFeedback', 'checkFusionConnection', 'onLostPointerCapture', 'connectionDiagram', 'touchStart', 'touchMove', 'touchEnd', 'mainDimensionsSVG', 'previewConnection', 'confirmConnection', 'propertiesOverview', 'buildShell', 'updateInspectorVisibility', 'setInspectorOpen', 'updatePanelVisibility', 'toggleViewPanel', 'selectElement', 'selectTarget', 'repairSelection', 'memberSelected', 'selectedNodeReferences', 'defaultTraceReference', 'closeContextMenu', 'jointPoints', 'canvasHit', 'contextItems', 'openContextMenu', 'onContextMenu', 'pushHistory', 'undo', 'editCanvas', 'deleteSelected', 'fixSelected', 'onPointerDown', 'onPointerMove', 'onPointerUp', 'onCanvasSubmit', 'animate', 'templateCards', 'projectsModal', 'canSelectText', 'onKeyboard', 'wireEvents', 'manipulationSVG', 'transformModal', 'submitTransform', 'renderDiagnostics', 'toggleSmartSnap', 'findDragSnap', 'smartSnapSVG', 'offerSnapConnection', 'submitSnapConnection', 'readCollection', 'writeCollection', 'collectionRecord', 'recordSaveModal', 'draftRecord', 'submitWorkbenchSave', 'exportCollection', 'importCollection', 'collectionErrorModal', 'assembliesModal', 'insertLibraryModal', 'submitLibraryInsert', 'revisionsModal', 'restoreRevisionModal', 'confirmRevisionRestore', 'comparisonModal', 'submitRevisionComparison', 'deleteRecordModal', 'confirmRecordDelete', 'loadProject', 'replaceProject', 'exportModal', 'fusionModal', 'onChange', 'magicBounds', 'magicImageSVG', 'renderMagicReference', 'magicDrawingSVG', 'magicWorking', 'magicActionAllowed', 'startMagicImport', 'renderMagicImport', 'setMagicStep', 'nextMagicStep', 'pickMagicImage', 'onSubmit', 'onMagicImage', 'submitMagicScale', 'selectMagicTool', 'clearMagicDrawing', 'commitMagicDrawing', 'magicPointer', 'onMagicSetting', 'persistMagicProjects', 'magicOriginalPreserved', 'submitMagicFinish', 'cancelMagicImport', 'addElement', 'duplicateElement', 'setTool', 'connectPoint', 'onContextAction', 'sceneMarkup', 'drawElement', 'drawMotorHousing', 'drawDoubleDrawer', 'drawElastic', 'panelPolygon', 'node', 'dimHorizontal', 'groundGlyph', 'traceLabel', 'gifOptions', 'gifModal', 'updateGIFEstimate', 'gifProgress', 'cancelGIF', 'checkGIF', 'gifSource', 'gifFrameCanvas', 'exportGIF', 'gifError']) {
+  for (const name of ['showGeometryHandles','editGeometry','finishGeometry','overlapLabel','renderOverlapPicker','chooseOverlap','mobilityModal','submitMobility','submitGuideMount','mountSelectedGuide','unmountSelectedGuide','startShapeDrawing','shapePoint','shapePointer','finishShapeDrawing','cancelShapeDrawing','shapeBack','renderShapeTools','shapeDraftSVG','shapeDrawingKey','workspaceContextItems','onWorkspaceContextMenu','assemblyTabs', 'projectDatabase', 'projectDatabaseValue', 'projectStore', 'projectDatabaseCommit', 'finishProjectStorage', 'projectRecordsText', 'storedProjectText', 'rememberStoredProject', 'projectChangedElsewhere', 'refreshProjectStore', 'storageConflictModal', 'resolveStorageConflict', 'onProjectStorageEvent', 'storeProjectRecords', 'restoreProjectsFromDatabase', 'gravityDriven', 'followOptions', 'canvasScale', 'viewPoint', 'commitSceneView', 'scheduleScene', 'previewView', 'ghostSamples', 'setMarkup', 'slotD', 'fusionFeedback', 'checkFusionConnection', 'onLostPointerCapture', 'connectionDiagram', 'touchStart', 'touchMove', 'touchEnd', 'mainDimensionsSVG', 'previewConnection', 'confirmConnection', 'propertiesOverview', 'buildShell', 'updateInspectorVisibility', 'setInspectorOpen', 'updatePanelVisibility', 'toggleViewPanel', 'selectElement', 'selectTarget', 'repairSelection', 'memberSelected', 'selectedNodeReferences', 'defaultTraceReference', 'closeContextMenu', 'jointPoints', 'canvasHit', 'contextItems', 'openContextMenu', 'onContextMenu', 'pushHistory', 'undo', 'editCanvas', 'deleteSelected', 'fixSelected', 'onPointerDown', 'onPointerMove', 'onPointerUp', 'onCanvasSubmit', 'animate', 'templateCards', 'projectsModal', 'canSelectText', 'onKeyboard', 'wireEvents', 'manipulationSVG', 'transformModal', 'submitTransform', 'renderDiagnostics', 'toggleSmartSnap', 'findDragSnap', 'smartSnapSVG', 'offerSnapConnection', 'submitSnapConnection', 'readCollection', 'writeCollection', 'collectionRecord', 'recordSaveModal', 'draftRecord', 'submitWorkbenchSave', 'exportCollection', 'importCollection', 'collectionErrorModal', 'assembliesModal', 'insertLibraryModal', 'submitLibraryInsert', 'revisionsModal', 'restoreRevisionModal', 'confirmRevisionRestore', 'comparisonModal', 'submitRevisionComparison', 'deleteRecordModal', 'confirmRecordDelete', 'loadProject', 'replaceProject', 'exportModal', 'fusionModal', 'onChange', 'magicBounds', 'magicImageSVG', 'renderMagicReference', 'magicDrawingSVG', 'magicWorking', 'magicActionAllowed', 'startMagicImport', 'renderMagicImport', 'setMagicStep', 'nextMagicStep', 'pickMagicImage', 'onSubmit', 'onMagicImage', 'submitMagicScale', 'selectMagicTool', 'clearMagicDrawing', 'commitMagicDrawing', 'magicPointer', 'onMagicSetting', 'persistMagicProjects', 'magicOriginalPreserved', 'submitMagicFinish', 'cancelMagicImport', 'addElement', 'duplicateElement', 'setTool', 'connectPoint', 'onContextAction', 'sceneMarkup', 'drawElement', 'drawMotorHousing', 'drawDoubleDrawer', 'drawElastic', 'panelPolygon', 'node', 'dimHorizontal', 'groundGlyph', 'traceLabel', 'gifOptions', 'gifModal', 'updateGIFEstimate', 'gifProgress', 'cancelGIF', 'checkGIF', 'gifSource', 'gifFrameCanvas', 'exportGIF', 'gifError']) {
     const definition = source.match(new RegExp(`  (?:async )?function ${name}\\([^\\n]*\\) \\{[\\s\\S]*?\\n  \\}`))?.[0];
     assert(definition, `Missing UI function ${name}`);
     vm.runInContext(definition, context);
   }
   vm.runInContext(source.match(/  const pathD = [^\n]+/)[0], context);
+  vm.runInContext(simpleMode, context);
   for (const name of ['magicScalePreview', 'applyMagicScale', 'selectMagicDetectionRegion', 'runMagicDetection', 'applyMagicDetection', 'magicDetectionSVG', 'readProjects', 'duplicateProject', 'deleteProjectModal', 'confirmProjectDelete', 'setWorkspaceView', 'renderAnalysis', 'sceneSVG', 'sameReference', 'quantityInput', 'quantityValue', 'startDimensionPick', 'cancelDimensionPick', 'pickDimensionPoint', 'dimensionModal', 'dimensionReferences', 'updateDimensionForm', 'submitDimension', 'nodeOptions', 'onPropertyChange', 'field', 'applyProject', 'setMode', 'panelPoints']) {
     vm.runInContext(source.match(new RegExp(`  (?:async )?function ${name}\\([^\\n]*\\) \\{[\\s\\S]*?\\n  \\}`))[0], context);
   }
@@ -918,7 +920,7 @@ for (const modifier of ['shiftKey', 'metaKey']) test(`A handle does not swallow 
   const { context, state } = controller(); context.selectTarget('n:body:a');
   const event = handlePointer('pivot', 10, 20); event[modifier] = true;
   context.onPointerDown(event);
-  assert.equal(state.selectedElementIds.length, 0); assert(!state.drag); assert(!context.dialog);
+  assert.equal(state.selectedElementIds.length, 0); assert(!state.drag?.moved && state.drag?.kind !== 'selection'); assert(!context.dialog);
 });
 
 test('The pivot chooser is offset from the selected node hit area', () => {
@@ -1330,7 +1332,7 @@ test('Simple Click+Select adds no empty history entry; background clears nonempt
 
 for (const modifier of ['shiftKey', 'metaKey']) test(`${modifier}+click toggles selection without initiating a drag`, () => {
   const { context, state } = controller(); context.selectTarget('e:another-body');
-  context.onPointerDown(pointer(60, 20, { [modifier]: true })); assert.equal(state.selectedElementIds.length, 2); assert(!state.drag);
+  context.onPointerDown(pointer(60, 20, { [modifier]: true })); assert.equal(state.selectedElementIds.length, 2); assert(!state.drag?.moved && state.drag?.kind !== 'selection'); context.releasePointer(pointer(60, 20));
   context.onPointerDown(pointer(60, 20, { [modifier]: true })); assert.deepEqual([...state.selectedElementIds], ['e:another-body']);
 });
 
@@ -2035,8 +2037,8 @@ test('Thickness handle also exists on a mounted elastic element and fixed frame'
 });
 test('Ctrl click cycles overlapping entities while Shift retains additive selection',()=>{
   const {context,state}=controller(),hits=['n:body:a','e:body','e:another-body'];context.canvasHit=(_event,all)=>all?hits:hits[0];context.selectTarget('e:body');
-  context.onPointerDown(pointer(10,20,{ctrlKey:true}));assert.deepEqual([...state.selectedElementIds],['e:another-body']);assert(!state.drag);
-  context.onPointerDown(pointer(10,20,{ctrlKey:true}));assert.deepEqual([...state.selectedElementIds],['n:body:a']);
+  context.onPointerDown(pointer(10,20,{ctrlKey:true}));assert.deepEqual([...state.selectedElementIds],['e:another-body']);assert(!state.drag?.moved && state.drag?.kind !== 'selection');context.releasePointer(pointer(10,20));
+  context.onPointerDown(pointer(10,20,{ctrlKey:true}));assert.deepEqual([...state.selectedElementIds],['n:body:a']);context.releasePointer(pointer(10,20));
   context.onPointerDown(pointer(10,20,{shiftKey:true}));assert.equal(state.selectedElementIds.length,0);
 });
 test('Right menus cover every library body, node, and an actual joint without invalid operations',()=>{
@@ -2591,4 +2593,40 @@ test('Context menus for workspace panels reuse playback, view, export and projec
 test('Workspace right click preserves browser editing in text inputs and keeps the selected project ID',()=>{
  const {context:c,state:s}=controller();let prevented=false;assert.equal(c.onWorkspaceContextMenu({target:{closest:selector=>selector.startsWith('input,')?{}:null},preventDefault(){prevented=true;}}),false);assert.equal(prevented,false);
  const source={dataset:{id:'saved-one'}},target={closest:selector=>selector==='[data-action="load-saved"]'?source:null};assert(c.onWorkspaceContextMenu({target,clientX:10,clientY:20,preventDefault(){prevented=true;},stopPropagation(){}}));assert(prevented);assert.equal(s.contextMenuState.uiData.id,'saved-one');assert(c.openedMenu.items.some(item=>item.id==='ui:duplicate-project'));
+});
+
+function simpleController() {
+  const fixture = controller(), { context, state } = fixture, K = context.K, project = K.preset('custom');
+  const link = (id, y) => ({ ...K.makeElement('link', 100, y), id, name: id, length: 150, angle: 0 });
+  project.elements = [{ ...K.makeElement('bearing', 0, 0), id: 'pin', name: 'pin', locked: true }, link('arm', 100), link('rod', 250)];
+  state.project = K.validateProject(project); state.result = context.E.design(state.project, 0); state.detailLevel = 'basic';
+  state.selected = 'arm'; state.selectedElementIds = ['e:arm'];
+  return fixture;
+}
+const port = (elementId, point) => ({ elementId, point });
+test('Connecting moves a loose part to the other one, but never a part that is already held', () => {
+  const { context, state } = simpleController(), K = context.K;
+  context.connectReferences(port('arm', 'a'), port('pin', 'a'));
+  assert.equal(state.project.connections.length, 1); assert(K.distance(state.result.poses.arm.a, state.result.poses.pin.a) < .01);
+  const held = K.copy(state.result.poses.arm);
+  context.connectReferences(port('arm', 'b'), port('rod', 'a'));
+  assert(K.distance(state.result.poses.arm.b, held.b) < .01); assert(K.distance(state.result.poses.rod.a, held.b) < .01);
+  assert.throws(() => context.connectReferences(port('arm', 'b'), port('rod', 'a')), /už existuje/);
+  assert.throws(() => context.connectReferences(port('arm', 'a'), port('arm', 'b')), /tomu istému telesu/);
+  assert.equal(state.history.length, 2);
+});
+test('The joint strip changes the type and leaves the gesture one Undo step', () => {
+  const { context, state } = simpleController();
+  context.connectReferences(port('arm', 'a'), port('pin', 'a')); context.changeQuickJoint('fixed');
+  assert.equal(state.project.connections[0].type, 'fixed'); assert.equal(state.history.length, 1);
+  context.undo(); assert.equal(state.project.connections.length, 0); assert.equal(context.currentQuickJoint(), null);
+});
+test('Simple menus are short, repeat nothing and keep every action reachable', () => {
+  const { context, state } = simpleController(), ids = (items) => items.flatMap((item) => item.items ? ids(item.items) : item.id ? [item.id] : []);
+  for (const key of ['e:arm', 'n:arm:a', 'n:pin:a', null]) {
+    const target = key && context.I.target(state.project, key), short = context.contextItems(target); state.detailLevel = 'advanced';
+    const full = context.contextItems(target); state.detailLevel = 'basic';
+    assert(short.filter((item) => !item.separator).length <= 8, String(key));
+    assert.deepEqual(ids(short).sort(), ids(full).sort(), String(key)); assert.equal(new Set(ids(short)).size, ids(short).length);
+  }
 });

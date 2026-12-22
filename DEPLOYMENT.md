@@ -6,7 +6,7 @@ Používateľ ukončil nové Windows a Android vydania. Aktívny GitHub workflow
 
 Cloudflare Workers Builds používa svoju nasadzovaciu autorizáciu. Webová verzia vychádza z package.json; SHA sa automaticky načíta z KINMO_REVISION/WORKERS_CI_COMMIT_SHA/GITHUB_SHA alebo lokálneho Git HEAD. Manuálny `npm run deploy` už nespúšťa prípravu bucketu ani publikovanie natívnych súborov. Ponuka sťahovania EXE/APK bola odstránená z desktopového aj mobilného UI; natívny klient sa do webového balíka nezahŕňa.
 
-Existujúci R2 binding slúži výhradne na zachovanie už vydaných archívnych URL. Webový workflow nevytvára nové buckety ani objekty a nemení staré balíky. Historické natívne zdroje a postupy nižšie nie sú aktívnym procesom publikovania.
+R2 bucket sa od 7. 12. 2026 nepripája, lebo R2 v účte nie je aktivované (pozri *Webové nasadenie bez R2* nižšie). Webový workflow nevytvára nové buckety ani objekty a nemení staré balíky. Historické natívne zdroje a postupy nižšie nie sú aktívnym procesom publikovania.
 
 
 ## Dohodnutý cieľ

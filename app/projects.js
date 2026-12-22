@@ -9,7 +9,7 @@
     if(!magicDraft)automaticVersion();
     clearTimeout(autosaveTimer);
     state.measurements=[];state.measureRuntime=[];state.measureTime=0;state.lesson=null;if($('#lesson-panel'))$('#lesson-panel').hidden=true;
-    state.project = K.copy(project); state.history = []; state.future = []; state.historySelections = []; state.futureSelections = [];
+    state.project = K.copy(project); rememberStoredProject(); state.history = []; state.future = []; state.historySelections = []; state.futureSelections = [];
     state.motion = imported?.motion ?? K.driveRange(project).min; state.playing = false; state.saved = false; state.dirty = false; state.storageFailed = false;
     state.direction = (project.elements.find((e) => e.drive)?.driveSpeed ?? 1) < 0 ? -1 : 1;
     state.selected = projectSelection(project);
@@ -34,7 +34,7 @@
     if (state.gifExport) { toast('Najprv dokončite alebo zrušte GIF export.', true); return; }
     if (state.magic) { toast('Najskôr dokončite alebo zrušte Magic import.', true); return; }
     const token=state.projectTransition=(state.projectTransition||0)+1,originalId=state.project.id,snapshot=JSON.stringify(state.project);
-    const proceed=ok=>{if(token!==state.projectTransition)return false;if(state.project.id!==originalId||JSON.stringify(state.project)!==snapshot){toast('Projekt sa počas ukladania zmenil. Zopakujte otvorenie projektu.',true);return false;}if(ok){loadProject(project,imported);return true;}state.pendingProject=project;state.pendingImport=imported;modal('Nahradiť neuložený projekt?',`<p class="modal-description">Lokálne úložisko nie je dostupné. Aktuálny projekt najskôr exportujte, ak ho chcete zachovať.</p><div class="modal-actions"><button class="button button-secondary" data-action="export-kinmo">Exportovať aktuálny projekt</button><button class="button button-dark" data-action="confirm-replace">Nahradiť projekt</button></div>`);return false;};
+    const proceed=ok=>{if(token!==state.projectTransition)return false;if(!ok&&state.storageConflict){storageConflictModal();return false;}if(state.project.id!==originalId||JSON.stringify(state.project)!==snapshot){toast('Projekt sa počas ukladania zmenil. Zopakujte otvorenie projektu.',true);return false;}if(ok){loadProject(project,imported);return true;}state.pendingProject=project;state.pendingImport=imported;modal('Nahradiť neuložený projekt?',`<p class="modal-description">Lokálne úložisko nie je dostupné. Aktuálny projekt najskôr exportujte, ak ho chcete zachovať.</p><div class="modal-actions"><button class="button button-secondary" data-action="export-kinmo">Exportovať aktuálny projekt</button><button class="button button-dark" data-action="confirm-replace">Nahradiť projekt</button></div>`);return false;};
     const saved=state.dirty||state.saveJob?.pending?saveProject(true):true;
     return saved?.then?saved.then(proceed):proceed(saved);
   }
@@ -200,7 +200,8 @@
     return globalThis.kinmoSaveStore ||= globalThis.KinmoProjectStorage.create({
       readLocal:()=>localStorage.getItem(storageKey),writeLocal:text=>localStorage.setItem(storageKey,text),
       hasBackup:()=>!!globalThis.indexedDB,writeBackup:projectDatabaseCommit,
-      writeMarker:count=>localStorage.setItem(storageKey,JSON.stringify({store:'indexeddb',count})),
+      // The revision makes every backup-only save visible to other tabs, even when the project count stays the same.
+      writeMarker:count=>localStorage.setItem(storageKey,JSON.stringify({store:'indexeddb',count,revision:K.uid()})),
       initialText:globalThis.kinmoProjectText||null,initialSource:globalThis.kinmoUsingDB?'indexeddb':'local',
       onCommit:(text,mode)=>{globalThis.kinmoProjectText=text;globalThis.kinmoUsingDB=mode==='indexeddb';},
     });
@@ -218,6 +219,66 @@
     if(globalThis.kinmoRecoveryText)throw new Error('Najskôr zachovajte nájdenú zálohu projektov.');
     return projectStore().write(records,selectedId);
   }
+  // The same project may be open in two tabs. The record as last loaded or saved here is remembered, so a save can tell
+  // that another tab has stored something newer and never overwrites it silently.
+  function storedProjectText(id) {
+    try { const record = JSON.parse(projectRecordsText() || '[]').find((p) => p?.id === id); return record ? JSON.stringify(record) : null; }
+    catch { return null; }
+  }
+  function rememberStoredProject(id = state.project.id, text = storedProjectText(id)) {
+    state.storedBase = { id, text }; state.storageConflict = false; state.conflictShown = false;
+  }
+  function projectChangedElsewhere() {
+    const base = state.storedBase, id = state.project.id;
+    if (!base || base.id !== id) { rememberStoredProject(id); return false; }
+    const stored = storedProjectText(id);
+    return stored !== null && stored !== base.text && stored !== JSON.stringify(K.validateProject(state.project));
+  }
+  // Projects kept only in IndexedDB cannot be read synchronously; a newer copy from another tab is fetched first.
+  async function refreshProjectStore() {
+    const local = localStorage.getItem(storageKey);
+    if (!globalThis.KinmoProjectStorage.isMarker(local)) projectStore().adopt(local, 'local');
+    else {
+      const text = await projectDatabaseValue(storageKey);
+      if (typeof text !== 'string') throw new Error('Projekty zmenila iná karta a nedajú sa načítať. Aktuálny projekt exportujte do .kinmo.');
+      projectStore().adopt(text, 'indexeddb');
+    }
+  }
+  function storageConflictModal() {
+    if (state.drag || $('#modal').open) return;
+    state.conflictShown = true;
+    modal('Projekt sa zmenil v inej karte', `<p class="modal-description">„${escape(state.project.name)}“ má v úložisku novšiu verziu z inej karty alebo okna. Nič sa neprepísalo.</p><div class="modal-actions"><button class="button button-secondary" data-action="conflict-overwrite">Prepísať mojou verziou</button><button class="button button-secondary" data-action="conflict-open">Otvoriť novšiu verziu</button><button class="button button-dark" data-action="conflict-copy">Uložiť moju ako kópiu</button></div>`);
+  }
+  function resolveStorageConflict(choice) {
+    try {
+      const id = state.project.id;
+      if (choice === 'open') {
+        const record = readProjects().find((p) => p.id === id);
+        if (!record) throw new Error('Novšia verzia už nie je uložená.');
+        state.storageConflict = false; state.dirty = false; loadProject(record, null, true); state.saved = true; updateHeader(); return true;
+      }
+      if (choice === 'copy') {
+        const ids = new Set(readProjects().map((p) => p.id));
+        while (ids.has(state.project.id)) state.project.id = K.uid();
+        state.project.name = `${state.project.name.slice(0, 80)} · kópia`;
+      }
+      rememberStoredProject(); $('#modal').close(); renderTree();
+      return saveProject();
+    } catch (error) { toast(error.message, true); return false; }
+  }
+  // Another tab saved something: an unchanged project follows it, a changed one is only marked as conflicting.
+  async function onProjectStorageEvent(event) {
+    if (event.key !== storageKey || state.storageLoading || state.magic || state.gifExport) return;
+    try {
+      if (projectStore().stale()) await refreshProjectStore();
+      if (state.saveJob?.pending || !projectChangedElsewhere()) return;
+      if (state.dirty || state.drag || state.shapeDraft || $('#modal').open) { state.storageConflict = true; updateHeader(); return; }
+      const record = readProjects().find((p) => p.id === state.project.id), view = state.view;
+      loadProject(record, { motion: K.clamp(state.motion, K.driveRange(record).min, K.driveRange(record).max), workspace: { ...X.preferences(state), mode: state.mode } }, true);
+      state.saved = true; if (view) state.view = view;
+      renderScene(); updateHeader(); toast('Načítala sa novšia verzia z inej karty.');
+    } catch (error) { toast(error.message, true); }
+  }
   function finishProjectStorage(receipt,onSuccess,onFailure) {
     if(!receipt.pending)return onSuccess();
     state.storagePending=(state.storagePending||0)+1;updateHeader();
@@ -233,7 +294,7 @@
       if(restored.source==='indexeddb'&&restored.text&&state.project.id===originalId&&!state.dirty&&!state.magic){let latest=restored.selectedId;try{latest ||= localStorage.getItem(lastKey);}catch{}const record=JSON.parse(restored.text).find(p=>p.id===latest);if(record){loadProject(K.validateProject(record),null,true);state.saved=true;state.dirty=false;}}
       if(restored.recoveryText)toast('Našla sa ďalšia záloha projektov. Pred ukladaním ju zachovajte.',true);
     }catch(error){state.storageFailed=true;toast(error.message,true);}
-    finally{state.storageLoading=false;updateHeader();}
+    finally{state.storageLoading=false;rememberStoredProject();updateHeader();}
   }
 
   function readProjects() {
@@ -251,6 +312,8 @@
 
   function duplicateProject(id = state.project.id, prepared = false) {
     if (state.magic || state.gifExport) return;
+    if (projectStore().stale()) return refreshProjectStore().then(() => duplicateProject(id, prepared), (error) => { toast(error.message, true); });
+    if (projectChangedElsewhere()) { state.storageConflict = true; updateHeader(); $('#modal').close(); storageConflictModal(); return; }
     try {
       const records = readProjects(), source = prepared ? (prepared==='panel-cover'?PC.create():DD.create()) : id === state.project.id ? state.project : records.find((p) => p.id === id);
       if (!source) throw new Error('Projekt na duplikovanie už nie je uložený.');
@@ -287,6 +350,7 @@
   function confirmProjectDelete() {
     const id = state.pendingProjectDelete;
     if (!id || state.magic || state.gifExport) return;
+    if (projectStore().stale()) return refreshProjectStore().then(confirmProjectDelete, (error) => { toast(error.message, true); });
     try {
       const records = readProjects();
       if (!records.some((p) => p.id === id)) throw new Error('Projekt už nie je uložený. Nič sa nevymazalo.');

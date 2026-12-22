@@ -18,7 +18,16 @@
       sequence = 0,
       confirmed = 0,
       staged = null,
+      seenLocal = null,
       tail = Promise.resolve();
+    const localNow = () => {
+      try {
+        return readLocal();
+      } catch {
+        return null;
+      }
+    };
+    if (source === "indexeddb") seenLocal = localNow();
     const read = () => {
       if (staged) return staged.text;
       if (source === "indexeddb" && committed != null) return committed;
@@ -31,7 +40,22 @@
       committed = job.text;
       source = mode;
       if (staged?.sequence === job.sequence) staged = null;
+      if (mode === "indexeddb") seenLocal = localNow();
       onCommit(job.text, mode);
+    };
+    // Another tab moved the store or wrote a newer backup: the text held here is old until adopt() gets the new one.
+    const stale = () => {
+      if (staged) return false;
+      const local = localNow();
+      return source === "indexeddb"
+        ? local !== seenLocal
+        : marker(local);
+    };
+    const adopt = (text, mode) => {
+      committed = text;
+      source = mode;
+      seenLocal = localNow();
+      onCommit(text, mode);
     };
     function write(records, selectedId) {
       const text = JSON.stringify(records),
@@ -88,7 +112,7 @@
       );
       return { pending: true, completion };
     }
-    return Object.freeze({ read, write, settled: () => tail });
+    return Object.freeze({ read, write, stale, adopt, settled: () => tail });
   }
   function restore({ localText, journal, legacyText, validate = () => true }) {
     const valid = (text) => {

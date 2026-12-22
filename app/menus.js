@@ -5,7 +5,7 @@
   // Every entity type has its own short menu: actions typical for the type first, shared edits next, removal last.
   // Unavailable actions are left out; each action has exactly one home (a joint owns its type, a body owns its drive).
   function contextItems(t) {
-    const items = elementContextItems(t).filter(Boolean), actions = items.filter((i) => !i.separator);
+    const full = elementContextItems(t).filter(Boolean), items = isSimpleMode() ? simpleMenu(full, t) : full, actions = items.filter((i) => !i.separator);
     if (window.innerWidth <= 640 && actions.length > 7) {
       const common = actions.slice(0, 5);
       return markPrimary([...common, { label: 'Ďalšie možnosti…', items: items.filter((i) => !common.includes(i)) }], t);
@@ -87,6 +87,7 @@
     return [
       { label: 'Typ väzby', items: [
         { id: 'joint-revolute', label: `Otočný kĺb (Revolute)${mark('revolute')}` },
+        ...([j.a, j.b].some((r) => r.point === 'curve') ? [] : [{ id: 'joint-fixed', label: `Pevné spojenie${mark('fixed')}` }]),
         { id: 'joint-prismatic', label: `Posuvný kĺb (Prismatic)${mark('prismatic')}` },
         ...(pair.includes('bearing') && pair.includes('slot') ? [{ id: 'joint-point-path', label: `Čap v kulise${mark('point-path')}` }] : []),
       ] },
@@ -131,7 +132,7 @@
     const limited = root?.drive || joints.some((j) => !j.builtin && ['revolute', 'prismatic'].includes(j.type));
     const pointOnly = ['bearing', 'node'].includes(e.type);
     return [
-      { id: 'selection-connect', label: 'Spojiť s iným bodom…', shortcut: 'J' },
+      connectMenu(t) || { id: 'selection-connect', label: 'Spojiť s iným bodom…', shortcut: 'J' },
       e.type === 'bearing' && state.project.elements.some(v => v.type === 'slot')
         ? { id: 'joint-point-path', label: 'Čap do kulisy…' }
         : K.isElastic(e) ? null : { id: 'joint-new-prismatic', label: 'Posuvný kĺb po vedení…' },
@@ -170,6 +171,7 @@
     const driveKeys = drivable ? I.pointKeys(e).filter((key) => ['cam', 'motor'].includes(e.type) ? key === 'a' : ['a', 'b'].includes(key) || key === 'c' && e.type === 'panel') : [];
     const fixable = !K.isElastic(e) && e.type!=='rail';
     return [
+      connectMenu(t),
       ...bodyTypeItems(e),
       driveKeys.length ? { label: 'Priradiť / upraviť pohon na uzle', items: driveKeys.map((key) => ({ id: `motor-${key}`, label: `Uzol ${K.pointName(key, e)}` })) } : null,
       { separator: true },

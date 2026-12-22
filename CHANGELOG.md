@@ -1,5 +1,17 @@
 # História zmien
 
+## 2.10.0 · jednoduchý a profesionálny režim
+
+- **Dva režimy ovládania:** prepínač **Jednoduchý / Profesionálny** nad plátnom nahrádza Základné a Pokročilé ovládanie. Jednoduchý je predvolený a ukazuje iba bežné nástroje. Profesionálny ponecháva všetky nástroje, presné hodnoty a výber typu väzby.
+- **Spájanie ťahaním:** v jednoduchom režime sa bod po pustení na iný bod, stred alebo dráhu hneď spojí. Malý panel pri spoji zmení typ, vyberie iný bod alebo spoj zruší. Presun aj spojenie tvoria jeden krok Späť.
+- **Gestá v oboch režimoch:** Shift + ťahanie potiahne spojovaciu čiaru k inému dielu a voľný diel k nemu prisunie; Ctrl + ťahanie presúva kópiu; Alt + ťahanie vypne prichytávanie. Shift + klik a Ctrl + klik fungujú ako doteraz.
+- **Kontextové ponuky:** položka **Spojiť s…** ponúka najbližšie diely. Jednoduchý režim má krátku ponuku, zvyšok je pod **Viac…**. Typ väzby sa mení priamo v jej ponuke vrátane pevného spojenia.
+- **Jeden projekt vo dvoch kartách:** uloženie už neprepíše novšiu verziu z inej karty. Aplikácia ponúkne uloženie kópie, otvorenie novšej verzie alebo prepísanie. Karta bez zmien novšiu verziu prevezme sama.
+- **Plné úložisko:** pri 20 projektoch hlavička a hlásenie uvedú dôvod, prečo sa nový projekt neuložil.
+- **Pohyb zo síl:** kyvadlo bez tlmenia a trenia si zachová energiu; predtým po 10 s zostalo 74 až 83 %.
+- **Čitateľnosť:** texty rozhrania majú aspoň 10 px, opravený kontrast v Projektoch a odkaz na preskočenie obsahu v tmavých témach, výrazný aktívny režim. V Simulácii sa knižnica prvkov skryje.
+- **Výkon:** kulisy sa kreslia z bodov, kde sa krivka naozaj ohýba, takže dvojitá zásuvka prekresľuje zlomok pôvodného zápisu.
+
 ## 2.9.3 · stiahnutie modelu krytu
 
 - Ponuka **Projekty** umožňuje stiahnuť samostatný model krytu s pohyblivou kulisou a pevným čapom. Súbor `.kinmo` je súčasťou statickej aplikácie a zdrojového ZIP.
@@ -56,7 +68,7 @@
 - Bežná scéna aj obrázok teraz používajú spoločné potvrdenie pohľadu. Zruší čakajúce prekreslenie, dokončí gesto a zosúladí SVG `viewBox` s prevodom súradníc ešte pred vykreslením bodov. Platí aj pri kliknutí počas zoomu, opakovanom výbere A/B a zmene veľkosti okna.
 - Prehliadačové regresie načítajú skutočný PNG cez vstup pre súbor a overujú polohu A/B myšou aj dotykom, zoom, posun, zmenu rozmerov okna a potvrdenie mierky 500 mm bez úpravy mechanizmu.
 
-## Nevydané: jednoduchšie rozhranie, režimy a tmavé témy
+## Súčasť 2.5.1: jednoduchšie rozhranie, režimy a tmavé témy
 
 - **Režimy namiesto jednej preplnenej lišty:** nástroje nad plátnom sa menia podľa režimu. **Návrh** (predtým Úprava geometrie) ukáže Zostavy, Voľnosť a Skúšobný pohyb; **Simulácia** Fázy pohybu, Pohyb zo síl, Prečo sa nehýbe? a ponuku Poloha; **Analýza** ostáva samostatnou kartou. Zriedkavé nástroje sú v jednej ponuke **Viac** iba v pokročilom ovládaní (predtým Ďalšie nástroje so 13 položkami v každom režime).
 - **Projekty bez duplicít:** karta **Aktuálny projekt** má Premenovať, Duplikovať a Verzie (predtým samostatné tlačidlá Duplikovať aktuálny a Premenovať aktuálny popri ikone kopírovania pri projekte). **Nový prázdny projekt** nahrádza kartu Vlastný mechanizmus, **Otvoriť súbor** tlačidlo Importovať.
@@ -66,11 +78,11 @@
 - Menej textov na plátne: bez nadpisov KINEMATICKÝ MODEL a Bočný pohľad · Rovinný mechanizmus.
 - **Tri nové tmavé témy:** Graphite & Amber, Forest Night a Midnight Violet (spolu so svetlými 8 tém, 4 tmavé). Tmavé témy zdieľajú tmavé stavové farby; kontrast textu je overený testom (≥ 4,5 : 1).
 
-## Nevydané: webové nasadenie bez R2
+## Súčasť 2.5.1: webové nasadenie bez R2
 
 - Nasadenie na Cloudflare zlyhávalo pri vytváraní verzie Workeru s chybou R2 10136 (R2 nie je v účte aktivované), hoci testy a build prešli. `wrangler.toml` už nepripája R2 bucket `kinematika-releases`; webová aplikácia ho nepotrebuje a Worker na adresy sťahovania natívnych balíkov odpovie „Release not published yet“. Postup na opätovné zapojenie po aktivácii R2 je v `DEPLOYMENT.md`.
 
-## Nevydané: spoľahlivejší riešič a druhy problémov polohy
+## Súčasť 2.5.1: spoľahlivejší riešič a druhy problémov polohy
 
 - **Newtonov krok v riešiči vlastných modelov:** ak postupná projekcia väzieb po 20 prechodoch nekonverguje, prevezme Levenberg–Marquardt nad tými istými rovnicami väzieb (otočné, posuvné, kulisy, vačky, limity, vozíky vedení). Reťaz 16 štvorkĺbov sa doteraz hlásila ako zablokovaná s odchýlkou 0,17 mm; teraz sa vyrieši presne. Jedna poloha trvá 6–15 ms namiesto 35–50 ms a 61 vzoriek 0,34 s namiesto 2,6 s. Kľuka ako vlastný model 0,45 ms namiesto 1,8 ms na polohu.
 - **Druh problému polohy:** výsledok riešenia rozlišuje nemožnú polohu (nesplniteľná väzba, doraz, chybná geometria) od kolízie. Nová voľba **Kolízia zastaví pohyb** v nastaveniach simulácie (predvolene zapnutá); po vypnutí sa kolízia iba vyznačí a pohyb pokračuje. Stav plátna ukáže „Kolízia zastavila pohyb“ alebo „Kolízia · pohyb pokračuje“.
@@ -83,7 +95,7 @@
 - **Úložisko projektov s IndexedDB:** každé uloženie sa zálohuje do IndexedDB. Keď je `localStorage` plné, projekty prevezme IndexedDB (v `localStorage` zostane značka, pôvodný obsah sa nahradí až po potvrdenom zápise) a pri štarte sa posledný projekt otvorí odtiaľ. Kontrola v prehliadači to overuje simulovaným plným úložiskom.
 - Nové testy: reťaz 16 štvorkĺbov (so starým riešičom zlyhá), kolízia podľa nastavenia vs. nesplniteľná väzba, plynulé ťahanie za vahadlo štvorkĺbu, desať prípadov kolízií podľa tvaru, perióda voľného kyvadla a implicitné tlmenie čapu (oba so starou fyzikou zlyhajú); v prehliadači kyvadlo bez pohonu po zapnutí pohybu zo síl.
 
-## Nevydané: motor s vačkou, poradie zobrazenia, plynulý zoom a návrat pružiny
+## Súčasť 2.5.1: motor s vačkou, poradie zobrazenia, plynulý zoom a návrat pružiny
 
 - **Oprava – vačka na motore sa neotáčala:** pri spájaní dielu so stredom motora bola prvou ponukou stred krytu (ten sa neotáča) a v režime Montáž boli body hriadeľa skryté. Teraz sa pri spájaní ukážu body krytu aj hriadeľa a vačka, rameno či doska sa pripojí na os hriadeľa pevným spojením, takže sa otáča s motorom. Rám a vedenie sa naďalej pripájajú na kryt.
 - **Výstup motora:** iba hriadeľ (bod A, bez páky) alebo hriadeľ s pákou (body A a B) – v ponuke motora aj v jeho parametroch. Prepnutie na iba hriadeľ odmietne, ak sú na páke väzby.
@@ -92,7 +104,7 @@
 - **Plynulý návrat pružiny po pustení čapu:** ľahký čap s tlmenou pružinou potreboval kroky 25 µs, teda 2 449 krokov a 4 898 riešení mechanizmu na snímok; snímok trval 0,2–0,3 s. Krok tlmenia má teraz rezervu 2,5× namiesto 20×, sily na začiatku kroku využijú polohu z predchádzajúceho kroku a fyzika má na snímok rozpočet 9 ms (ak ho nestihne, pohyb sa mierne spomalí a údaj dynamiky to ukáže). Návrat ide v reálnom čase pri 60 snímkach/s.
 - Krivka kulisy sa pri riešení neprepočítava z Bézierových bodov, kým sa jej tvar nezmení.
 
-## Nevydané: plynulá animácia, zoom a ťahanie
+## Súčasť 2.5.1: plynulá animácia, zoom a ťahanie
 
 Merané na modeli s pružinou, čapom v kulise a motorom pri 4× spomalenom CPU (bežný notebook):
 
@@ -114,13 +126,13 @@ Merané na modeli s pružinou, čapom v kulise a motorom pri 4× spomalenom CPU 
 - **Oprava:** v simulácii má pri chytení prednosť pohyblivý diel pred pevnou kulisou alebo rámom, takže široká kulisa už neprekryje čap.
 - Debug režim ukazuje snímky za sekundu, najdlhší snímok a čas vykreslenia scény. `npm run test:browser` pridáva výkonnostnú kontrolu.
 
-## Nevydané: paleta príkazov a prehľad skratiek
+## Súčasť 2.5.1: paleta príkazov a prehľad skratiek
 
 - **Ctrl/Cmd + K** otvorí paletu príkazov (aj tlačidlom s lupou v hlavičke). Ponúka viditeľné a povolené tlačidlá aplikácie, vkladanie prvkov z knižnice a výber dielov modelu podľa názvu. Hľadanie ignoruje diakritiku a veľkosť písmen a pozná aj skratky slov („zbr mriez“). Pri príkazoch je uvedená klávesová skratka. Režimy a Magic import obmedzujú paletu rovnako ako tlačidlá.
 - **?** otvorí prehľad klávesových skratiek rozdelený na Všeobecné, Plátno, Výber a Dotyk. Rovnaký zoznam používa obrázkový návod.
 - `npm run test:browser` overuje skutočné klávesy palety a spustí každý ponúknutý príkaz na čistej stránke bez chyby.
 
-## Nevydané: dotykové gestá a spoľahlivé ťahanie v simulácii
+## Súčasť 2.5.1: dotykové gestá a spoľahlivé ťahanie v simulácii
 
 - **Dotyk:** jeden prst po prázdnej ploche posúva plátno, ťuk dvoma prstami vráti krok a troma ho zopakuje (pohľad sa pri ťuku nemení, štipnutie ani dlhé podržanie krok nevracia). Dvojťuk a opakovaný ťuk fungujú ako dvojklik a opakovaný klik s väčšou toleranciou pre prst.
 - **Oprava:** čap vo vedení kulisy sa v simulácii nedal ťahať, keď bola k nemu pripojená pružina alebo piest. Pružina nie je kinematická väzba; jej koniec teraz čap sleduje.
@@ -129,7 +141,7 @@ Merané na modeli s pružinou, čapom v kulise a motorom pri 4× spomalenom CPU 
 - Hlásenie odhadovej dynamiky menuje diely, ktoré sa ešte voľne pohybujú.
 - `npm run test:browser` overuje, že ťahanie v simulácii nikdy nezlyhá potichu (každý pohyblivý diel v piatich modeloch sa pohne alebo dostane vysvetlenie), a skutočné dotykové gestá cez DevTools protokol.
 
-## Nevydané: ovládanie myšou, kolieskom a medzerníkom, kontextové ponuky podľa typu entity
+## Súčasť 2.5.1: ovládanie myšou, kolieskom a medzerníkom, kontextové ponuky podľa typu entity
 
 - **Opakovaný klik** na to isté miesto prepína prekrývajúce sa uzly, väzby a telesá; stlačenie a ťahanie na tom istom mieste posúva aktuálne vybranú entitu, nie ďalšiu.
 - **Obdĺžnikový výber** ťahaním po prázdnej ploche: zľava doprava vyberie telesá celé vo vnútri, sprava doľava aj telesá, ktoré obdĺžnik pretne. Shift/Cmd pridáva k výberu, klik bez pohybu výber zruší ako doteraz. Na dotykovej obrazovke sa správanie nemení.

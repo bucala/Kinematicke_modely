@@ -391,7 +391,7 @@
       }
       if (event.code === 'Space' && !event.target.closest?.('[data-selection-key],[data-edit-handle]') || key.startsWith('arrow')) { event.preventDefault(); return; }
     }
-    if (state.pendingSnap && key === 'escape') { event.preventDefault(); dismissSnapChoices(); return; }
+    if ((state.pendingSnap || state.quickJoint) && key === 'escape') { event.preventDefault(); dismissSnapChoices(); return; }
     if (state.contextMenuState.isOpen) {
       if (key === 'escape') { event.preventDefault(); closeContextMenu(true); }
       return;
@@ -657,6 +657,7 @@
       if (state.dirty) saveProject(true);
       if(state.dirty||state.saveJob?.pending||state.storagePending){event.preventDefault();event.returnValue='';}
     });
+    window.addEventListener('storage', onProjectStorageEvent);
     let resizeTimer;
     // The canvas size gives the drawing scale without forcing a layout during rendering.
     if (typeof ResizeObserver === 'function') new ResizeObserver(([entry]) => {
